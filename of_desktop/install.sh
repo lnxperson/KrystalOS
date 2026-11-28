@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+# Install the OpenFlow desktop base into a rootfs (or the live system).
+set -euo pipefail
+
+of_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+destdir="${DESTDIR:-}"
+
+install -Dm755 "${of_root}/bin/openflow-mode"    "${destdir}/usr/local/bin/openflow-mode"
+install -Dm755 "${of_root}/bin/openflow-shell"   "${destdir}/usr/local/bin/openflow-shell"
+install -Dm755 "${of_root}/bin/openflow-session" "${destdir}/usr/local/bin/openflow-session"
+
+install -Dm644 "${of_root}/config/quickshell/openflow-normal/shell.qml" \
+    "${destdir}/etc/xdg/quickshell/openflow-normal/shell.qml"
+install -Dm644 "${of_root}/config/quickshell/openflow-light/shell.qml" \
+    "${destdir}/etc/xdg/quickshell/openflow-light/shell.qml"
+install -Dm644 "${of_root}/config/sway/config" \
+    "${destdir}/etc/xdg/sway/config"
+
+printf 'Installed OpenFlow desktop base into %s\n' "${destdir:-/}"

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+#
+# OpenFlow Light Mode — minimal sway base config.
+# Quickshell is launched by openflow-session, not from here.
+set $mod Mod4
+
+default_border pixel
+bindsym $mod+Return exec foot
+bindsym $mod+q kill

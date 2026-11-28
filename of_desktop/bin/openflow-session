@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+# OpenFlow session entry point: start the shell, then exec the compositor.
+set -euo pipefail
+
+# Quickshell and KWin both want a session bus. Create one when missing so
+# the same bus is inherited by the shell and the compositor.
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+of_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+mode="$("${of_root}/bin/openflow-mode" get)"
+
+export OPENFLOW_MODE="${mode}"
+export XDG_CURRENT_DESKTOP="OpenFlow"
+export XDG_SESSION_TYPE="wayland"
+export QT_QPA_PLATFORM="wayland"
+
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+if [[ ! -d "${XDG_RUNTIME_DIR}" ]]; then
+    install -d -m 700 -- "${XDG_RUNTIME_DIR}"
+fi
+
+# One Quickshell process for the whole session, in either mode.
+"${of_root}/bin/openflow-shell" &
+
+case "${mode}" in
+    normal) exec kwin_wayland --xwayland ;;
+    light)  exec sway ;;
+    *)
+        printf 'ERROR: unknown OpenFlow mode: %s\n' "${mode}" >&2
+        exit 1
+        ;;
+esac

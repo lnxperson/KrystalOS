@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+# Wait for the compositor's Wayland socket, then start Quickshell.
+set -euo pipefail
+
+mode="${OPENFLOW_MODE:-normal}"
+case "${mode}" in
+    normal) config="openflow-normal" ;;
+    light)  config="openflow-light" ;;
+    *) printf 'ERROR: unknown OpenFlow mode: %s\n' "${mode}" >&2; exit 1 ;;
+esac
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+display="${OPENFLOW_WAYLAND_DISPLAY:-${WAYLAND_DISPLAY:-wayland-0}}"
+socket="${runtime_dir}/${display}"
+export WAYLAND_DISPLAY="${display}"
+
+for _ in {1..100}; do
+    [[ -S "${socket}" ]] && break
+    sleep 0.1
+done
+
+if [[ ! -S "${socket}" ]]; then
+    printf 'ERROR: no Wayland socket at %s; Quickshell not started\n' "${socket}" >&2
+    exit 1
+fi
+
+shell_bin="qs"
+if ! command -v qs >/dev/null 2>&1; then
+    shell_bin="quickshell"
+fi
+
+# -n avoids a second instance if a config is already running.
+exec "${shell_bin}" -n -c "${config}"

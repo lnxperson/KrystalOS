@@ -1,0 +1,27 @@
+## OpenFlow desktop base — one package per line.
+## Verified in Arch core/extra on 2026-11-28.
+## Append this file to profiles/openflow/packages.local to build an ISO
+## that includes the desktop base.
+
+# Shared: always needed, both modes
+dbus
+polkit
+quickshell            # provides /usr/bin/qs, the always-on shell
+qt6-base
+qt6-declarative
+qt6-wayland
+qt6-svg
+wayland
+seatd                 # seat access for sway without logind
+foot                  # fallback terminal until the UI exists
+
+# Normal Mode: KWin compositor / window manager
+kwin
+breeze                # window decorations / Qt style for KWin
+xorg-xwayland         # X11 client support under Wayland
+
+# Light Mode: sway compositor / window manager
+sway
+swaybg                # wallpaper setter
+
+## UI elements (glass, panels, dock, etc.) come later.
