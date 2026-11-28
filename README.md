@@ -105,4 +105,5 @@ larger changes so we can agree on direction. Keep commits small and buildable.
 
 ## License
 
-GNU General Public License v2.0 — see [LICENSE](LICENSE).
+GNU General Public License v2.0 — see [LICENSE](LICENSE) and
+[COPYRIGHT](COPYRIGHT).
