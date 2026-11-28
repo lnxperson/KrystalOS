@@ -105,4 +105,4 @@ larger changes so we can agree on direction. Keep commits small and buildable.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GNU General Public License v2.0 — see [LICENSE](LICENSE).
