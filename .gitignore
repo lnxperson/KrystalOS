@@ -1,0 +1,8 @@
+# mkarchiso work directory and generated ISOs
+build/
+*.iso
+
+# Editor / OS clutter
+.idea/
+.vscode/
+.DS_Store
