@@ -230,9 +230,8 @@ by name. Double-click (or Enter) opens a directory or hands a file to
 from the keyboard. The left side has a **Pinned** section with the standard home
 folders and a **Drives** section discovered under `/media`, `/mnt` and
 `/run/media/$USER`; each section is its own rounded glass pill, matching the
-titlebar controls. The right-hand file list is its own rounded glass pill too;
-Normal Mode gives Pinned, Drives and the file list separate backdrop blur
-regions, so the gaps between them stay clear. Pinned scrolls when the rows
+titlebar controls. The right-hand file list is its own rounded glass pill too,
+sitting inside the window's existing backdrop blur. Pinned scrolls when the rows
 overflow, and press-and-hold drag reorders the folders (for example, moving
 Downloads to the top).
 

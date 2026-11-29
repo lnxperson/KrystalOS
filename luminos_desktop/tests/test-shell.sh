@@ -129,16 +129,16 @@ grep -q 'ListView {' "${explorer}" \
 ! grep -q 'visible: window.collapsed$' "${explorer}" \
     || fail "file explorer hides its content when the window is restored"
 glass_files="${glass_dir}/GlassLuminFilesWindow.qml"
-grep -q 'item: content.pinnedSection' "${glass_files}" \
-    || fail "pinned sidebar has no separate blur region"
-grep -q 'item: content.drivesSection' "${glass_files}" \
-    || fail "drives sidebar has no separate blur region"
-grep -q 'item: content.listingPanel' "${glass_files}" \
-    || fail "right file list has no separate blur region"
-! grep -q 'item: root.surfaceItem' "${glass_files}" \
-    || fail "file explorer still blurs the whole surface as one region"
+grep -q 'item: root.surfaceItem' "${glass_files}" \
+    || fail "file explorer blur region is not the whole surface"
+grep -q 'radius: root.surfaceItem.radius' "${glass_files}" \
+    || fail "file explorer blur region does not follow the frame radius"
 grep -q 'readonly property alias listingPanel' "${explorer}" \
-    || fail "right file list is not exposed for its own blur region"
+    || fail "right file list is not exposed as its own glass pill"
+grep -q 'id: listingPanel' "${explorer}" \
+    || fail "right file list is not its own glass pill"
+grep -q 'LM.Palette.pillTint' "${explorer}" \
+    || fail "right file list has no glass tint"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the blurred file explorer"

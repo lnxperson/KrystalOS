@@ -2,8 +2,8 @@
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
 // Normal Mode Lumin Files: a KWin-managed toplevel with native decorations and
-// KWin-driven move/resize/animation. The three sidebar/list pills each get
-// their own backdrop blur region.
+// KWin-driven move/resize/animation. The whole browsing surface keeps its
+// backdrop blur; the file list is a separate glass pill inside that surface.
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
@@ -23,20 +23,8 @@ LM.DecoratedWindow {
     readonly property alias surfaceItem: content.surfaceItem
 
     BackgroundEffect.blurRegion: Region {
-        // An empty parent region with combining children blurs only the pills,
-        // leaving the gaps between them clear.
-        Region {
-            item: content.pinnedSection
-            radius: LM.Metrics.radius
-        }
-        Region {
-            item: content.drivesSection
-            radius: LM.Metrics.radius
-        }
-        Region {
-            item: content.listingPanel
-            radius: LM.Metrics.radius
-        }
+        item: root.surfaceItem
+        radius: root.surfaceItem.radius
     }
 
     LM.LuminFilesContent {
