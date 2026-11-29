@@ -34,6 +34,9 @@ for qml in "${of_root}"/config/kwin/decorations/openflow/contents/ui/*.qml; do
     install -Dm644 "${qml}" \
         "${destdir}/usr/share/kwin/decorations/openflow/contents/ui/$(basename -- "${qml}")"
 done
+# FrameSvg needs this nine-slice mask to hand KWin a QRegion for backdrop blur.
+install -Dm644 "${of_root}/config/kwin/decorations/openflow/contents/ui/mask.svg" \
+    "${destdir}/usr/share/kwin/decorations/openflow/contents/ui/mask.svg"
 # Quickshell module imports must live inside each config folder. Symlinks let
 # both modes share one canonical copy of the modules.
 for mode in openflow-normal openflow-light; do

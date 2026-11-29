@@ -145,6 +145,12 @@ grep -q 'borders.setBorders(0)' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not clear the side and bottom borders"
 grep -q 'borders.setTitle(barHeight)' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not reserve the title bar height"
+grep -q 'maximizedBorders.setBorders(0)' "${decoration_dir}/main.qml" \
+    || fail "maximized theme does not clear side and bottom borders"
+grep -q 'maximizedBorders.setTitle(barHeight)' "${decoration_dir}/main.qml" \
+    || fail "maximized theme does not reserve the title bar height"
+! grep -q 'maximizedBorders.setAllBorders(0)' "${decoration_dir}/main.qml" \
+    || fail "maximized theme clears its title border and hides the bar"
 ! grep -q 'borders.setLeft' "${decoration_dir}/main.qml" \
     || fail "decoration theme uses QML-inaccessible border setters"
 grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
@@ -159,6 +165,16 @@ grep -q 'glyph: "maximize"' "${decoration_dir}/main.qml" \
     || fail "maximize button does not use the square glyph"
 ! grep -q '"restore"' "${decoration_dir}/OfButton.qml" \
     || fail "restore glyph was reintroduced into the decoration theme"
+grep -q 'supportsMask: true' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not opt into KWin backdrop blur"
+grep -q 'decorationMask = blurMaskSource.mask()' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not expose a QRegion blur mask"
+[[ -f "${decoration_dir}/mask.svg" ]] \
+    || fail "decoration blur mask SVG is missing"
+grep -q 'id="mask-center"' "${decoration_dir}/mask.svg" \
+    || fail "decoration blur mask is not a nine-slice FrameSvg"
+grep -q 'contents/ui/mask.svg' "${of_root}/install.sh" \
+    || fail "decoration blur mask is not installed"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do

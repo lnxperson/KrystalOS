@@ -8,6 +8,7 @@
 import QtQuick
 import org.kde.kirigami 2.20 as Kirigami
 import org.kde.kwin.decoration
+import org.kde.ksvg
 
 Decoration {
     id: root
@@ -23,6 +24,32 @@ Decoration {
     readonly property color dangerHover: "#a8342e"
     readonly property color dangerPressed: "#d94a42"
 
+    // KWin only resolves a decoration blur region when the theme opts in and
+    // exposes a QRegion. FrameSvg's mask() gives us one from the packaged
+    // nine-slice SVG, so the glass title bar gets the same backdrop blur as
+    // the hello card without a second layershell surface.
+    property bool supportsMask: true
+    property var decorationMask: null
+    property FrameSvg blurMask: FrameSvg {
+        id: blurMaskSource
+        imagePath: Qt.resolvedUrl("mask.svg").toString()
+    }
+
+    function refreshBlurMask() {
+        if (root.width <= 0) return;
+        blurMaskSource.resizeFrame(Qt.size(root.width, barHeight));
+        decorationMask = blurMaskSource.mask();
+    }
+
+    Connections {
+        target: root
+        function onWidthChanged() { root.refreshBlurMask() }
+    }
+    Connections {
+        target: blurMaskSource
+        function onStatusChanged() { root.refreshBlurMask() }
+    }
+
     alpha: true
     Component.onCompleted: {
         // setBorders() clears the side and bottom borders while leaving the
@@ -30,7 +57,11 @@ Decoration {
         // to QML, so assigning them directly would silently break the theme.
         borders.setBorders(0);
         borders.setTitle(barHeight);
-        maximizedBorders.setAllBorders(0);
+        // Maximized windows use maximizedBorders instead of borders. Keeping
+        // its top border at barHeight is what keeps the title strip inside the
+        // frame instead of being clipped away by KWin.
+        maximizedBorders.setBorders(0);
+        maximizedBorders.setTitle(barHeight);
         extendedBorders.setAllBorders(0);
     }
 
