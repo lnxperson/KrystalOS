@@ -17,6 +17,9 @@ wayland
 seatd
 # Flowminal is OpenFlow's native terminal; no separate fallback terminal is
 # bundled now.
+# FlowFiles uses find(1) to list directories and xdg-open(1) to launch files.
+findutils
+xdg-utils
 
 # Normal Mode: KWin compositor / window manager
 kwin

@@ -32,6 +32,13 @@ Scope {
         OF.GlassFlowminalWindow {}
     }
 
+    // FlowFiles is the native file explorer. Its blur region covers the whole
+    // browsing surface, matching Flowminal's glass treatment.
+    Variants {
+        model: Quickshell.screens
+        OF.GlassFileExplorerWindow {}
+    }
+
     // KWin's native decoration draws the titlebar in normal mode. Keep this
     // overlay path only as a fallback for configurations without it.
     Loader {

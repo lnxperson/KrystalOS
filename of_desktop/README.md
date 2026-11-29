@@ -198,6 +198,21 @@ backspace and carriage-return edits, and keeps a bounded scrollback. It favours
 readable shell output over full ANSI painting. Rich colours and text selection
 come later.
 
+## FlowFiles
+
+`config/quickshell/common/FileExplorerWindow.qml` is OpenFlow's native file
+explorer. It is another `MovableWindow`, with the same controls and the same
+full-surface glass treatment as Flowminal in Normal Mode. `find(1)` supplies one
+directory's entries at a time; directories are listed first, then files sorted
+by name. Double-click (or Enter) opens a directory or hands a file to
+`xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
+⌂ and ↻ provide parent, home and refresh. Up/Down, Enter, Backspace and F5 work
+from the keyboard.
+
+This first version is deliberately read-only: it browses and launches but does
+not yet create, rename, move or delete files. It also splits entries on tabs and
+newlines, so filenames containing either are not handled yet.
+
 OpenFlow clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while
 dragging and make windows appear to move in steps.

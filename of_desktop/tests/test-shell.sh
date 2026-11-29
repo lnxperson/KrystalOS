@@ -62,6 +62,28 @@ grep -q 'OF.FlowminalWindow' \
     "${of_root}/config/quickshell/openflow-light/shell.qml" \
     || fail "Light Mode does not start the flat Flowminal"
 
+# FlowFiles must use native OpenFlow surfaces and real file services.
+explorer="${glass_dir}/FileExplorerWindow.qml"
+grep -q 'OF.MovableWindow' "${explorer}" \
+    || fail "file explorer does not use the movable window base"
+grep -q '"/usr/bin/find"' "${explorer}" \
+    || fail "file explorer does not list directories natively"
+grep -q '"/usr/bin/xdg-open"' "${explorer}" \
+    || fail "file explorer does not launch files"
+grep -q 'function parseListing(raw)' "${explorer}" \
+    || fail "file explorer has no directory parser"
+grep -q 'item: root.surfaceItem' "${glass_dir}/GlassFileExplorerWindow.qml" \
+    || fail "file explorer blur region is not the whole surface"
+grep -q 'radius: root.surfaceItem.radius' \
+    "${glass_dir}/GlassFileExplorerWindow.qml" \
+    || fail "file explorer blur region does not follow the frame radius"
+grep -q 'OF.GlassFileExplorerWindow' \
+    "${of_root}/config/quickshell/openflow-normal/shell.qml" \
+    || fail "Normal Mode does not start the blurred file explorer"
+grep -q 'OF.FileExplorerWindow' \
+    "${of_root}/config/quickshell/openflow-light/shell.qml" \
+    || fail "Light Mode does not start the flat file explorer"
+
 # OpenFlow-owned surfaces must move by their anchored margins, not by x/y.
 movable="${glass_dir}/MovableWindow.qml"
 grep -q 'property int freeX' "${movable}" \
@@ -112,7 +134,8 @@ for mode in normal light; do
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
         for module in WallpaperWindow MovableWindow HelloCardWindow WindowModel \
                       WindowControls ForeignTitleBar FlowminalWindow \
-                      GlassFlowminalWindow; do
+                      GlassFlowminalWindow FileExplorerWindow \
+                      GlassFileExplorerWindow; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

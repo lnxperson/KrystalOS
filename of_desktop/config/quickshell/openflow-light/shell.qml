@@ -31,6 +31,12 @@ Scope {
         OF.FlowminalWindow {}
     }
 
+    // FlowFiles uses the flat base here: sway has no backdrop-blur protocol.
+    Variants {
+        model: Quickshell.screens
+        OF.FileExplorerWindow {}
+    }
+
     // One flat overlay titlebar per foreign window. Instantiator keeps the
     // PanelWindow instances alive while their ListModel rows update.
     Instantiator {
