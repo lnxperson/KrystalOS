@@ -24,7 +24,11 @@ Rectangle {
     width: 220
     implicitHeight: actionColumn.implicitHeight + LM.Metrics.spaceXs * 2
     radius: LM.Metrics.radius
-    color: LM.Palette.surface
+    // The file explorer's whole surface already has one KWin blur region; a
+    // translucent menu tint lets that blurred backdrop show through without
+    // adding a second Region to the surface.
+    color: LM.Environment.glass
+        ? LM.Palette.pillTint : LM.Palette.surface
     border {
         width: 1
         color: LM.Palette.pillBorder
@@ -87,7 +91,7 @@ Rectangle {
                 }
             });
             rows.push({
-                label: "Copy",
+                label: targetIsDir ? "Copy Directory" : "Copy",
                 hint: "Ctrl+C",
                 run: function() {
                     menu.explorer.copyItem(targetPath);

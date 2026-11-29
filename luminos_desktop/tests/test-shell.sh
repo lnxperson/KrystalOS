@@ -214,6 +214,10 @@ grep -q 'visible: menu.open' "${glass_dir}/FilesContextMenu.qml" \
 grep -q 'visible: contextMenu.open' "${explorer}" \
     || fail "context menu layer does not follow its open state"
 context_menu="${glass_dir}/FilesContextMenu.qml"
+grep -Fq 'LM.Environment.glass' "${context_menu}" \
+    || fail "context menu does not follow the glass mode"
+grep -Fq 'LM.Palette.pillTint : LM.Palette.surface' "${context_menu}" \
+    || fail "context menu does not use the translucent glass pill tint"
 grep -q 'LM.FilesContextAction' "${context_menu}" \
     || fail "context menu has no action rows"
 grep -q 'Open Folder' "${context_menu}" \
@@ -285,8 +289,10 @@ grep -Fq '"/usr/bin/bsdtar", "-xf"' "${explorer}" \
     || fail "extract does not use bsdtar"
 grep -q 'id: archiveJob' "${explorer}" \
     || fail "compress and extract have no background job"
-grep -Fq 'label: "Copy"' "${context_menu}" \
-    || fail "context menu has no copy file action"
+grep -Fq 'targetIsDir ? "Copy Directory" : "Copy"' "${context_menu}" \
+    || fail "context menu does not name the copy action for directories"
+grep -Fq '"Copy Directory"' "${context_menu}" \
+    || fail "context menu has no copy directory action"
 grep -Fq 'label: "Paste"' "${context_menu}" \
     || fail "context menu has no paste action"
 grep -Fq 'label: "Delete"' "${context_menu}" \
