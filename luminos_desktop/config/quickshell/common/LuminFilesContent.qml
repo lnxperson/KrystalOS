@@ -37,6 +37,14 @@ Item {
 
     property string currentPath: homePath
     property var entries: []
+    property string searchText: ""
+    readonly property var visibleEntries: {
+        const query = String(content.searchText || "").trim().toLowerCase();
+        if (!query) return content.entries;
+        return content.entries.filter(function(entry) {
+            return String(entry.name || "").toLowerCase().indexOf(query) !== -1;
+        });
+    }
     property int selectedIndex: -1
     property string errorText: ""
 
@@ -134,7 +142,18 @@ Item {
         });
 
         content.entries = items.slice(0, 5000);
-        if (content.selectedIndex >= content.entries.length) content.selectedIndex = -1;
+        if (content.selectedIndex >= content.visibleEntries.length) content.selectedIndex = -1;
+    }
+
+    function setSearch(value) {
+        content.searchText = String(value || "");
+        content.selectedIndex = -1;
+    }
+
+    function clearSearch() {
+        if (searchInput) searchInput.text = "";
+        content.searchText = "";
+        content.selectedIndex = -1;
     }
 
     function openPath(value) {
@@ -142,6 +161,7 @@ Item {
         content.currentPath = next;
         content.selectedIndex = -1;
         content.errorText = "";
+        content.clearSearch();
         if (pathInput) pathInput.text = next;
         listing.exec(buildListingCommand(next));
         if (keySink) keySink.forceActiveFocus();
@@ -157,15 +177,15 @@ Item {
     }
 
     function activate(index) {
-        if (index < 0 || index >= content.entries.length) return;
+        if (index < 0 || index >= content.visibleEntries.length) return;
         content.selectedIndex = index;
-        const entry = content.entries[index];
+        const entry = content.visibleEntries[index];
         if (entry.isDir) content.openPath(entry.path);
         else content.launch(entry.path);
     }
 
     function moveSelection(delta) {
-        if (!content.entries.length) {
+        if (!content.visibleEntries.length) {
             content.selectedIndex = -1;
             return;
         }
@@ -173,7 +193,7 @@ Item {
             ? (delta > 0 ? -1 : 0)
             : content.selectedIndex;
         content.selectedIndex = Math.max(
-            0, Math.min(content.entries.length - 1, current + delta)
+            0, Math.min(content.visibleEntries.length - 1, current + delta)
         );
     }
 
@@ -324,6 +344,10 @@ Item {
             height: LM.Metrics.barHeight
             visible: !window.collapsed
 
+            readonly property int searchWidth: Math.min(
+                220, Math.max(140, toolbar.width * 0.3)
+            )
+
             Row {
                 anchors {
                     fill: parent
@@ -401,9 +425,12 @@ Item {
                 }
 
                 Rectangle {
-                    width: Math.max(120, toolbar.width - 132)
+                    id: addressField
+                    width: Math.max(
+                        120, toolbar.width - 132 - toolbar.searchWidth
+                    )
                     height: 32
-                    radius: 6
+                    radius: LM.Metrics.radius
                     color: LM.Environment.glass ? "#14ffffff" : "#f0f1f3"
                     border {
                         width: 1
@@ -427,6 +454,55 @@ Item {
                         onAccepted: {
                             content.openPath(this.text);
                             keySink.forceActiveFocus();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: searchField
+                    width: toolbar.searchWidth
+                    height: 32
+                    radius: LM.Metrics.radius
+                    color: LM.Environment.glass ? "#14ffffff" : "#f0f1f3"
+                    border {
+                        width: 1
+                        color: LM.Palette.border
+                    }
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            leftMargin: LM.Metrics.spaceSm
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: "⌕"
+                        color: LM.Palette.foreground
+                        opacity: 0.6
+                        font.pixelSize: 13
+                    }
+
+                    TextInput {
+                        id: searchInput
+                        anchors {
+                            fill: parent
+                            leftMargin: LM.Metrics.spaceMd + 2
+                            rightMargin: LM.Metrics.spaceSm
+                        }
+                        verticalAlignment: TextInput.AlignVCenter
+                        placeholderText: "Search"
+                        placeholderTextColor: LM.Palette.foreground
+                        color: LM.Palette.foreground
+                        font.pixelSize: 12
+                        onActiveFocusChanged: {
+                            if (activeFocus) selectAll();
+                        }
+                        onTextChanged: content.setSearch(this.text)
+                        Keys.onPressed: event => {
+                            if (event.key !== Qt.Key_Escape) return false;
+                            content.clearSearch();
+                            keySink.forceActiveFocus();
+                            event.accepted = true;
+                            return true;
                         }
                     }
                 }
@@ -516,7 +592,7 @@ Item {
                     }
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    model: content.entries
+                    model: content.visibleEntries
                     currentIndex: content.selectedIndex
 
                     delegate: Item {
@@ -582,6 +658,15 @@ Item {
                         }
                     }
                 }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: content.visibleEntries.length === 0
+                    text: content.searchText ? "No matches" : "Empty folder"
+                    color: LM.Palette.foreground
+                    opacity: 0.6
+                    font.pixelSize: 13
+                }
             }
 
             Text {
@@ -606,7 +691,14 @@ Item {
             focus: true
             Keys.enabled: true
             Keys.onPressed: event => {
-                if (pathInput.activeFocus) return false;
+                if (event.key === Qt.Key_F
+                    && (event.modifiers & Qt.ControlModifier)) {
+                    searchInput.selectAll();
+                    searchInput.forceActiveFocus();
+                    event.accepted = true;
+                    return true;
+                }
+                if (pathInput.activeFocus || searchInput.activeFocus) return false;
                 if (event.key === Qt.Key_Up) {
                     content.moveSelection(-1);
                     event.accepted = true;

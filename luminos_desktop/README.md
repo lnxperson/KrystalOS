@@ -226,9 +226,11 @@ modes use the same browser state and UI. `find(1)` supplies one
 directory's entries at a time; directories are listed first, then files sorted
 by name. Double-click (or Enter) opens a directory or hands a file to
 `xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
-⌂ and ↻ provide parent, home and refresh. Up/Down, Enter, Backspace and F5 work
-from the keyboard. The left side has a **Pinned** section with the standard home
-folders and a **Drives** section discovered under `/media`, `/mnt` and
+⌂ and ↻ provide parent, home and refresh. A **Search** field filters the current
+directory by name; Ctrl+F focuses it and Escape clears it. Up/Down, Enter,
+Backspace and F5 work from the keyboard. The left side has a **Pinned** section
+with the standard home folders and a **Drives** section discovered under
+`/media`, `/mnt` and
 `/run/media/$USER`; each section is its own rounded glass pill, matching the
 titlebar controls. The right-hand file list is its own rounded glass pill too,
 sitting inside the window's existing backdrop blur; its gap from the sidebar

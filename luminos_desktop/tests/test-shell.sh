@@ -145,6 +145,26 @@ grep -q 'LM.Palette.pillTint' "${explorer}" \
 listing_block="$(sed -n '/id: listingPanel/,/clip: true/p' "${explorer}")"
 grep -q 'leftMargin: LM.Metrics.spaceSm' <<<"${listing_block}" \
     || fail "right file list gap does not match the Pinned/Drives gap"
+address_block="$(sed -n '/id: addressField/,/^                }/p' "${explorer}")"
+grep -q 'radius: LM.Metrics.radius' <<<"${address_block}" \
+    || fail "address bar corner rounding does not match the glass sections"
+search_block="$(sed -n '/id: searchField/,/^                }/p' "${explorer}")"
+grep -q 'radius: LM.Metrics.radius' <<<"${search_block}" \
+    || fail "search bar corner rounding does not match the glass sections"
+grep -q 'placeholderText: "Search"' <<<"${search_block}" \
+    || fail "file explorer has no search field"
+grep -q 'onTextChanged: content.setSearch' <<<"${search_block}" \
+    || fail "search field does not filter the listing"
+grep -q 'property string searchText' "${explorer}" \
+    || fail "file explorer has no search state"
+grep -q 'readonly property var visibleEntries' "${explorer}" \
+    || fail "file explorer has no filtered model"
+grep -q 'model: content.visibleEntries' "${explorer}" \
+    || fail "file list does not show search results"
+grep -q 'event.key === Qt.Key_F' "${explorer}" \
+    || fail "file explorer has no Ctrl+F search shortcut"
+grep -q 'event.modifiers & Qt.ControlModifier' "${explorer}" \
+    || fail "search shortcut does not require Ctrl"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the blurred file explorer"
