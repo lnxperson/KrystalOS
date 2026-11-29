@@ -17,6 +17,9 @@ Rectangle {
     property real maxX: 720
     property real maxY: 460
     property var actions: []
+    // A literal `visible: false` binding cannot be overridden from JS in this
+    // Qt build, so a writable custom property drives the binding instead.
+    property bool open: false
 
     width: 220
     implicitHeight: actionColumn.implicitHeight + LM.Metrics.spaceXs * 2
@@ -26,22 +29,29 @@ Rectangle {
         width: 1
         color: LM.Palette.pillBorder
     }
-    visible: false
-    focus: true
+    visible: menu.open
     Keys.enabled: true
 
     function close() {
-        menu.visible = false;
+        menu.open = false;
+    }
+
+    function place(px, py, count) {
+        // Each row is 30px tall with 2px spacing, plus 4px margins top/bottom.
+        const height = count * 32 + 6;
+        menu.x = Math.max(0, Math.min(px, menu.maxX - menu.width));
+        menu.y = Math.max(0, Math.min(py, menu.maxY - height));
+        menu.open = true;
+        menu.forceActiveFocus();
     }
 
     function showAt(px, py, rowIndex) {
         const targetIndex = rowIndex;
-        const targetPath = rowIndex >= 0 && menu.explorer
-            ? menu.explorer.visibleEntries[rowIndex].path
+        const entry = rowIndex >= 0 && menu.explorer
+            ? menu.explorer.visibleEntries[rowIndex] : null;
+        const targetPath = entry ? entry.path
             : (menu.explorer ? menu.explorer.currentPath : "");
-        const targetIsDir = rowIndex >= 0 && menu.explorer
-            ? menu.explorer.visibleEntries[rowIndex].isDir
-            : true;
+        const targetIsDir = entry ? entry.isDir : true;
         const name = String(targetPath || "").split("/").pop() || targetPath;
 
         menu.index = targetIndex;
@@ -49,7 +59,7 @@ Rectangle {
         menu.isDir = targetIsDir;
 
         const rows = [];
-        if (targetIndex >= 0) {
+        if (entry) {
             rows.push({
                 label: targetIsDir ? "Open Folder" : "Open",
                 hint: "Enter",
@@ -58,14 +68,16 @@ Rectangle {
                     menu.close();
                 }
             });
-            rows.push({
-                label: "Open With…",
-                hint: "",
-                run: function() {
-                    menu.explorer.launch(targetPath);
-                    menu.close();
-                }
-            });
+            if (!targetIsDir) {
+                rows.push({
+                    label: "Open With…",
+                    hint: "",
+                    run: function() {
+                        menu.explorer.launch(targetPath);
+                        menu.close();
+                    }
+                });
+            }
         }
         rows.push({
             label: "Copy Path",
@@ -75,7 +87,7 @@ Rectangle {
                 menu.close();
             }
         });
-        if (targetIndex >= 0) {
+        if (entry) {
             rows.push({
                 label: "Copy Name",
                 hint: "",
@@ -89,7 +101,9 @@ Rectangle {
             label: "Parent Folder",
             hint: "Alt+↑",
             run: function() {
-                menu.explorer.openPath(menu.explorer.parentPath(menu.explorer.currentPath));
+                menu.explorer.openPath(
+                    menu.explorer.parentPath(menu.explorer.currentPath)
+                );
                 menu.close();
             }
         });
@@ -111,10 +125,83 @@ Rectangle {
         });
 
         menu.actions = rows;
-        menu.x = Math.max(0, Math.min(px, menu.maxX - menu.width));
-        menu.y = Math.max(0, Math.min(py, menu.maxY - menu.implicitHeight));
-        menu.visible = true;
-        menu.forceActiveFocus();
+        place(px, py, rows.length);
+    }
+
+    // Sidebar folders get their own, shorter set: the pinned list can be
+    // reordered, and Drives can be rescanned without leaving the sidebar.
+    function showLink(px, py, targetPath, name, reorderable) {
+        menu.index = -1;
+        menu.path = targetPath;
+        menu.isDir = true;
+
+        const rows = [{
+            label: reorderable ? "Open Folder" : "Open Drive",
+            hint: "",
+            run: function() {
+                menu.explorer.openPath(targetPath);
+                menu.close();
+            }
+        }, {
+            label: "Copy Path",
+            hint: "Ctrl+C",
+            run: function() {
+                Quickshell.clipboardText = targetPath;
+                menu.close();
+            }
+        }, {
+            label: "Copy Name",
+            hint: "",
+            run: function() {
+                Quickshell.clipboardText = name;
+                menu.close();
+            }
+        }];
+
+        if (reorderable && menu.explorer.pinnedSection) {
+            const from = menu.explorer.pinnedSection.indexOfPath(targetPath);
+            if (from > 0) {
+                rows.push({
+                    label: "Move Up",
+                    hint: "↑",
+                    run: function() {
+                        menu.explorer.pinnedSection.moveItem(from, from - 1);
+                        menu.close();
+                    }
+                });
+            }
+            if (from >= 0
+                && from < menu.explorer.pinnedSection.items.length - 1) {
+                rows.push({
+                    label: "Move Down",
+                    hint: "↓",
+                    run: function() {
+                        menu.explorer.pinnedSection.moveItem(from, from + 1);
+                        menu.close();
+                    }
+                });
+            }
+        } else {
+            rows.push({
+                label: "Refresh Drives",
+                hint: "",
+                run: function() {
+                    menu.explorer.refresh();
+                    menu.close();
+                }
+            });
+            rows.push({
+                label: "Home",
+                hint: "Ctrl+H",
+                run: function() {
+                    menu.explorer.openPath(menu.explorer.homePath);
+                    menu.close();
+                }
+            });
+        }
+
+        menu.actions = rows;
+        place(px, py, rows.length);
     }
 
     Keys.onPressed: event => {

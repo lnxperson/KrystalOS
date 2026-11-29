@@ -199,10 +199,20 @@ grep -q 'Qt.RightButton' "${explorer}" \
     || fail "file list does not accept right clicks"
 grep -q 'contextMenu.showAt' "${explorer}" \
     || fail "right clicks do not open the context menu"
+grep -q 'function showLinkMenu' "${explorer}" \
+    || fail "sidebar items have no right-click menu entry point"
 grep -q 'mapToItem(surface' "${explorer}" \
     || fail "context menu does not use surface-local coordinates"
 ! grep -q 'mapToGlobal' "${explorer}" \
     || fail "context menu must not follow the global pointer"
+! grep -q '^[[:space:]]*visible: false' "${glass_dir}/FilesContextMenu.qml" \
+    || fail "context menu uses an unoverridable literal visible binding"
+grep -q 'property bool open' "${glass_dir}/FilesContextMenu.qml" \
+    || fail "context menu has no writable open state"
+grep -q 'visible: menu.open' "${glass_dir}/FilesContextMenu.qml" \
+    || fail "context menu visibility does not follow its open state"
+grep -q 'visible: contextMenu.open' "${explorer}" \
+    || fail "context menu layer does not follow its open state"
 context_menu="${glass_dir}/FilesContextMenu.qml"
 grep -q 'LM.FilesContextAction' "${context_menu}" \
     || fail "context menu has no action rows"
@@ -214,6 +224,24 @@ grep -q 'Quickshell.clipboardText' "${context_menu}" \
     || fail "context menu does not write to the clipboard"
 grep -q 'Parent Folder' "${context_menu}" \
     || fail "context menu has no parent navigation"
+grep -q 'function showLink' "${context_menu}" \
+    || fail "sidebar items have no dedicated context menu"
+grep -q 'Open Drive' "${context_menu}" \
+    || fail "drive context menu has no fitting action"
+grep -q 'Refresh Drives' "${context_menu}" \
+    || fail "drive context menu cannot rescan drives"
+grep -q 'Move Up' "${context_menu}" \
+    || fail "pinned context menu cannot reorder upward"
+grep -q 'Move Down' "${context_menu}" \
+    || fail "pinned context menu cannot reorder downward"
+grep -q 'function indexOfPath' "${glass_dir}/FilesPinnedSection.qml" \
+    || fail "pinned section cannot locate an item for its menu"
+grep -q 'function moveItem' "${glass_dir}/FilesPinnedSection.qml" \
+    || fail "pinned section cannot reorder from its menu"
+grep -q 'Qt.RightButton' "${glass_dir}/FilesSideLink.qml" \
+    || fail "sidebar links do not accept right clicks"
+grep -q 'explorer.showLinkMenu' "${glass_dir}/FilesSideLink.qml" \
+    || fail "sidebar right clicks do not open their menu"
 grep -q 'Keys.onPressed' "${context_menu}" \
     || fail "context menu cannot be dismissed with Escape"
 context_action="${glass_dir}/FilesContextAction.qml"
@@ -231,7 +259,7 @@ grep -q 'Qt.Key_C' "${explorer}" \
     || fail "file explorer has no copy path shortcut"
 grep -q 'Qt.AltModifier' "${explorer}" \
     || fail "file explorer has no Alt shortcuts"
-grep -q 'Qt.Key_Escape && contextMenu.visible' "${explorer}" \
+grep -q 'Qt.Key_Escape && contextMenu.open' "${explorer}" \
     || fail "Escape does not dismiss the context menu"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \

@@ -83,4 +83,18 @@ Item {
             if (explorer) explorer.openPath(targetPath);
         }
     }
+
+    // Right-click does not interfere with press-and-hold reordering: the
+    // pinned section's drag area only accepts the left button.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: function(mouse) {
+            if (!explorer) return;
+            const pos = mapToItem(explorer.surfaceItem, mouse.x, mouse.y);
+            explorer.showLinkMenu(
+                pos.x, pos.y, targetPath, label, link.reorderable
+            );
+        }
+    }
 }

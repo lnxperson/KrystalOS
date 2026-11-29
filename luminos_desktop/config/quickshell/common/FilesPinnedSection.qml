@@ -27,6 +27,21 @@ Rectangle {
         color: LM.Palette.pillBorder
     }
 
+    function indexOfPath(path) {
+        for (let i = 0; i < section.items.length; i++) {
+            if (section.items[i].path === path) return i;
+        }
+        return -1;
+    }
+
+    function moveItem(from, to) {
+        if (from < 0 || to < 0
+            || from >= section.items.length || to >= section.items.length) {
+            return;
+        }
+        visualModel.items.move(from, to);
+    }
+
     Text {
         id: headingText
         anchors {

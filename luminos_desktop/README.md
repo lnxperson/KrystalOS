@@ -232,8 +232,11 @@ matches; Ctrl+F focuses it and Escape clears it. Up/Down and Enter navigate and
 open; Ctrl+L focuses the address bar, Ctrl+R refreshes, Ctrl+H goes home, Alt+↑
 and Backspace go to the parent, and Ctrl+C copies the selected path. A
 right-click on a result or empty list space opens a context menu with Open, Open
-With, Copy Path, Copy Name, Parent Folder, Home and Refresh; Escape or an
-outside click dismisses it. The left side has a **Pinned** section
+With, Copy Path, Copy Name, Parent Folder, Home and Refresh. Right-clicking a
+sidebar entry opens a shorter menu instead: Pinned folders get Open Folder, Copy
+Path, Copy Name, Move Up and Move Down; Drives get Open Drive, Copy Path, Copy
+Name, Refresh Drives and Home. Escape or an outside click dismisses either
+menu. The left side has a **Pinned** section
 with the standard home folders and a **Drives** section discovered under
 `/media`, `/mnt` and
 `/run/media/$USER`; each section is its own rounded glass pill, matching the

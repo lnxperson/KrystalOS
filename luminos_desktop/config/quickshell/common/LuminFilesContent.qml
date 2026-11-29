@@ -264,6 +264,10 @@ Item {
         );
     }
 
+    function showLinkMenu(px, py, path, name, reorderable) {
+        contextMenu.showLink(px, py, path, name, reorderable);
+    }
+
     Component.onCompleted: {
         console.log("[LuminOS] file explorer created");
         content.openPath(content.currentPath);
@@ -803,7 +807,7 @@ Item {
         Item {
             id: contextLayer
             anchors.fill: parent
-            visible: contextMenu.visible
+            visible: contextMenu.open
             z: 50
 
             MouseArea {
@@ -822,8 +826,8 @@ Item {
 
             Connections {
                 target: contextMenu
-                function onVisibleChanged() {
-                    if (!contextMenu.visible) keySink.forceActiveFocus();
+                function onOpenChanged() {
+                    if (!contextMenu.open) keySink.forceActiveFocus();
                 }
             }
         }
@@ -840,7 +844,7 @@ Item {
                 const control = event.modifiers & Qt.ControlModifier;
                 const alt = event.modifiers & Qt.AltModifier;
 
-                if (event.key === Qt.Key_Escape && contextMenu.visible) {
+                if (event.key === Qt.Key_Escape && contextMenu.open) {
                     contextMenu.close();
                     event.accepted = true;
                     return true;
