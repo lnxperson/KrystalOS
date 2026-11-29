@@ -391,8 +391,16 @@ grep -q 'FileView' "${viewer_content}" \
     || fail "Lumin Viewer has no text file reader/writer"
 grep -Fq '/usr/bin/ffmpeg' "${viewer_content}" \
     || fail "Lumin Viewer has no image decode fallback"
+grep -q 'id: viewport' "${viewer_content}" \
+    || fail "Lumin Viewer has no inset media viewport"
+grep -q 'anchors.centerIn: viewport' "${viewer_content}" \
+    || fail "Lumin Viewer image is not centered in its viewport"
 grep -q 'Image {' "${viewer_content}" \
     || fail "Lumin Viewer has no image viewer"
+grep -q 'anchors.fill: viewport' "${viewer_content}" \
+    || fail "Lumin Viewer video is not centered in its viewport"
+grep -q 'fillMode: VideoOutput.PreserveAspectFit' "${viewer_content}" \
+    || fail "Lumin Viewer video does not preserve aspect ratio"
 grep -q 'Video {' "${viewer_content}" \
     || fail "Lumin Viewer has no video/audio player"
 grep -Fq 'Qt.Key_S' "${viewer_content}" \

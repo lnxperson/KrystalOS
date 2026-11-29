@@ -390,6 +390,18 @@ Item {
             }
             clip: true
 
+            // Visuals stay inside this inset, centered viewport so a 100%
+            // image or video cannot touch the rounded blur region behind it.
+            Item {
+                id: viewport
+                anchors {
+                    fill: parent
+                    margins: LM.Metrics.spaceMd
+                }
+                visible: content.kind === "image" || content.kind === "video"
+                clip: true
+            }
+
             Flickable {
                 id: editorFlick
                 anchors {
@@ -432,9 +444,9 @@ Item {
 
             Image {
                 id: preview
-                anchors.centerIn: parent
-                width: parent.width * content.imageZoom
-                height: parent.height * content.imageZoom
+                anchors.centerIn: viewport
+                width: viewport.width * content.imageZoom
+                height: viewport.height * content.imageZoom
                 visible: content.kind === "image"
                 source: content.kind === "image" ? content.imageSource() : ""
                 fillMode: Image.PreserveAspectFit
@@ -450,7 +462,7 @@ Item {
             }
 
             MouseArea {
-                anchors.fill: parent
+                anchors.fill: viewport
                 visible: content.kind === "image"
                 hoverEnabled: true
                 onWheel: function(wheel) {
@@ -461,10 +473,11 @@ Item {
 
             Video {
                 id: player
-                anchors.fill: parent
+                anchors.fill: viewport
                 visible: content.kind === "video"
                 source: (content.kind === "video" || content.kind === "audio")
                     ? content.fileUrl(content.filePath) : ""
+                fillMode: VideoOutput.PreserveAspectFit
                 loops: 1
 
                 onErrorOccurred: function(error, errorString) {

@@ -270,10 +270,13 @@ instead of launching an external application. One surface handles three modes:
   saves atomically with the Save button or Ctrl+S.
 - **Image Viewer** for common raster and SVG files, with fit-to-window zoom at
   100%, +/- buttons and mouse-wheel zoom.
-- **Video/Audio Player** backed by QtMultimedia. Video uses the whole content
-  area; audio shows a compact card while playback continues underneath. The
-  bottom bar provides play/pause, seeking, elapsed time and mute. Space toggles
-  playback and the arrow keys seek by five seconds.
+- **Video/Audio Player** backed by QtMultimedia. Video is centered in the same
+  inset viewport as images; audio shows a compact card while playback continues
+  underneath. The bottom bar provides play/pause, seeking, elapsed time and
+  mute. Space toggles playback and the arrow keys seek by five seconds.
+
+Images and videos are centered in an inset viewport, so 100% scale leaves space
+inside the rounded blur instead of spilling over its left and right edges.
 
 Recognition is extension-based and covers common code, config, markup, data,
 image and media formats. The ISO includes `qt6-multimedia-ffmpeg` for playback,
