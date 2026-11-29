@@ -14,7 +14,10 @@ Rectangle {
     property var items: []
     property var explorer: null
 
-    width: 168
+    // The two sidebar pills are stretchable: their parent anchors define the
+    // final width and height so they always fill the whole left column.
+    implicitWidth: 168
+    implicitHeight: sectionColumn.implicitHeight + LM.Metrics.spaceSm * 2
     radius: LM.Metrics.radius
     color: LM.Environment.glass ? LM.Palette.pillTint : LM.Palette.surface
     border {
@@ -54,6 +57,4 @@ Rectangle {
             }
         }
     }
-
-    height: sectionColumn.implicitHeight + LM.Metrics.spaceSm * 2
 }

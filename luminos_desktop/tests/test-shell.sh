@@ -94,6 +94,15 @@ grep -q 'LM.Palette.pillTint' "${glass_dir}/FilesSidebarSection.qml" \
     || fail "file explorer sidebar sections are not glass pills"
 grep -q 'LM.FilesSideLink' "${glass_dir}/FilesSidebarSection.qml" \
     || fail "file explorer sidebar sections have no link rows"
+grep -q 'implicitWidth: 168' "${glass_dir}/FilesSidebarSection.qml" \
+    || fail "file explorer sidebar sections cannot stretch to the sidebar width"
+grep -q 'implicitHeight: sectionColumn.implicitHeight' \
+    "${glass_dir}/FilesSidebarSection.qml" \
+    || fail "file explorer sidebar sections cannot stretch vertically"
+grep -q 'height: (parent.height - LM.Metrics.spaceSm) / 2' "${explorer}" \
+    || fail "pinned sidebar section does not fill half the left column"
+grep -q 'bottom: parent.bottom' "${explorer}" \
+    || fail "drives sidebar section does not fill the rest of the left column"
 grep -q 'focusable: true' "${glass_dir}/MovableWindow.qml" \
     || fail "layer-shell file explorer cannot take keyboard focus"
 grep -q 'ListView {' "${explorer}" \

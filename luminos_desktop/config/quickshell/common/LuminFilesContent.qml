@@ -450,7 +450,11 @@ Item {
                     bottom: parent.bottom
                     left: parent.left
                 }
-                width: 168
+                // The sidebar owns the full height of the restored body. Keep
+                // a comfortable minimum, but let it grow with wide windows so
+                // both pills always occupy the whole left column while KWin
+                // resizes the surface.
+                width: Math.max(168, Math.min(240, parent.width * 0.24))
 
                 LM.FilesSidebarSection {
                     id: pinnedSection
@@ -462,6 +466,7 @@ Item {
                         left: parent.left
                         right: parent.right
                     }
+                    height: (parent.height - LM.Metrics.spaceSm) / 2
                 }
 
                 LM.FilesSidebarSection {
@@ -473,6 +478,7 @@ Item {
                         topMargin: LM.Metrics.spaceSm
                         left: parent.left
                         right: parent.right
+                        bottom: parent.bottom
                     }
                 }
             }
@@ -483,7 +489,7 @@ Item {
                 id: listingFlick
                 anchors {
                     fill: parent
-                    leftMargin: 180
+                    leftMargin: sidebar.width + LM.Metrics.spaceMd
                 }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
