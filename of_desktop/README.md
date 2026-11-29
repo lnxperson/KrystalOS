@@ -64,13 +64,8 @@ of_desktop/bin/openflow-dev session light   # compositor + shell
 
 With no argument, the persisted mode from `openflow-mode` is used. The launcher
 uses `qs -p` with an explicit path, so a same-named config in `~/.config` cannot
-shadow the checkout. `install.sh` also installs `openflow-dev`; when running the
-installed copy, point it at your checkout:
-
-```bash
-OPENFLOW_CONFIG_DIR=~/Projects/OpenFlow/of_desktop/config \
-    openflow-dev session normal
-```
+shadow the checkout. `openflow-dev` is a repo-only tool; `install.sh` does not
+install it.
 
 ## Sandbox
 
@@ -86,11 +81,13 @@ of_desktop/bin/openflow-sandbox session light
 of_desktop/bin/openflow-sandbox clean
 ```
 
-The default root is `~/.local/share/openflow/sandbox` and can be changed with
-`OPENFLOW_SANDBOX_ROOT`. QML still comes from the checkout via
-`OPENFLOW_CONFIG_DIR` (or the script-relative default), so edits keep
-live-reloading. This is environment isolation, not a security sandbox; it is
-meant to keep configs and runtime state separate, not to confine malicious code.
+Like `openflow-dev`, this is a repo-only development tool and is not installed
+by `install.sh`. The default root is `~/.local/share/openflow/sandbox` and can be
+changed with `OPENFLOW_SANDBOX_ROOT`; `clean` removes it. QML still comes from
+the checkout via `OPENFLOW_CONFIG_DIR` (or the script-relative default), so edits
+keep live-reloading. This is environment isolation, not a security sandbox; it
+is meant to keep configs and runtime state separate, not to confine malicious
+code.
 
 ## Files
 
@@ -167,9 +164,10 @@ base ISO profile stays untouched.
 DESTDIR=/path/to/rootfs ./of_desktop/install.sh
 ```
 
-This puts the four scripts (including `openflow-dev`) in `/usr/local/bin`, both
-shell entrypoints plus the shared `common/` modules under
-`/etc/xdg/quickshell/`, and the sway config under `/etc/xdg/sway/`. For the
+This puts only the three session scripts (`openflow-mode`, `openflow-shell`,
+`openflow-session`) in `/usr/local/bin`, both shell entrypoints plus the shared
+`common/` modules under `/etc/xdg/quickshell/`, and the sway config under
+`/etc/xdg/sway/`. The dev and sandbox launchers stay in the repo. For the
 archiso profile, run install.sh against `build/work/x86_64/airootfs` during a
 build.
 

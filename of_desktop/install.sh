@@ -10,8 +10,6 @@ destdir="${DESTDIR:-}"
 install -Dm755 "${of_root}/bin/openflow-mode"    "${destdir}/usr/local/bin/openflow-mode"
 install -Dm755 "${of_root}/bin/openflow-shell"   "${destdir}/usr/local/bin/openflow-shell"
 install -Dm755 "${of_root}/bin/openflow-session" "${destdir}/usr/local/bin/openflow-session"
-install -Dm755 "${of_root}/bin/openflow-dev"    "${destdir}/usr/local/bin/openflow-dev"
-install -Dm755 "${of_root}/bin/openflow-sandbox" "${destdir}/usr/local/bin/openflow-sandbox"
 
 install -Dm644 "${of_root}/config/quickshell/openflow-normal/shell.qml" \
     "${destdir}/etc/xdg/quickshell/openflow-normal/shell.qml"
