@@ -63,6 +63,15 @@ PanelWindow {
         return screens[0];
     }
 
+    // A Wayland client can briefly see a 0x0 placeholder screen when the
+    // compositor is reacquiring its DRM output after a VT switch. Falling back
+    // to the window's own geometry keeps the bar visible instead of collapsing
+    // it to zero width while the real screen comes back.
+    readonly property int screenX: targetScreen ? targetScreen.x : 0
+    readonly property int screenY: targetScreen ? targetScreen.y : 0
+    readonly property int screenWidth: targetScreen && targetScreen.width > 0
+        ? targetScreen.width : effectiveX + windowWidth
+
     screen: targetScreen
     aboveWindows: true
     exclusionMode: ExclusionMode.Ignore
@@ -74,14 +83,13 @@ PanelWindow {
         left: true
     }
     margins {
-        top: Math.max(0, effectiveY - barHeight + overlap
-            - (targetScreen ? targetScreen.y : 0))
-        left: effectiveX - (targetScreen ? targetScreen.x : 0)
+        top: Math.max(0, effectiveY - barHeight + overlap - screenY)
+        left: effectiveX - screenX
     }
 
     implicitWidth: Math.max(0, Math.min(
         windowWidth,
-        (targetScreen ? targetScreen.width : windowWidth) - margins.left
+        screenWidth - margins.left
     ))
     implicitHeight: barHeight
 
