@@ -6,22 +6,28 @@
 # Shared: always needed, both modes
 dbus
 polkit
-quickshell            # provides /usr/bin/qs, the always-on shell
+# provides /usr/bin/qs, the always-on shell
+quickshell
 qt6-base
 qt6-declarative
 qt6-wayland
 qt6-svg
 wayland
-seatd                 # seat access for sway without logind
-foot                  # fallback terminal until the UI exists
+# seat access for sway without logind
+seatd
+# fallback terminal until the UI exists
+foot
 
 # Normal Mode: KWin compositor / window manager
 kwin
-breeze                # window decorations / Qt style for KWin
-xorg-xwayland         # X11 client support under Wayland
+# window decorations / Qt style for KWin
+breeze
+# X11 client support under Wayland
+xorg-xwayland
 
 # Light Mode: sway compositor / window manager
 sway
-swaybg                # wallpaper setter
+# wallpaper setter
+swaybg
 
 ## UI elements (glass, panels, dock, etc.) come later.

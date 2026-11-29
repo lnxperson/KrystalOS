@@ -96,8 +96,9 @@ of_desktop/
 │   │       ├── shell.qml              # plain shell entrypoint
 │   │       └── common -> ../common    # module symlink
 │   └── sway/config               # minimal sway config
+├── install-deps.sh               # install manifest packages with pacman
 ├── install.sh                    # install scripts + configs into a rootfs
-└── tests/test-mode.sh            # mode-switcher tests (no GUI needed)
+└── tests/                        # mode, dev-launcher and offscreen shell tests
 ```
 
 ## Mode switching
@@ -117,8 +118,18 @@ runtime is not supported in this base.
 ## Packages
 
 `packages.x86_64` lists the shared runtime plus mode-specific packages. All
-names were checked against Arch `extra`/`core` on 2026-11-28. To put the
-desktop into an ISO build:
+names were checked against Arch `extra`/`core` on 2026-11-28.
+
+Install them on an Arch machine with:
+
+```bash
+./of_desktop/install-deps.sh
+```
+
+The script strips comments and whitespace from the manifest before calling
+`pacman`, so inline comments cannot become part of a package name.
+
+To put the desktop into an ISO build:
 
 ```bash
 cat of_desktop/packages.x86_64 >> profiles/openflow/packages.local
