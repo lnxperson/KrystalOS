@@ -6,6 +6,7 @@
 // geometry itself: no overlay layershell surfaces that can float above the
 // wrong window or vibrate while being moved.
 import QtQuick
+import QtQuick.Shapes
 import org.kde.kirigami 2.20 as Kirigami
 import org.kde.kwin.decoration
 import org.kde.ksvg
@@ -78,33 +79,24 @@ Decoration {
         }
         height: barHeight
 
-        Rectangle {
+        // Only the top corners curve. The lower half is square so the bar reads
+        // as part of the window, not a floating pill.
+        Shape {
+            id: barShape
             anchors.fill: parent
-            radius: 12
-            color: root.tint
-            border.width: 1
-            border.color: root.borderTint
-        }
-
-        // Square off the lower corners so the bar visually merges with the
-        // window below it.
-        Rectangle {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
+            antialiasing: true
+            ShapePath {
+                fillColor: root.tint
+                strokeColor: root.borderTint
+                strokeWidth: 1
+                PathSvg {
+                    path: `M 0 12 A 12 12 0 0 1 12 0 `
+                        + `L ${titleRow.width - 12} 0 `
+                        + `A 12 12 0 0 1 ${titleRow.width} 12 `
+                        + `L ${titleRow.width} ${titleRow.height} `
+                        + `L 0 ${titleRow.height} Z`
+                }
             }
-            height: 7
-            color: root.tint
-        }
-        Rectangle {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-            height: 1
-            color: root.borderTint
         }
 
         // Application icon, immediately followed by the window title.

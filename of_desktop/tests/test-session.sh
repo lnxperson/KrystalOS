@@ -153,6 +153,16 @@ grep -q 'maximizedBorders.setTitle(barHeight)' "${decoration_dir}/main.qml" \
     || fail "maximized theme clears its title border and hides the bar"
 ! grep -q 'borders.setLeft' "${decoration_dir}/main.qml" \
     || fail "decoration theme uses QML-inaccessible border setters"
+grep -q 'Only the top corners curve' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not use a top-only rounded bar"
+grep -q 'import QtQuick.Shapes' "${decoration_dir}/main.qml" \
+    || fail "decoration theme has no shape for its top-only rounded bar"
+grep -q 'PathSvg' "${decoration_dir}/main.qml" \
+    || fail "decoration bar has no explicit top-corner path"
+grep -q 'A 12 12 0 0 1 12 0' "${decoration_dir}/main.qml" \
+    || fail "decoration bar top-left corner is not a 12 px arc"
+grep -Fq 'L 0 ${titleRow.height} Z' "${decoration_dir}/main.qml" \
+    || fail "decoration bar bottom edge is not square"
 grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not show the window icon next to the title"
 grep -q 'left: appIcon.right' "${decoration_dir}/main.qml" \

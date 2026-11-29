@@ -145,9 +145,11 @@ decoration theme: `openflow-session` selects it through the
 `org.kde.kdecoration2` config group with the Aurorae QML engine. The window icon
 sits immediately before the title, and the right-hand glass pill holds three
 primitive glyphs — underscore for minimize, a square for maximize and an X for
-close. A rounded nine-slice `FrameSvg` mask exposes the bar as a KWin decoration
-blur region, so it gets the same real backdrop blur as the hello card with the
-same 12 px top-corner radius. Maximized windows keep the same top border, so
+close. Only the bar's top corners are rounded; its lower half is square so the
+frame merges with the window instead of floating above it. A rounded nine-slice
+`FrameSvg` mask exposes the bar as a KWin decoration blur region, so it gets the
+same real backdrop blur as the hello card with the same 12 px top-corner radius.
+Maximized windows keep the same top border, so
 the title strip stays visible. Because the
 bar is part of the window
 frame, KWin owns dragging and stacking — no overlay can float above the wrong
