@@ -231,7 +231,8 @@ from the keyboard. The left side has a **Pinned** section with the standard home
 folders and a **Drives** section discovered under `/media`, `/mnt` and
 `/run/media/$USER`; each section is its own rounded glass pill, matching the
 titlebar controls. The right-hand file list is its own rounded glass pill too,
-sitting inside the window's existing backdrop blur. Pinned scrolls when the rows
+sitting inside the window's existing backdrop blur; its gap from the sidebar
+matches the gap between Pinned and Drives. Pinned scrolls when the rows
 overflow, and press-and-hold drag reorders the folders (for example, moving
 Downloads to the top).
 

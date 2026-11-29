@@ -103,6 +103,9 @@ grep -q 'height: (parent.height - LM.Metrics.spaceSm) / 2' "${explorer}" \
     || fail "pinned sidebar section does not fill half the left column"
 grep -q 'bottom: parent.bottom' "${explorer}" \
     || fail "drives sidebar section does not fill the rest of the left column"
+drives_block="$(sed -n '/id: drivesSection/,/^                }/p' "${explorer}")"
+grep -q 'topMargin: LM.Metrics.spaceSm' <<<"${drives_block}" \
+    || fail "Pinned/Drives gap does not use the small spacing token"
 grep -q 'LM.FilesPinnedSection' "${explorer}" \
     || fail "pinned sidebar is not the scrollable section"
 pinned="${glass_dir}/FilesPinnedSection.qml"
@@ -139,6 +142,9 @@ grep -q 'id: listingPanel' "${explorer}" \
     || fail "right file list is not its own glass pill"
 grep -q 'LM.Palette.pillTint' "${explorer}" \
     || fail "right file list has no glass tint"
+listing_block="$(sed -n '/id: listingPanel/,/clip: true/p' "${explorer}")"
+grep -q 'leftMargin: LM.Metrics.spaceSm' <<<"${listing_block}" \
+    || fail "right file list gap does not match the Pinned/Drives gap"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the blurred file explorer"

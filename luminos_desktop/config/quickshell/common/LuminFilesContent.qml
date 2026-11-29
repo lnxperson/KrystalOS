@@ -487,8 +487,8 @@ Item {
                 }
             }
 
-            // The right pane is its own glass pill so Normal Mode can blur it
-            // separately from the pinned and drives pills.
+            // The right pane is its own glass pill inside the window's shared
+            // backdrop blur, with the same gap as Pinned and Drives.
             Rectangle {
                 id: listingPanel
                 anchors {
@@ -496,7 +496,7 @@ Item {
                     bottom: parent.bottom
                     left: sidebar.right
                     right: parent.right
-                    leftMargin: LM.Metrics.spaceMd
+                    leftMargin: LM.Metrics.spaceSm
                 }
                 radius: LM.Metrics.radius
                 color: LM.Environment.glass ? LM.Palette.pillTint : LM.Palette.surface
