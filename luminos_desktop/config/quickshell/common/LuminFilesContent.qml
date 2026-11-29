@@ -842,7 +842,16 @@ Item {
                         const row = listingFlick.indexAt(
                             mouse.x, mouse.y + listingFlick.contentY
                         );
-                        if (row >= 0) content.selectedIndex = row;
+                        if (row >= 0) {
+                            content.selectedIndex = row;
+                            const entry = content.visibleEntries[row];
+                            if (entry && !entry.isDir
+                                && content.isArchive(entry.name || entry.path)) {
+                                content.extract(entry.path);
+                                keySink.forceActiveFocus();
+                                return;
+                            }
+                        }
                         contextMenu.showAt(pos.x, pos.y, row);
                     }
                 }

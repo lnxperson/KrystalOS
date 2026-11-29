@@ -263,8 +263,12 @@ grep -q 'Qt.Key_Escape && contextMenu.open' "${explorer}" \
     || fail "Escape does not dismiss the context menu"
 grep -q 'Compress…' "${context_menu}" \
     || fail "context menu has no compress action"
-grep -q 'Extract Here…' "${context_menu}" \
-    || fail "context menu has no extract action"
+! grep -q 'Extract Here…' "${context_menu}" \
+    || fail "archive right-click must extract without opening a menu"
+grep -Fq 'content.isArchive(entry.name || entry.path)' "${explorer}" \
+    || fail "right clicks do not detect archives for direct extraction"
+grep -Fq 'content.extract(entry.path)' "${explorer}" \
+    || fail "right clicking an archive does not extract it directly"
 grep -q 'function compress' "${explorer}" \
     || fail "file explorer cannot compress an item"
 grep -q 'function extract' "${explorer}" \

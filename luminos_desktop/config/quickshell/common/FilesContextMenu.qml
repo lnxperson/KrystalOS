@@ -77,16 +77,6 @@ Rectangle {
                         menu.close();
                     }
                 });
-                if (menu.explorer.isArchive(name)) {
-                    rows.push({
-                        label: "Extract Here…",
-                        hint: "",
-                        run: function() {
-                            menu.explorer.extract(targetPath);
-                            menu.close();
-                        }
-                    });
-                }
             }
             rows.push({
                 label: "Compress…",

@@ -234,8 +234,9 @@ and Backspace go to the parent, and Ctrl+C copies the selected path. A
 right-click on a result or empty list space opens a context menu with Open, Open
 With, Copy Path, Copy Name, Parent Folder, Home and Refresh. Files and folders
 also offer **Compress…**, which writes a `.zip` next to the item with `bsdtar`;
-archives offer **Extract Here…**. Right-clicking a sidebar entry opens a shorter
-menu instead: Pinned folders get Open Folder, Copy Path, Copy Name, Compress,
+right-clicking an archive skips the menu and extracts it into the same folder
+right away. Right-clicking a sidebar entry opens a shorter menu instead: Pinned
+folders get Open Folder, Copy Path, Copy Name, Compress,
 Move Up and Move Down; Drives get Open Drive, Copy Path, Copy Name, Refresh
 Drives and Home. Escape or an outside click dismisses either menu. File and
 folder names show Breeze icons for their type (folder, image, video, audio,
