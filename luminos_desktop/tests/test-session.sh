@@ -45,6 +45,10 @@ if [[ -n "\${LUMINOS_TEST_HANG:-}" ]]; then
         && printf 'decoration-configured\n' >"${tmpdir}/decoration-configured"
     grep -q '^decorationpolicy=server' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
         && printf 'csd-forced\n' >"${tmpdir}/csd-forced"
+    grep -q '^title=Lumin Terminal$' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && grep -q '^title=Lumin Files$' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && grep -q '^positionrule=2' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && printf 'native-geometry-rules\n' >"${tmpdir}/native-geometry-rules"
     printf '%s\n' "\${LUMINOS_NATIVE_TITLEBARS:-}" >"${tmpdir}/native-titlebars"
     printf '%s\n' "\${XDG_DATA_DIRS:-}" >"${tmpdir}/xdg-data-dirs"
     trap '' INT
@@ -167,6 +171,8 @@ grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
     || fail "KWin was not configured to use the LuminOS decoration"
 [[ -f "${tmpdir}/csd-forced" ]] \
     || fail "client-side decorated apps were not forced to server decorations"
+[[ -f "${tmpdir}/native-geometry-rules" ]] \
+    || fail "Normal Mode native apps have no initial geometry rules"
 [[ -f "${tmpdir}/gtk-css-installed" ]] \
     || fail "LuminOS GTK frame CSS was not installed into the session config"
 [[ -f "${tmpdir}/user-gtk-css-preserved" ]] \

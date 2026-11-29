@@ -1,21 +1,42 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Normal Mode variant of the hello card. Keeping the effect in a derived
-// component means Light Mode never creates a Region and never asks sway for a
-// background effect it cannot provide.
+// Normal Mode hello card. It is a real KWin-managed toplevel, so KWin draws the
+// titlebar and controls, handles dragging/resizing and runs its own window
+// animations. Only the glass blur behind the client surface is ours.
 import Quickshell
 import Quickshell.Wayland
+import QtQuick
+import qs.common as LM
 
-HelloCardWindow {
+LM.DecoratedWindow {
     id: root
 
-    // Real backdrop blur where the compositor supports
-    // ext-background-effect-v1. The tint in HelloCardWindow supplies the glass
-    // colour; this supplies the refraction/blur.
+    property var modelData
+    screen: modelData
+
+    title: "LuminOS Hello"
+    minimumSize: Qt.size(240, 120)
+    implicitWidth: 320
+    implicitHeight: 112
+
+    readonly property alias cardItem: content.cardItem
+
+    Component.onCompleted: {
+        console.log('[LuminOS] hello card created (KWin-managed)');
+    }
+
     BackgroundEffect.blurRegion: Region {
         item: root.cardItem
-        // Follow the card itself: 12 px normally, 0 when it fills the screen.
-        radius: root.cardItem.radius
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: LM.Metrics.radius
+        bottomRightRadius: LM.Metrics.radius
+    }
+
+    LM.HelloCardContent {
+        id: content
+        anchors.fill: parent
+        window: root
     }
 }

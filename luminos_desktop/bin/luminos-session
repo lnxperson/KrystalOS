@@ -209,8 +209,8 @@ EOF
     # ...) get the same LuminOS frame, drag behaviour and stacking.
     cat >"${kwin_config_home}/kwinrulesrc" <<'EOF'
 [General]
-count=1
-rules=luminos-server-decorations
+count=4
+rules=luminos-server-decorations,luminos-hello-geometry,luminos-terminal-geometry,luminos-files-geometry
 
 [luminos-server-decorations]
 Description=LuminOS server decorations
@@ -218,6 +218,41 @@ Enabled=true
 types=1
 decorationpolicy=server
 decorationpolicyrule=3
+
+# Native LuminOS apps are real toplevels in Normal Mode. Place them explicitly
+# instead of letting KWin's generic cascade put all three on top of each other.
+[luminos-hello-geometry]
+Description=LuminOS hello card position
+Enabled=true
+types=1
+title=LuminOS Hello
+titlematch=1
+position=48,48
+positionrule=2
+size=320,112
+sizerule=2
+
+[luminos-terminal-geometry]
+Description=Lumin Terminal position
+Enabled=true
+types=1
+title=Lumin Terminal
+titlematch=1
+position=384,96
+positionrule=2
+size=760,460
+sizerule=2
+
+[luminos-files-geometry]
+Description=Lumin Files position
+Enabled=true
+types=1
+title=Lumin Files
+titlematch=1
+position=96,320
+positionrule=2
+size=720,460
+sizerule=2
 EOF
 
     cat >"${kwin_config_home}/kscreenlockerrc" <<'EOF'

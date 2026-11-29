@@ -25,9 +25,13 @@ PanelWindow {
 
     property bool movable: true
     property bool resizable: true
+    property bool resizing: false
     property bool maximized: false
     property bool collapsed: false
     property bool closed: false
+    readonly property bool minimized: root.collapsed
+    readonly property bool isClosed: root.closed
+    property bool nativeDecorations: false
 
     // Animation state. KWin animates its own windows with a short scale/fade
     // for open and close and an eased geometry change for maximize/restore.
@@ -70,6 +74,7 @@ PanelWindow {
     implicitHeight: root.currentHeight
 
     visible: true
+    focusable: true
 
     onScreenChanged: {
         // A different output can be smaller than the stored position/size.
@@ -81,6 +86,7 @@ PanelWindow {
 
     onClosedChanged: {
         if (root.closed) {
+            root.resizing = false;
             closeAnimation.start();
             return;
         }
@@ -125,6 +131,10 @@ PanelWindow {
         root.freeY = root.pendingY;
         root.freeWidth = root.pendingWidth;
         root.freeHeight = root.pendingHeight;
+    }
+
+    function requestClose() {
+        root.closed = true;
     }
 
     function toggleMaximize() {

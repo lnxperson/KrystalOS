@@ -22,8 +22,12 @@ fi
 # Glass blur regions must follow the rounded surfaces they sit behind;
 # a plain Region is square even when the item itself has rounded corners.
 glass_dir="${luminos_root}/config/quickshell/common"
-grep -q 'radius: root.cardItem.radius' "${glass_dir}/GlassHelloCardWindow.qml" \
-    || fail "hello card blur region is not rounded"
+grep -q 'item: root.cardItem' "${glass_dir}/GlassHelloCardWindow.qml" \
+    || fail "hello card blur region is not the card surface"
+grep -q 'bottomLeftRadius: LM.Metrics.radius' "${glass_dir}/GlassHelloCardWindow.qml" \
+    || fail "hello card blur region does not round its bottom-left corner"
+grep -q 'bottomRightRadius: LM.Metrics.radius' "${glass_dir}/GlassHelloCardWindow.qml" \
+    || fail "hello card blur region does not round its bottom-right corner"
 grep -q 'topLeftRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.qml" \
     || fail "titlebar blur region does not round its top-left corner"
 grep -q 'topRightRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.qml" \
@@ -34,17 +38,21 @@ grep -q 'radius: root.terminalItem.radius' "${glass_dir}/GlassLuminTerminalWindo
     || fail "Lumin Terminal blur region does not follow the terminal rounding"
 
 # Lumin Terminal must run a real PTY shell and expose the input path to tests.
-lumin_terminal="${glass_dir}/LuminTerminalWindow.qml"
-grep -q 'LM.MovableWindow' "${lumin_terminal}" \
+# Its PTY and rendering live in the shared content component so both window
+# bases provide exactly the same terminal.
+lumin_terminal="${glass_dir}/LuminTerminalContent.qml"
+grep -q 'LM.MovableWindow' "${glass_dir}/LuminTerminalWindow.qml" \
     || fail "Lumin Terminal does not use the movable window base"
+grep -q 'LM.DecoratedWindow' "${glass_dir}/GlassLuminTerminalWindow.qml" \
+    || fail "Normal Mode Lumin Terminal is not KWin-managed"
 grep -q '"/usr/bin/script"' "${lumin_terminal}" \
     || fail "Lumin Terminal does not allocate a PTY for its shell"
 grep -q -- '--default-signal=INT' "${lumin_terminal}" \
     || fail "Lumin Terminal shell inherits script's ignored SIGINT"
 grep -q 'stdinEnabled: true' "${lumin_terminal}" \
     || fail "Lumin Terminal does not accept keyboard input"
-grep -q 'focusable: true' "${lumin_terminal}" \
-    || fail "Lumin Terminal panel cannot take keyboard focus"
+grep -q 'focusable: true' "${glass_dir}/MovableWindow.qml" \
+    || fail "layer-shell Lumin Terminal cannot take keyboard focus"
 grep -q 'waitForEnd: false' "${lumin_terminal}" \
     || fail "Lumin Terminal collectors buffer until the shell exits"
 grep -q 'function sendKey(event)' "${lumin_terminal}" \
@@ -65,9 +73,11 @@ grep -q 'LM.LuminTerminalWindow' \
     || fail "Light Mode does not start the flat Lumin Terminal"
 
 # Lumin Files must use native LuminOS surfaces and real file services.
-explorer="${glass_dir}/LuminFilesWindow.qml"
-grep -q 'LM.MovableWindow' "${explorer}" \
+explorer="${glass_dir}/LuminFilesContent.qml"
+grep -q 'LM.MovableWindow' "${glass_dir}/LuminFilesWindow.qml" \
     || fail "file explorer does not use the movable window base"
+grep -q 'LM.DecoratedWindow' "${glass_dir}/GlassLuminFilesWindow.qml" \
+    || fail "Normal Mode file explorer is not KWin-managed"
 grep -q '"/usr/bin/find"' "${explorer}" \
     || fail "file explorer does not list directories natively"
 grep -q '"/usr/bin/xdg-open"' "${explorer}" \
@@ -84,8 +94,8 @@ grep -q 'LM.Palette.pillTint' "${glass_dir}/FilesSidebarSection.qml" \
     || fail "file explorer sidebar sections are not glass pills"
 grep -q 'LM.FilesSideLink' "${glass_dir}/FilesSidebarSection.qml" \
     || fail "file explorer sidebar sections have no link rows"
-grep -q 'focusable: true' "${explorer}" \
-    || fail "file explorer panel cannot take keyboard focus"
+grep -q 'focusable: true' "${glass_dir}/MovableWindow.qml" \
+    || fail "layer-shell file explorer cannot take keyboard focus"
 grep -q 'ListView {' "${explorer}" \
     || fail "file explorer does not recycle its entry delegates"
 grep -q 'item: root.surfaceItem' "${glass_dir}/GlassLuminFilesWindow.qml" \
@@ -148,6 +158,23 @@ grep -q 'OFCUR ' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
 grep -q 'workspace.cursorPosChanged.connect' \
     "${luminos_root}/config/kwin/luminos-window-bridge.js" \
     || fail "KWin bridge does not watch pointer movement"
+
+# Normal Mode apps are ordinary KWin-managed toplevels, not layer-shell
+# surfaces. KWin supplies decorations, dragging, resizing and animations.
+decorated="${glass_dir}/DecoratedWindow.qml"
+grep -q 'FloatingWindow' "${decorated}" \
+    || fail "Normal Mode app base is not a KWin-managed toplevel"
+grep -q 'root.startSystemMove()' "${decorated}" \
+    || fail "Normal Mode app base cannot start a compositor move"
+grep -q 'root.startSystemResize(edges)' "${decorated}" \
+    || fail "Normal Mode app base cannot start a compositor resize"
+grep -q 'org.quickshell' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge does not recognise native LuminOS toplevels"
+grep -q 'title=Lumin Terminal' "${luminos_root}/bin/luminos-session" \
+    || fail "Normal Mode has no initial geometry for Lumin Terminal"
+grep -q 'title=Lumin Files' "${luminos_root}/bin/luminos-session" \
+    || fail "Normal Mode has no initial geometry for Lumin Files"
+
 grep -q 'LM.MovableWindow' "${glass_dir}/HelloCardWindow.qml" \
     || fail "hello card does not use the movable window base"
 
@@ -171,11 +198,13 @@ for mode in normal light; do
     fi
 
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
-        for module in WallpaperWindow MovableWindow ResizeHandle HelloCardWindow \
+        for module in WallpaperWindow MovableWindow DecoratedWindow ResizeHandle \
+                      HelloCardWindow GlassHelloCardWindow HelloCardContent \
                       WindowModel WindowControls ForeignTitleBar \
-                      LuminTerminalWindow GlassLuminTerminalWindow \
-                      LuminFilesWindow GlassLuminFilesWindow FilesSideLink \
-                      FilesSidebarSection; do
+                      LuminTerminalWindow LuminTerminalContent \
+                      GlassLuminTerminalWindow \
+                      LuminFilesWindow LuminFilesContent \
+                      GlassLuminFilesWindow FilesSideLink FilesSidebarSection; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

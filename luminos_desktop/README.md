@@ -94,20 +94,22 @@ Quickshell requires module imports to resolve inside the config folder.
 - `LM.Metrics` — spacing/radius/duration values
 - `LM.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
 - `LM.WallpaperWindow` — background layer below normal windows
-- `LM.MovableWindow` — base for LuminOS-owned windows; drag-to-move updates
-  the layer-shell margins and restores the last free position after maximize.
-  It also owns the stored free size, eight resize grips, and KWin-style scale,
-  fade and eased-geometry animations for open, close, maximize and minimize.
-  Cursor-driven resize updates are coalesced into one geometry commit per frame
-  so a layer-shell surface is not resized for every pointer event. The KWin
-  bridge's cursor lines are frame-throttled in `LM.WindowModel` for the same
-  reason.
-  In Normal Mode it follows KWin's compositor cursor instead of mouse events on
-  the moving surface, so the window cannot chase its own position and twitch
-- `LM.ResizeHandle` — one edge/corner resize grip, driven by the same cursor
-  bridge as dragging in Normal Mode and by accumulated local deltas in Light Mode
-- `LM.HelloCardWindow` — flat movable card with close / maximize / minimize buttons
-- `LM.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
+- `LM.MovableWindow` — Light Mode base for LuminOS-owned layer-shell windows;
+  drag-to-move updates the margins and restores the last free position after
+  maximize. It also owns the stored free size, eight resize grips, and
+  KWin-style scale, fade and eased-geometry animations. Cursor-driven resize
+  updates are coalesced into one geometry commit per frame.
+- `LM.DecoratedWindow` — Normal Mode base: a KWin-managed `FloatingWindow`.
+  KWin owns decorations, dragging, resizing, stacking and animations, so native
+  apps do not pay for layer-shell geometry commits while moving. Custom
+  draggable areas can call `beginMove()` or `beginResize(edges)`.
+- `LM.ResizeHandle` — one edge/corner resize grip used by Light Mode's
+  layer-shell windows; it accumulates local deltas and coalesces commits
+- `LM.HelloCardContent`, `LM.LuminTerminalContent`, `LM.LuminFilesContent` —
+  shared app state and UI used by both window bases
+- `LM.HelloCardWindow` — flat Light Mode card with close / maximize / minimize buttons
+- `LM.GlassHelloCardWindow` — Normal Mode card with real backdrop blur and a
+  native KWin decoration
 - `LM.WindowControlButton`, `LM.WindowControls` — the three reusable buttons
 - `LM.TitleBar` — title text on the left, controls on the right
 - `LM.ForeignTitleBar`, `LM.GlassForeignTitleBar` — Light Mode overlay titlebar
@@ -120,8 +122,9 @@ with a freely licensed image before shipping the ISO if you do not want to
 redistribute the current test wallpaper. Normal Mode instantiates
 `GlassHelloCardWindow`, which adds real backdrop blur through `BackgroundEffect`
 when the compositor supports `ext-background-effect-v1`; Light Mode uses the flat
-`HelloCardWindow` directly. The glass blur regions follow their surfaces:
-the hello card uses its live card radius, and the overlay titlebar rounds only
+`HelloCardWindow` directly. The blur regions follow their surfaces: the
+KWin-managed hello card rounds only its two lower corners because the native
+decoration supplies the top, and the Light Mode overlay titlebar rounds only
 its top corners.
 
 Blur strength is modular: `config/glass.conf` controls KWin's `BlurStrength`.
@@ -137,16 +140,16 @@ screen, leaving no window at all.
 
 ## Window controls
 
-The hello card keeps its buttons inside the card itself, as native LuminOS
-surfaces will from now on. They close the card, toggle a collapsed 44 px state
-(minimize), or fill the screen (maximize). Clicking again restores the previous
-state.
+The Light Mode hello card keeps its buttons inside the card itself. They close
+the card, toggle a collapsed 44 px state (minimize), or fill the screen
+(maximize). Clicking again restores the previous state.
 
 Drag the card body to move it; the controls stay clickable. Movement is
 disabled while maximized, and restoring returns the card to where it was
 before maximizing. The shared `LM.MovableWindow` base implements this by
-changing the anchored layer-shell margins, so future LuminOS apps get the same
-behaviour.
+changing the anchored layer-shell margins. Normal Mode instead uses
+`LM.DecoratedWindow`, so the same app content gets KWin's own titlebar,
+controls, drag, resize and animations.
 
 Application windows that LuminOS does not own get the LuminOS frame in
 Normal Mode through `config/kwin/decorations/luminos/`. It is a native KWin QML
@@ -172,6 +175,13 @@ Electron, ...)
 use the same frame. `luminos-session` exports `LUMINOS_NATIVE_TITLEBARS=1`,
 which disables the Quickshell overlay path in Normal Mode.
 
+LuminOS's own apps take the same route there: the hello card, Lumin Terminal and
+Lumin Files are `FloatingWindow` toplevels, so KWin supplies their frame and
+window management instead of Quickshell resizing layer-shell surfaces. Their
+initial positions come from title-matched KWin rules written by
+`luminos-session`, and the bridge ignores both `quickshell` and `org.quickshell`
+surfaces so no overlay titlebar is ever drawn over them.
+
 GTK applications need one more adjustment in both modes: libadwaita still
 paints a 15 px radius on their own surface, which would leave a rounded seam
 directly under the square-bottom LuminOS titlebar. The session creates an
@@ -188,18 +198,17 @@ bottom-corner rounding.
 
 ## Lumin Terminal
 
-`config/quickshell/common/LuminTerminalWindow.qml` is LuminOS's native terminal.
-It is a `MovableWindow`, so dragging, maximize and minimize behave like the
-hello card, and it runs `/bin/bash` through `script(1)` to get a real PTY while
+`config/quickshell/common/LuminTerminalContent.qml` is LuminOS's native
+terminal. The same content runs inside `LuminTerminalWindow` (a Light Mode
+`MovableWindow`) and `GlassLuminTerminalWindow` (a Normal Mode KWin-managed
+window). It runs `/bin/bash` through `script(1)` to get a real PTY while
 Quickshell moves bytes over pipes. `env(1)` resets the signals that `script`
 leaves ignored, so the PTY's `^C` really interrupts foreground commands.
 Keystrokes go straight to the PTY, so the shell's own line editor handles echo,
 history and shortcuts; Ctrl+C, Ctrl+D, Tab and arrow keys are forwarded as
-terminal control bytes. The layer-shell surface is focusable and clicking the
-terminal body focuses its key sink before starting a drag, so typing works on
-both compositors. In Normal Mode
-`GlassLuminTerminalWindow` applies KWin's `BackgroundEffect` to the entire terminal
-surface, so the glass blur follows the same 12 px radius as the frame; Light
+terminal control bytes. Clicking the terminal body focuses its key sink, so
+typing works on both compositors. In Normal Mode KWin owns dragging, resizing
+and animation, and `BackgroundEffect` blurs the entire terminal surface; Light
 Mode uses the flat base because sway has no backdrop-blur protocol.
 
 The first version strips ANSI colour sequences before rendering text, applies
@@ -209,9 +218,10 @@ come later.
 
 ## Lumin Files
 
-`config/quickshell/common/LuminFilesWindow.qml` is LuminOS's native file
-explorer. It is another `MovableWindow`, with the same controls and the same
-full-surface glass treatment as Lumin Terminal in Normal Mode. `find(1)` supplies one
+`config/quickshell/common/LuminFilesContent.qml` is LuminOS's native file
+explorer. It shares the Light/Normal window bases with Lumin Terminal, so
+Normal Mode gets KWin decorations and compositor-driven resizing while both
+modes use the same browser state and UI. `find(1)` supplies one
 directory's entries at a time; directories are listed first, then files sorted
 by name. Double-click (or Enter) opens a directory or hands a file to
 `xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
@@ -294,15 +304,19 @@ luminos_desktop/
 │   │   │   ├── Metrics.qml       # spacing, radius, animation values
 │   │   │   ├── Palette.qml       # mode-aware colours
 │   │   │   ├── WallpaperWindow.qml # background layer
-│   │   │   ├── MovableWindow.qml # draggable/resizable base for LuminOS windows
+│   │   │   ├── MovableWindow.qml # layer-shell base (Light Mode)
+│   │   │   ├── DecoratedWindow.qml # KWin-managed base (Normal Mode)
 │   │   │   ├── ResizeHandle.qml  # edge/corner resize grip
-│   │   │   ├── HelloCardWindow.qml # flat card base with window controls
-│   │   │   ├── GlassHelloCardWindow.qml # blurred Normal Mode card
+│   │   │   ├── HelloCardContent.qml # shared hello card UI
+│   │   │   ├── HelloCardWindow.qml # flat card base (Light Mode)
+│   │   │   ├── GlassHelloCardWindow.qml # blurred KWin-managed card
 │   │   │   ├── WindowControlButton.qml
 │   │   │   ├── WindowControls.qml
 │   │   │   ├── TitleBar.qml
 │   │   │   ├── ForeignTitleBar.qml
 │   │   │   ├── GlassForeignTitleBar.qml
+│   │   │   ├── LuminTerminalContent.qml # shared terminal PTY/UI
+│   │   │   ├── LuminFilesContent.qml # shared browser state/UI
 │   │   │   ├── FilesSideLink.qml  # sidebar row
 │   │   │   ├── FilesSidebarSection.qml # rounded Pinned/Drives pill
 │   │   │   └── WindowModel.qml

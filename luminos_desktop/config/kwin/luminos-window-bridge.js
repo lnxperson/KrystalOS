@@ -10,6 +10,16 @@ var ofWatched = {};
 var ofDecorated = {};
 var ofTilingCleared = {};
 
+// Quickshell uses two resource classes: layer-shell surfaces report
+// "quickshell", while its native FloatingWindow toplevels report
+// "org.quickshell". Both are LuminOS-owned, so neither should be treated as a
+// foreign window by the overlay-titlebar fallback.
+function ofIsQuickshell(w) {
+    if (!w) return false;
+    var cls = w.resourceClass;
+    return cls === "quickshell" || cls === "org.quickshell";
+}
+
 // KWin 6 creates a default three-column tiling layout when a monitor has no
 // saved layout. That layout snaps windows to grid zones as they are dragged,
 // which makes our overlay titlebar appear to move at a different pace. Remove
@@ -81,9 +91,9 @@ function ofSend(reason) {
     var windows = workspace.windowList();
     for (var i = 0; i < windows.length; i++) {
         var w = windows[i];
-        // Quickshell draws the wallpaper and titlebar overlays; they must
-        // never receive an overlay titlebar of their own.
-        if (w.resourceClass === "quickshell") continue;
+        // LuminOS owns these windows. Native apps already have KWin's own
+        // decoration, and layer-shell surfaces are not application windows.
+        if (ofIsQuickshell(w)) continue;
         // KWin's internal desktop/background client has neither a class nor a
         // caption. It is not an application window and must not get a bar.
         if (!w.resourceClass && !w.caption) continue;
@@ -94,8 +104,8 @@ function ofSend(reason) {
 
 function ofDecorate(w) {
     // Decoration is now handled by KWin's native LuminOS QML decoration.
-    // Quickshell's own full-screen surfaces must stay borderless; application
-    // windows keep whatever decoration KWin selects.
+    // Only layer-shell surfaces must stay borderless; Quickshell's native
+    // toplevels (org.quickshell) keep their KWin decoration.
     if (!w || w.resourceClass !== "quickshell") return;
     var id = String(w.internalId);
     if (ofDecorated[id]) return;
@@ -108,7 +118,7 @@ function ofDecorate(w) {
 }
 
 function ofWatch(w) {
-    if (!w || w.resourceClass === "quickshell") return;
+    if (ofIsQuickshell(w)) return;
     var id = String(w.internalId);
     if (ofWatched[id]) return;
     ofWatched[id] = true;

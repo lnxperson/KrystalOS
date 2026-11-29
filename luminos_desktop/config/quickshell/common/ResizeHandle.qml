@@ -120,6 +120,7 @@ MouseArea {
         handle.accumX = 0;
         handle.accumY = 0;
         handle.resizing = true;
+        targetWindow.resizing = true;
         mouse.accepted = true;
     }
 
@@ -132,6 +133,12 @@ MouseArea {
         handle.applyResize(handle.accumX, handle.accumY);
     }
 
-    onReleased: handle.resizing = false
-    onCanceled: handle.resizing = false
+    onReleased: {
+        handle.resizing = false;
+        if (targetWindow) targetWindow.resizing = false;
+    }
+    onCanceled: {
+        handle.resizing = false;
+        if (targetWindow) targetWindow.resizing = false;
+    }
 }
