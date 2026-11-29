@@ -253,8 +253,17 @@ Item {
         driveScan.exec(buildDriveCommand());
     }
 
-    function launch(path) {
+    function launchExternal(path) {
         opener.exec(["/usr/bin/xdg-open", path]);
+    }
+
+    function launch(path) {
+        // Supported files stay inside LuminOS instead of being handed to an
+        // arbitrary desktop default app. Unknown types keep using xdg-open.
+        if (LM.Viewer.open(
+            path, window && window.screen ? window.screen : null
+        )) return;
+        content.launchExternal(path);
     }
 
     function isArchive(name) {

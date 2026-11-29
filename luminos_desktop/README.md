@@ -224,8 +224,9 @@ explorer. It shares the Light/Normal window bases with Lumin Terminal, so
 Normal Mode gets KWin decorations and compositor-driven resizing while both
 modes use the same browser state and UI. `find(1)` supplies one
 directory's entries at a time; directories are listed first, then files sorted
-by name. Double-click (or Enter) opens a directory or hands a file to
-`xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
+by name. Double-click (or Enter) opens a directory or a supported file in
+Lumin Viewer; unsupported types still go to `xdg-open(1)`. The path field accepts
+an absolute or `~`-relative path, and ↑,
 ⌂ and ↻ provide parent, home and refresh. A **Search** field recursively searches
 the filesystem by name, skipping virtual filesystems and showing full paths for
 matches; Ctrl+F focuses it and Escape clears it. Up/Down and Enter navigate and
@@ -233,8 +234,9 @@ open; Ctrl+L focuses the address bar, Ctrl+R refreshes, Ctrl+H goes home, Alt+�
 and Backspace go to the parent. Ctrl+C copies the selected file or folder (and
 also places its path on the text clipboard), Ctrl+V pastes it into the current
 folder, and Delete moves it to `~/.local/share/Trash`. A right-click on a result
-or empty list space opens a glass context menu with Open, Open With, Compress,
-Copy (Copy Directory for folders), Paste, Delete, Copy Path, Copy Name, Parent
+or empty list space opens a glass context menu with Open, Open in Lumin Viewer
+(or Open With… for unsupported types), Compress, Copy (Copy Directory for
+folders), Paste, Delete, Copy Path, Copy Name, Parent
 Folder, Home and Refresh. Files and folders also offer **Compress…**, which
 writes a `.zip` next to the item with
 `bsdtar`; right-clicking an archive skips the menu and extracts it into the same
@@ -254,9 +256,29 @@ matches the gap between Pinned and Drives. Pinned scrolls when the rows
 overflow, and press-and-hold drag reorders the folders (for example, moving
 Downloads to the top).
 
-This first version is deliberately read-only: it browses and launches but does
-not yet create, rename, move or delete files. It also splits entries on tabs and
-newlines, so filenames containing either are not handled yet.
+Lumin Files splits entries on tabs and newlines, so filenames containing either
+are not handled yet.
+
+## Lumin Viewer
+
+`config/quickshell/common/LuminViewerContent.qml` is LuminOS's universal file
+viewer. Opening a supported file from Lumin Files creates a Lumin Viewer session
+instead of launching an external application. One surface handles three modes:
+
+- **Text Editor** for plain text, scripts, markup and other text formats. It
+  loads through Quickshell's `FileView`, edits in a monospace `TextEdit`, and
+  saves atomically with the Save button or Ctrl+S.
+- **Image Viewer** for common raster and SVG files, with fit-to-window zoom at
+  100%, +/- buttons and mouse-wheel zoom.
+- **Video/Audio Player** backed by QtMultimedia. Video uses the whole content
+  area; audio shows a compact card while playback continues underneath. The
+  bottom bar provides play/pause, seeking, elapsed time and mute. Space toggles
+  playback and the arrow keys seek by five seconds.
+
+Each session gets its own native KWin window in Normal Mode, with the same
+whole-surface backdrop blur as Lumin Terminal and Lumin Files. Light Mode uses
+the flat movable window base because sway cannot provide backdrop blur.
+Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
 LuminOS clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while

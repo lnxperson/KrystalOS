@@ -37,6 +37,13 @@ Scope {
         LM.LuminFilesWindow {}
     }
 
+    // Lumin Viewer sessions are created on demand, using the flat base because
+    // sway cannot provide backdrop blur or native decorations.
+    Instantiator {
+        model: LM.Viewer.sessions
+        delegate: LM.LuminViewerWindow {}
+    }
+
     // One flat overlay titlebar per foreign window. Instantiator keeps the
     // PanelWindow instances alive while their ListModel rows update.
     Instantiator {

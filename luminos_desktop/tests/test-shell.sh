@@ -342,6 +342,59 @@ grep -q 'LM.LuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
     || fail "Light Mode does not start the flat file explorer"
 
+# Lumin Viewer is the single app behind supported text, image and media files.
+viewer="${glass_dir}/Viewer.qml"
+viewer_content="${glass_dir}/LuminViewerContent.qml"
+grep -q 'pragma Singleton' "${viewer}" \
+    || fail "Lumin Viewer has no shared session registry"
+grep -q 'function kindFor' "${viewer}" \
+    || fail "Lumin Viewer cannot detect supported file types"
+grep -Fq '"png"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise images"
+grep -Fq '"mp4"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise video"
+grep -Fq '"mp3"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise audio"
+grep -Fq '"qml"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise text files"
+grep -q 'function open' "${viewer}" \
+    || fail "Lumin Viewer cannot create a viewer session"
+grep -Fq 'LM.Viewer.open' "${explorer}" \
+    || fail "Lumin Files does not hand supported files to Lumin Viewer"
+grep -q 'function launchExternal' "${explorer}" \
+    || fail "unsupported files have no xdg-open fallback"
+grep -Fq 'Open in Lumin Viewer' "${context_menu}" \
+    || fail "file context menu has no Lumin Viewer action"
+grep -Fq 'menu.explorer.launch(targetPath)' "${context_menu}" \
+    || fail "Lumin Viewer context action still uses xdg-open"
+grep -Fq 'dockerfile' "${viewer}" \
+    || fail "Lumin Viewer does not recognise extensionless text files"
+grep -q 'import QtMultimedia' "${viewer_content}" \
+    || fail "Lumin Viewer has no media backend"
+grep -q 'FileView' "${viewer_content}" \
+    || fail "Lumin Viewer has no text file reader/writer"
+grep -q 'Image {' "${viewer_content}" \
+    || fail "Lumin Viewer has no image viewer"
+grep -q 'Video {' "${viewer_content}" \
+    || fail "Lumin Viewer has no video/audio player"
+grep -Fq 'Qt.Key_S' "${viewer_content}" \
+    || fail "Lumin Viewer text editor has no save shortcut"
+grep -q 'LM.DecoratedWindow' "${glass_dir}/GlassLuminViewerWindow.qml" \
+    || fail "Normal Mode Lumin Viewer is not KWin-managed"
+grep -q 'item: root.viewerItem' "${glass_dir}/GlassLuminViewerWindow.qml" \
+    || fail "Lumin Viewer blur region is not the whole surface"
+grep -q 'radius: root.viewerItem.radius' \
+    "${glass_dir}/GlassLuminViewerWindow.qml" \
+    || fail "Lumin Viewer blur region does not follow the frame radius"
+grep -q 'LM.MovableWindow' "${glass_dir}/LuminViewerWindow.qml" \
+    || fail "Light Mode Lumin Viewer does not use the movable base"
+grep -q 'LM.Viewer.sessions' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode does not instantiate Lumin Viewer sessions"
+grep -q 'LM.Viewer.sessions' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "Light Mode does not instantiate Lumin Viewer sessions"
+
 # LuminOS-owned surfaces must move by their anchored margins, not by x/y.
 movable="${glass_dir}/MovableWindow.qml"
 grep -q 'property int freeX' "${movable}" \

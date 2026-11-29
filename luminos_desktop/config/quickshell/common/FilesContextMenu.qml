@@ -74,10 +74,15 @@ Rectangle {
             });
             if (!targetIsDir) {
                 rows.push({
-                    label: "Open With…",
+                    label: LM.Viewer.kindFor(targetPath)
+                        ? "Open in Lumin Viewer" : "Open With…",
                     hint: "",
                     run: function() {
-                        menu.explorer.launch(targetPath);
+                        if (LM.Viewer.kindFor(targetPath)) {
+                            menu.explorer.launch(targetPath);
+                        } else {
+                            menu.explorer.launchExternal(targetPath);
+                        }
                         menu.close();
                     }
                 });

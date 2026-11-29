@@ -39,6 +39,13 @@ Scope {
         LM.GlassLuminFilesWindow {}
     }
 
+    // Lumin Viewer opens in KWin-managed windows on demand. Lumin Files adds a
+    // session here for supported text, image and media files.
+    Instantiator {
+        model: LM.Viewer.sessions
+        delegate: LM.GlassLuminViewerWindow {}
+    }
+
     // KWin's native decoration draws the titlebar in normal mode. Keep this
     // overlay path only as a fallback for configurations without it.
     Loader {
