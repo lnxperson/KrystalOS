@@ -65,7 +65,12 @@ with a freely licensed image before shipping the ISO if you do not want to
 redistribute the current test wallpaper. Normal Mode instantiates
 `GlassHelloCardWindow`, which adds real backdrop blur through `BackgroundEffect`
 when the compositor supports `ext-background-effect-v1`; Light Mode uses the flat
-`HelloCardWindow` directly. New UI components
+`HelloCardWindow` directly.
+
+Blur strength is modular: `config/glass.conf` controls KWin's `BlurStrength`.
+Lower is softer. The session applies it through an isolated temporary KWin
+config, so your normal `kwinrc` is not modified. The card fill itself is fully
+transparent; only the border, text and blur remain. New UI components
 can be added to `common/` and imported the same way from either mode.
 
 `Variants` assigns `modelData` after constructing each delegate, so the card
@@ -103,6 +108,7 @@ of_desktop/
 │   ├── openflow-session          # session entry point
 │   └── openflow-dev              # dev launcher (repo config + live reload)
 ├── config/
+│   ├── glass.conf                 # blur strength for Normal Mode
 │   ├── quickshell/
 │   │   ├── common/               # shared QML modules
 │   │   │   ├── Environment.qml   # mode / glass / compositor
@@ -172,8 +178,9 @@ DESTDIR=/path/to/rootfs ./of_desktop/install.sh
 
 This puts only the three session scripts (`openflow-mode`, `openflow-shell`,
 `openflow-session`) in `/usr/local/bin`, both shell entrypoints, the shared
-`common/` modules and the default wallpaper under `/etc/xdg/quickshell/`, and
-the sway config under `/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso profile,
+`common/` modules and the default wallpaper under `/etc/xdg/quickshell/`, the
+glass tuning file at `/etc/xdg/openflow/glass.conf`, and the sway config under
+`/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso profile,
 run install.sh against `build/work/x86_64/airootfs` during a build.
 
 Then start `openflow-session` from a TTY or display-manager session.

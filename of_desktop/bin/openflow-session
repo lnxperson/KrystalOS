@@ -37,8 +37,21 @@ if [[ ! -d "${XDG_RUNTIME_DIR}" ]]; then
     install -d -m 700 -- "${XDG_RUNTIME_DIR}"
 fi
 
+# Optional glass tuning. openflow-dev points this at the repo config; an
+# installed session uses /etc/xdg/openflow/glass.conf.
+config_dir="${OPENFLOW_CONFIG_DIR:-/etc/xdg/openflow}"
+glass_conf="${config_dir}/glass.conf"
+blur_strength=""
+if [[ -f "${glass_conf}" ]]; then
+    blur_strength="$(
+        sed -n 's/^[[:space:]]*blur_strength[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*$/\1/p' \
+            "${glass_conf}" | tail -n1
+    )"
+fi
+
 shell_pid=""
 compositor_pid=""
+kwin_config_home=""
 cleaned=0
 
 terminate() {
@@ -59,11 +72,42 @@ cleanup() {
     trap - INT TERM EXIT
     terminate "${compositor_pid}"
     terminate "${shell_pid}"
+    [[ -z "${kwin_config_home}" ]] || rm -rf -- "${kwin_config_home}"
 }
 
 on_signal() {
     cleanup
     exit 130
+}
+
+start_kwin() {
+    if [[ -z "${blur_strength}" ]] || ! command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwin_wayland --xwayland &
+        return
+    fi
+
+    kwin_config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/openflow-kwin.XXXXXX")"
+    local user_config="${XDG_CONFIG_HOME:-${HOME}/.config}"
+    if [[ -d "${user_config}" ]]; then
+        for entry in "${user_config}"/*; do
+            [[ -e "${entry}" ]] || continue
+            local base
+            base="$(basename -- "${entry}")"
+            case "${base}" in
+                kwinrc|kwinoutputconfig.json) continue ;;
+            esac
+            ln -s "${entry}" "${kwin_config_home}/${base}"
+        done
+        [[ ! -f "${user_config}/kwinrc" ]] \
+            || cp "${user_config}/kwinrc" "${kwin_config_home}/kwinrc"
+        [[ ! -f "${user_config}/kwinoutputconfig.json" ]] \
+            || cp "${user_config}/kwinoutputconfig.json" \
+                "${kwin_config_home}/kwinoutputconfig.json"
+    fi
+
+    kwriteconfig6 --file "${kwin_config_home}/kwinrc" \
+        --group Effect-blur --key BlurStrength "${blur_strength}"
+    XDG_CONFIG_HOME="${kwin_config_home}" kwin_wayland --xwayland &
 }
 
 trap on_signal INT TERM
@@ -74,7 +118,7 @@ trap cleanup EXIT
 shell_pid=$!
 
 case "${mode}" in
-    normal) kwin_wayland --xwayland & ;;
+    normal) start_kwin ;;
     light)
         # Sway ignores /etc/xdg/sway/config unless told to use it explicitly.
         sway_config="${OPENFLOW_SWAY_CONFIG:-/etc/xdg/sway/config}"

@@ -17,5 +17,5 @@ Singleton {
     readonly property color foreground: glass ? "#e6edf3" : "#1f2328"
     readonly property color surface: glass ? "#1b222c" : "#ffffff"
     readonly property color glassTint: glass ? "#00ffffff" : "#00000000"
-    readonly property color border: glass ? "#40ffffff" : "#d0d7de"
+    readonly property color border: glass ? "#26ffffff" : "#d0d7de"
 }

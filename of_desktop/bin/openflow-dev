@@ -45,6 +45,7 @@ esac
 export OPENFLOW_MODE="${mode}"
 # Point openflow-shell at an explicit QML file so a user config with the same
 # name cannot shadow the checkout we are developing against.
+export OPENFLOW_CONFIG_DIR="${config_dir}"
 export OPENFLOW_SHELL_PATH="${config_dir}/quickshell/openflow-${mode}/shell.qml"
 # Sway does not read /etc/xdg/sway/config by default. Make the full session
 # use the repo config instead of the distro default (which starts swaybar).
