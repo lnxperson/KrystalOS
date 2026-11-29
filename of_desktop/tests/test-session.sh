@@ -30,6 +30,9 @@ if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
         && printf 'tiling-cleared\n' >"${tmpdir}/tiling-cleared"
     grep -q '^tileseditorEnabled=false' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'tiling-disabled\n' >"${tmpdir}/tiling-disabled"
+    grep -q '^libopenflowbottomcornersEnabled=true' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && printf 'bottom-corners-enabled\n' >"${tmpdir}/bottom-corners-enabled"
+    printf '%s\n' "\${QT_PLUGIN_PATH:-}" >"${tmpdir}/qt-plugin-path"
     grep -q '^library=org.kde.kwin.aurorae' "\${XDG_CONFIG_HOME}/kwinrc" \
         && grep -q '^theme=openflow' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'decoration-configured\n' >"${tmpdir}/decoration-configured"
@@ -75,7 +78,7 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 [Other]
 keep=1
 EOF
-mkdir -p "${tmpdir}/config/kwin"
+mkdir -p "${tmpdir}/config/kwin" "${tmpdir}/plugins"
 printf '// test bridge\n' >"${tmpdir}/config/kwin/openflow-window-bridge.js"
 
 # A socket file lets openflow-shell skip its wait loop immediately.
@@ -115,6 +118,7 @@ grep -q -- "-c ${tmpdir}/sway-config" "${tmpdir}/sway-args" \
 # Ctrl+C must be translated into a clean compositor shutdown.
 rm -f -- "${tmpdir}/compositor" "${tmpdir}/compositor_started"
 OPENFLOW_MODE=normal OPENFLOW_TEST_HANG=1 \
+    OPENFLOW_KWIN_EFFECT_DIR="${tmpdir}/plugins" \
     "${of_root}/bin/openflow-session" >/dev/null 2>&1 &
 session_pid=$!
 
@@ -131,6 +135,10 @@ grep -q 'kwin-stderr-marker' "${tmpdir}/runtime/openflow/kwin.log" \
     || fail "KWin tiling layout was not cleared"
 [[ -f "${tmpdir}/tiling-disabled" ]] \
     || fail "KWin tiling editor was not disabled"
+[[ -f "${tmpdir}/bottom-corners-enabled" ]] \
+    || fail "KWin bottom-corner effect was not enabled"
+grep -Fq -- "${tmpdir}/plugins" "${tmpdir}/qt-plugin-path" \
+    || fail "KWin was not pointed at the OpenFlow effect plugin directory"
 [[ "$(cat "${tmpdir}/native-titlebars" 2>/dev/null || true)" == "1" ]] \
     || fail "native titlebars were not enabled for normal mode"
 grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
@@ -153,16 +161,16 @@ grep -q 'maximizedBorders.setTitle(barHeight)' "${decoration_dir}/main.qml" \
     || fail "maximized theme clears its title border and hides the bar"
 ! grep -q 'borders.setLeft' "${decoration_dir}/main.qml" \
     || fail "decoration theme uses QML-inaccessible border setters"
-grep -q 'Only the bottom corners curve' "${decoration_dir}/main.qml" \
-    || fail "decoration theme does not use a bottom-only rounded bar"
+grep -q 'Only the top corners curve' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not use a top-only rounded bar"
 grep -q 'import QtQuick.Shapes' "${decoration_dir}/main.qml" \
-    || fail "decoration theme has no shape for its bottom-only rounded bar"
+    || fail "decoration theme has no shape for its top-only rounded bar"
 grep -q 'PathSvg' "${decoration_dir}/main.qml" \
-    || fail "decoration bar has no explicit bottom-corner path"
-grep -Fq 'M 0 0' "${decoration_dir}/main.qml" \
-    || fail "decoration bar top edge is not square"
-grep -q 'A 12 12 0 0 1' "${decoration_dir}/main.qml" \
-    || fail "decoration bar bottom corners are not 12 px arcs"
+    || fail "decoration bar has no explicit top-corner path"
+grep -q 'A 12 12 0 0 1 12 0' "${decoration_dir}/main.qml" \
+    || fail "decoration bar top-left corner is not a 12 px arc"
+grep -Fq 'L 0 ${titleRow.height} Z' "${decoration_dir}/main.qml" \
+    || fail "decoration bar bottom edge is not square"
 grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not show the window icon next to the title"
 grep -q 'left: appIcon.right' "${decoration_dir}/main.qml" \
@@ -181,17 +189,39 @@ grep -q 'decorationMask = blurMaskSource.mask()' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not expose a QRegion blur mask"
 grep -q 'enabledBorders: FrameSvg.TopBorder | FrameSvg.LeftBorder | FrameSvg.RightBorder' \
     "${decoration_dir}/main.qml" \
-    || fail "decoration blur mask does not keep the top border enabled"
+    || fail "decoration blur mask does not round only the top corners"
 [[ -f "${decoration_dir}/mask.svg" ]] \
     || fail "decoration blur mask SVG is missing"
 grep -q 'id="mask-center"' "${decoration_dir}/mask.svg" \
     || fail "decoration blur mask is not a nine-slice FrameSvg"
-grep -Fq 'id="mask-topleft" x="0" y="0"' "${decoration_dir}/mask.svg" \
-    || fail "decoration blur mask top-left corner is not square"
 grep -q 'A 12,12' "${decoration_dir}/mask.svg" \
-    || fail "decoration blur mask does not have rounded bottom corners"
+    || fail "decoration blur mask does not have rounded top corners"
 grep -q 'contents/ui/mask.svg' "${of_root}/install.sh" \
     || fail "decoration blur mask is not installed"
+
+effect_src="${of_root}/kwin/openflow-bottom-corners"
+[[ -f "${effect_src}/plugin.cpp" ]] \
+    || fail "KWin bottom-corner effect source is missing"
+grep -q 'point.y > windowSize.y - radius' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect does not target the bottom edge"
+! grep -q 'point.y < radius' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect also clips the window top"
+grep -q '!m_maximized.contains(window)' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect does not leave maximized windows square"
+grep -q 'KWin::ShaderBinder binder(m_shader.get())' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect sets its window-size uniform without binding its shader"
+grep -q 'setShader(window, m_shader.get())' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect does not install its shader on redirected windows"
+grep -q '"EnabledByDefault": true' "${effect_src}/metadata.json" \
+    || fail "KWin effect is not enabled by default"
+[[ -x "${of_root}/build-kwin-effect.sh" ]] \
+    || fail "KWin effect build helper is missing or not executable"
+grep -q 'libopenflowbottomcornersEnabled=true' "${of_root}/bin/openflow-session" \
+    || fail "OpenFlow session does not enable the bottom-corner effect"
+grep -q 'OPENFLOW_KWIN_EFFECT_DIR' "${of_root}/bin/openflow-session" \
+    || fail "OpenFlow session cannot find a development effect build"
+grep -q '^extra-cmake-modules$' "${of_root}/packages.x86_64" \
+    || fail "KWin effect build dependency is missing from the package list"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do

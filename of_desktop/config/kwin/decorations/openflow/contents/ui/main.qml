@@ -34,7 +34,7 @@ Decoration {
     property FrameSvg blurMask: FrameSvg {
         id: blurMaskSource
         imagePath: Qt.resolvedUrl("mask.svg").toString()
-        // Square top edge, rounded bottom corners.
+        // Rounded top corners, square bottom edge.
         enabledBorders: FrameSvg.TopBorder | FrameSvg.LeftBorder | FrameSvg.RightBorder
     }
 
@@ -79,8 +79,8 @@ Decoration {
         }
         height: barHeight
 
-        // Only the bottom corners curve. The upper half is square so the bar
-        // reads as part of the window, not a floating pill.
+        // Only the top corners curve. The lower half is square so the bar reads
+        // as part of the window, not a floating pill.
         Shape {
             id: barShape
             anchors.fill: parent
@@ -90,12 +90,11 @@ Decoration {
                 strokeColor: root.borderTint
                 strokeWidth: 1
                 PathSvg {
-                    path: `M 0 0 `
-                        + `L ${titleRow.width} 0 `
-                        + `L ${titleRow.width} ${titleRow.height - 12} `
-                        + `A 12 12 0 0 1 ${titleRow.width - 12} ${titleRow.height} `
-                        + `L 12 ${titleRow.height} `
-                        + `A 12 12 0 0 1 0 ${titleRow.height - 12} Z`
+                    path: `M 0 12 A 12 12 0 0 1 12 0 `
+                        + `L ${titleRow.width - 12} 0 `
+                        + `A 12 12 0 0 1 ${titleRow.width} 12 `
+                        + `L ${titleRow.width} ${titleRow.height} `
+                        + `L 0 ${titleRow.height} Z`
                 }
             }
         }

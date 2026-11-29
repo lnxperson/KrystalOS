@@ -45,4 +45,22 @@ done
 install -Dm644 "${of_root}/config/sway/config" \
     "${destdir}/etc/xdg/sway/config"
 
+# Bottom-corner rounding is a real KWin effect, so it has to be compiled for
+# the compositor that will load it. Keep the source in the image too so it can
+# be rebuilt by hand after a KWin upgrade.
+effect_src="${of_root}/kwin/openflow-bottom-corners"
+for source_file in CMakeLists.txt metadata.json plugin.cpp; do
+    install -Dm644 "${effect_src}/${source_file}" \
+        "${destdir}/usr/local/share/openflow/kwin/openflow-bottom-corners/${source_file}"
+done
+if command -v cmake >/dev/null 2>&1 && command -v ninja >/dev/null 2>&1; then
+    effect_build="${of_root}/build/kwin-effect-install"
+    cmake -S "${effect_src}" -B "${effect_build}" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "${effect_build}"
+    DESTDIR="${destdir}" cmake --install "${effect_build}"
+else
+    printf 'WARNING: cmake/ninja unavailable; KWin bottom-corner effect was not built\n' >&2
+fi
+
 printf 'Installed OpenFlow desktop base into %s\n' "${destdir:-/}"

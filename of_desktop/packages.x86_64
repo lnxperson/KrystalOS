@@ -24,6 +24,10 @@ kwin
 breeze
 # qdbus6, used to load the window bridge and perform window actions
 qt6-tools
+# build the OpenFlow KWin bottom-corner effect from source
+cmake
+ninja
+extra-cmake-modules
 # X11 client support under Wayland
 xorg-xwayland
 

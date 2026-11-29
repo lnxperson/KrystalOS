@@ -136,6 +136,7 @@ start_kwin() {
 
 [Plugins]
 tileseditorEnabled=false
+libopenflowbottomcornersEnabled=true
 
 [org.kde.kdecoration2]
 library=org.kde.kwin.aurorae
@@ -181,6 +182,11 @@ EOF
     # KWin discovers QML decorations under XDG_DATA_DIRS/kwin/decorations.
     # Point it at the OpenFlow config folder so development edits are picked
     # up without installing anything system-wide.
+    local effect_dir="${OPENFLOW_KWIN_EFFECT_DIR:-}"
+    if [[ -n "${effect_dir}" && -d "${effect_dir}" ]]; then
+        export QT_PLUGIN_PATH="${effect_dir}${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
+    fi
+
     XDG_CONFIG_HOME="${kwin_config_home}" \
         XDG_DATA_DIRS="${config_dir}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
         QT_FORCE_STDERR_LOGGING=1 kwin_wayland --xwayland 2>"${kwin_log}" &

@@ -43,6 +43,7 @@ openflow-session (one entry point)
                 ├── normal → kwin_wayland   (liquid glass ON)
                 │       ├── uses config/kwin/decorations/openflow/ as the
                 │       │   native window decoration
+                │       ├── loads the OpenFlow bottom-corner KWin effect
                 │       └── loads config/kwin/openflow-window-bridge.js
                 └── light  → sway -c <openflow config> (liquid glass OFF)
 ```
@@ -145,12 +146,15 @@ decoration theme: `openflow-session` selects it through the
 `org.kde.kdecoration2` config group with the Aurorae QML engine. The window icon
 sits immediately before the title, and the right-hand glass pill holds three
 primitive glyphs — underscore for minimize, a square for maximize and an X for
-close. Only the bar's bottom corners are rounded; its upper half is square so the
-frame merges with the window instead of floating above it. A nine-slice
+close. Only the bar's top corners are rounded; its lower half is square. The
+window body does the opposite: its top edge is square where it meets the bar,
+and a KWin effect rounds only its two lower 12 px corners. That keeps each
+surface's rounding on the right side of the seam. A rounded nine-slice
 `FrameSvg` mask exposes the bar as a KWin decoration blur region, so it gets the
-same real backdrop blur as the hello card with the same 12 px bottom-corner
-radius. Maximized windows keep the same top border, so
-the title strip stays visible. Because the
+same real backdrop blur as the hello card with the same 12 px top-corner radius.
+Maximized windows keep the same top border, so
+the title strip stays visible, and the bottom-corner effect leaves them square
+at the screen edge. Because the
 bar is part of the window
 frame, KWin owns dragging and stacking — no overlay can float above the wrong
 window and no cross-process pointer grab can vibrate. An isolated KWin window
@@ -161,7 +165,9 @@ which disables the Quickshell overlay path in Normal Mode.
 
 Light Mode still uses the `ForeignTitleBar` overlay because sway has no QML
 decoration API. The bar's bottom edge is square and overlaps the application a
-few pixels so both surfaces look attached.
+few pixels so both surfaces look attached. Sway also has no window-shape effect
+API, so the lower body corners stay square there; bottom-corner rounding is a
+Normal Mode feature.
 
 OpenFlow clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while
@@ -192,6 +198,20 @@ shadow the checkout. Press `Ctrl+C` in the session TTY to quit:
 clean shutdown. `openflow-dev` is a repo-only tool; `install.sh` does not
 install it.
 
+The bottom-corner rounding is a compiled KWin effect, not a QML overlay. Build
+it from source and point the session at the resulting Qt plugin path:
+
+```bash
+of_desktop/build-kwin-effect.sh
+export OPENFLOW_KWIN_EFFECT_DIR="$PWD/of_desktop/build/kwin-effect/lib/qt6/plugins"
+of_desktop/bin/openflow-dev session normal
+```
+
+`install.sh` builds and installs the same effect automatically when `cmake` and
+`ninja` are available, so an installed session finds it in the system plugin
+path without the environment override. The dev helper stays in the repo; the
+source copied into the image can be rebuilt by hand after a KWin upgrade.
+
 ## Files
 
 ```
@@ -204,6 +224,7 @@ of_desktop/
 │   ├── openflow-session          # session entry point
 │   ├── openflow-window-action    # KWin/sway window action helper
 │   └── openflow-dev              # dev launcher (repo config + live reload)
+├── build-kwin-effect.sh          # compile the KWin bottom-corner effect
 ├── config/
 │   ├── glass.conf                 # blur strength for Normal Mode
 │   ├── kwin/
@@ -233,6 +254,11 @@ of_desktop/
 │   │       ├── shell.qml              # plain shell entrypoint
 │   │       └── common -> ../common    # module symlink
 │   └── sway/config               # minimal sway config (no borders / swaybar)
+├── kwin/
+│   └── openflow-bottom-corners/  # compiled KWin effect source
+│       ├── CMakeLists.txt
+│       ├── metadata.json
+│       └── plugin.cpp            # shader clips only the lower window corners
 ├── install-deps.sh               # install manifest packages with pacman
 ├── install.sh                    # install scripts + configs into a rootfs
 └── tests/                        # mode, dev, session, window and shell tests
@@ -289,15 +315,17 @@ entrypoints, the shared `common/` modules and the default wallpaper under
 `/etc/xdg/quickshell/`, the glass tuning file at `/etc/xdg/openflow/glass.conf`,
 the KWin window bridge under `/etc/xdg/openflow/kwin/`, the native KWin
 decoration under `/usr/share/kwin/decorations/openflow/`, and the sway config
-under `/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso
-profile, run install.sh against `build/work/x86_64/airootfs` during a build.
+under `/etc/xdg/sway/`. It also compiles `kwin/openflow-bottom-corners/` into
+`/usr/lib/qt6/plugins/kwin/effects/plugins/` when the build tools are available.
+The dev launcher stays in the repo. For the archiso profile, run install.sh
+against `build/work/x86_64/airootfs` during a build.
 
 Then start `openflow-session` from a TTY or display-manager session.
 
 ## Testing without a display
 
 ```bash
-bash -n of_desktop/bin/* of_desktop/install.sh of_desktop/tests/*.sh
+bash -n of_desktop/bin/* of_desktop/build-kwin-effect.sh of_desktop/install.sh of_desktop/tests/*.sh
 of_desktop/tests/test-mode.sh
 of_desktop/tests/test-dev.sh
 of_desktop/tests/test-session.sh
