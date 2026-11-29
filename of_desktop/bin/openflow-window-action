@@ -11,14 +11,16 @@ set -euo pipefail
 
 action="${1:-}"
 window_id="${2:-}"
+target_x="${3:-}"
+target_y="${4:-}"
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
 
 usage() {
-    printf 'Usage: openflow-window-action <close|minimize|restore|maximize|activate|move|refresh> [window-id]\n' >&2
+    printf 'Usage: openflow-window-action <close|minimize|restore|maximize|activate|move|move-to|refresh> [window-id] [x y]\n' >&2
 }
 
 case "${action}" in
-    close|minimize|restore|maximize|activate|move|refresh) ;;
+    close|minimize|restore|maximize|activate|move|move-to|refresh) ;;
     *) usage; exit 2 ;;
 esac
 
@@ -38,6 +40,9 @@ if [[ "${OPENFLOW_MODE:-}" == "light" ]]; then
         # Drag-to-move needs pointer coordination that swaymsg cannot express;
         # at least make the window floating so it can be moved with the mouse.
         move)     [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} floating enable" ;;
+        # sway has no scriptable absolute move either; keep the window
+        # floating so the user can still drag it with the pointer.
+        move-to)  [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} floating enable" ;;
         refresh)  ;;
     esac
     exit 0
@@ -54,8 +59,18 @@ case "${action}" in
     maximize) body='if (target.maximizeMode === 3) { target.setMaximize(false, false); } else { target.setMaximize(true, true); }' ;;
     activate) body='workspace.activeWindow = target;' ;;
     move)     body='workspace.activeWindow = target; workspace.slotWindowMove();' ;;
+    # KWin's slotWindowMove() starts an interactive grab that vibrates when
+    # called from a script. Setting frameGeometry directly avoids the grab.
+    move-to)  body='var g = target.frameGeometry; target.frameGeometry = { x: '${target_x}', y: '${target_y}', width: g.width, height: g.height };' ;;
     refresh)  body='' ;;
 esac
+
+if [[ "${action}" == "move-to" ]]; then
+    [[ "${target_x}" =~ ^-?[0-9]+$ && "${target_y}" =~ ^-?[0-9]+$ ]] || {
+        printf 'ERROR: move-to requires integer x and y\n' >&2
+        exit 2
+    }
+fi
 
 script="$(mktemp "${XDG_RUNTIME_DIR}/openflow-action.XXXXXX.js")"
 plugin="openflow_action_$$_${RANDOM}"

@@ -41,10 +41,20 @@ function ofDisableTiling() {
 }
 ofDisableTiling();
 
+function ofCursor() {
+    try {
+        var c = workspace.cursorPos;
+        return { x: Math.round(c.x), y: Math.round(c.y) };
+    } catch (e) {
+        return { x: 0, y: 0 };
+    }
+}
+
 function ofWindowData(w, reason) {
     var g = w.frameGeometry;
     return {
         reason: reason,
+        cursor: ofCursor(),
         id: String(w.internalId),
         caption: w.caption,
         resClass: w.resourceClass,

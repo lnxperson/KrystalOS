@@ -20,6 +20,10 @@ Singleton {
     readonly property alias windows: windowModel
 
     property int lastCount: -1
+    // KWin reports the pointer from the compositor, not from Quickshell's
+    // moving overlay. Drag code can use it without a feedback loop.
+    property int cursorX: 0
+    property int cursorY: 0
 
     ListModel { id: windowModel }
 
@@ -75,6 +79,14 @@ Singleton {
             return;
         }
         if (!Array.isArray(list)) return;
+
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && list[i].cursor) {
+                root.cursorX = Math.round(list[i].cursor.x);
+                root.cursorY = Math.round(list[i].cursor.y);
+                break;
+            }
+        }
 
         const out = [];
         for (let i = 0; i < list.length; i++) {
@@ -157,13 +169,16 @@ Singleton {
         sync(out);
     }
 
-    function runAction(action, id) {
+    function runAction(action, id, x, y) {
         if (!root.bridgeEnabled) return;
         if (actionProcess.running) return;
 
         const command = ["openflow-window-action", action];
         if (id !== undefined && id !== null && String(id).length > 0) {
             command.push(String(id));
+        }
+        if (x !== undefined && y !== undefined) {
+            command.push(String(x), String(y));
         }
         actionProcess.exec(command);
     }
@@ -174,6 +189,10 @@ Singleton {
     function toggleMaximize(id) { runAction("maximize", id); }
     function activate(id) { runAction("activate", id); }
     function beginMove(id) { runAction("move", id); }
+    function moveWindowTo(id, x, y) {
+        if (actionProcess.running) return;
+        runAction("move-to", id, Math.round(x), Math.round(y));
+    }
 
     Process {
         id: kwinTail

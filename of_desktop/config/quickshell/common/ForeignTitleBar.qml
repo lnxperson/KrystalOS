@@ -29,14 +29,15 @@ PanelWindow {
     // are hidden and the two surfaces look like a single attached window.
     readonly property int overlap: 6
 
-    // KWin's slotWindowMove() owns the pointer while dragging and moves the
-    // real window directly. Trying to also follow the pointer here creates a
-    // feedback loop: the global position is derived from a bar that is itself
-    // moving, so every frame overcorrects and the bar flickers. The overlay
-    // simply follows compositor geometry instead.
+    // Dragging uses the pointer position reported by the compositor and moves
+    // the window by setting its geometry directly. Deriving the pointer from
+    // this overlay (mapToGlobal) feeds back on the bar's own movement, and
+    // KWin's slotWindowMove() grabs the pointer and vibrates. Neither is used.
     property bool dragging: false
-    property real pressLocalX: 0
-    property real pressLocalY: 0
+    property int dragStartCursorX: 0
+    property int dragStartCursorY: 0
+    property int dragStartWindowX: 0
+    property int dragStartWindowY: 0
 
     readonly property int effectiveX: windowX
     readonly property int effectiveY: windowY
@@ -103,20 +104,28 @@ PanelWindow {
         cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
         onPressed: mouse => {
-            root.pressLocalX = mouse.x;
-            root.pressLocalY = mouse.y;
+            root.dragStartCursorX = OF.WindowModel.cursorX;
+            root.dragStartCursorY = OF.WindowModel.cursorY;
+            root.dragStartWindowX = root.windowX;
+            root.dragStartWindowY = root.windowY;
             root.dragging = false;
             OF.WindowModel.activate(root.windowId);
         }
 
         onPositionChanged: mouse => {
-            if (!pressed || root.dragging) return;
-            // Only detect the start of a drag; KWin handles the pointer grab
-            // and moves the window for us.
-            if (Math.abs(mouse.x - root.pressLocalX) > 4
-                    || Math.abs(mouse.y - root.pressLocalY) > 4) {
+            if (!pressed) return;
+            const dx = OF.WindowModel.cursorX - root.dragStartCursorX;
+            const dy = OF.WindowModel.cursorY - root.dragStartCursorY;
+            if (!root.dragging
+                    && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
                 root.dragging = true;
-                OF.WindowModel.beginMove(root.windowId);
+            }
+            if (root.dragging) {
+                OF.WindowModel.moveWindowTo(
+                    root.windowId,
+                    root.dragStartWindowX + dx,
+                    root.dragStartWindowY + dy
+                );
             }
         }
 
