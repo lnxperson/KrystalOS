@@ -25,12 +25,34 @@ PanelWindow {
     property string windowKind: "kwin"
 
     readonly property int barHeight: 36
+    // The bottom of the bar overlaps the window so its rounded top corners
+    // are hidden and the two surfaces look like a single attached window.
+    readonly property int overlap: 6
+
+    // While dragging we follow the pointer directly. Compositor snapshots can
+    // arrive a frame or two late; using them for the overlay made the bar lag
+    // behind the window and move in visible steps.
+    property bool followPointer: false
+    property int dragBaseX: 0
+    property int dragBaseY: 0
+    property real dragOffsetX: 0
+    property real dragOffsetY: 0
+    property real pressGlobalX: 0
+    property real pressGlobalY: 0
+    property bool dragging: false
+    property int settleTries: 0
+
+    readonly property int effectiveX: followPointer
+        ? dragBaseX + Math.round(dragOffsetX) : windowX
+    readonly property int effectiveY: followPointer
+        ? dragBaseY + Math.round(dragOffsetY) : windowY
+
     readonly property var targetScreen: {
         const screens = Quickshell.screens;
         if (!screens || screens.length === 0) return null;
 
-        const px = windowX + windowWidth / 2;
-        const py = windowY + Math.min(barHeight, windowHeight) / 2;
+        const px = effectiveX + windowWidth / 2;
+        const py = effectiveY + Math.min(barHeight, windowHeight) / 2;
         for (let i = 0; i < screens.length; i++) {
             const s = screens[i];
             if (px >= s.x && px < s.x + s.width
@@ -52,9 +74,9 @@ PanelWindow {
         left: true
     }
     margins {
-        top: Math.max(0, windowY - barHeight
+        top: Math.max(0, effectiveY - barHeight + overlap
             - (targetScreen ? targetScreen.y : 0))
-        left: windowX - (targetScreen ? targetScreen.x : 0)
+        left: effectiveX - (targetScreen ? targetScreen.x : 0)
     }
 
     implicitWidth: Math.max(0, Math.min(
@@ -73,34 +95,66 @@ PanelWindow {
         console.log(`[OpenFlow] titlebar created for ${windowAppId || "window"}`);
     }
 
-    property real pressX: 0
-    property real pressY: 0
-    property bool dragging: false
+    // Hand the bar back to compositor-driven positioning once the reported
+    // window geometry catches up with where the pointer put it.
+    Timer {
+        id: settleTimer
+        interval: 50
+        repeat: true
+        onTriggered: {
+            root.settleTries++;
+            const expectedX = root.dragBaseX + Math.round(root.dragOffsetX);
+            const expectedY = root.dragBaseY + Math.round(root.dragOffsetY);
+            if ((Math.abs(root.windowX - expectedX) <= 2
+                    && Math.abs(root.windowY - expectedY) <= 2)
+                    || root.settleTries > 12) {
+                root.followPointer = false;
+                stop();
+            }
+        }
+    }
 
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
-        cursorShape: Qt.OpenHandCursor
+        cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
         onPressed: mouse => {
-            root.pressX = mouse.x;
-            root.pressY = mouse.y;
+            root.dragBaseX = root.windowX;
+            root.dragBaseY = root.windowY;
+            root.pressGlobalX = mouse.globalX;
+            root.pressGlobalY = mouse.globalY;
+            root.dragOffsetX = 0;
+            root.dragOffsetY = 0;
             root.dragging = false;
+            root.followPointer = true;
+            root.settleTries = 0;
+            settleTimer.stop();
             OF.WindowModel.activate(root.windowId);
         }
 
         onPositionChanged: mouse => {
-            if (!pressed) return;
+            if (!pressed || !root.followPointer) return;
+            root.dragOffsetX = mouse.globalX - root.pressGlobalX;
+            root.dragOffsetY = mouse.globalY - root.pressGlobalY;
             if (!root.dragging
-                    && (Math.abs(mouse.x - root.pressX) > 4
-                        || Math.abs(mouse.y - root.pressY) > 4)) {
+                    && (Math.abs(root.dragOffsetX) > 4
+                        || Math.abs(root.dragOffsetY) > 4)) {
                 root.dragging = true;
                 OF.WindowModel.beginMove(root.windowId);
             }
         }
 
-        onDoubleClicked: OF.WindowModel.toggleMaximize(root.windowId)
-        onClicked: OF.WindowModel.activate(root.windowId)
+        onReleased: {
+            if (root.dragging) settleTimer.restart();
+        }
+
+        onDoubleClicked: {
+            if (!root.dragging) OF.WindowModel.toggleMaximize(root.windowId)
+        }
+        onClicked: {
+            if (!root.dragging) OF.WindowModel.activate(root.windowId)
+        }
     }
 
     TitleBar {

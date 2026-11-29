@@ -109,12 +109,27 @@ start_kwin() {
             esac
             ln -s "${entry}" "${kwin_config_home}/${base}"
         done
-        [[ ! -f "${user_config}/kwinrc" ]] \
-            || cp "${user_config}/kwinrc" "${kwin_config_home}/kwinrc"
+        # KWin 6 tiling snaps windows into zones while they are moved, which
+        # fights the titlebar overlay and makes dragging look grid-like. Give
+        # every tiling group in our private kwinrc an empty layout so no tiles
+        # are created at startup. The bridge also clears any layout KWin
+        # creates before it finishes loading.
+        if [[ -f "${user_config}/kwinrc" ]]; then
+            awk '
+                /^tiles=/ { print "tiles={\"layoutDirection\":\"floating\",\"tiles\":[]}"; next }
+                { print }
+            ' "${user_config}/kwinrc" >"${kwin_config_home}/kwinrc"
+        fi
         [[ ! -f "${user_config}/kwinoutputconfig.json" ]] \
             || cp "${user_config}/kwinoutputconfig.json" \
                 "${kwin_config_home}/kwinoutputconfig.json"
     fi
+
+    cat >>"${kwin_config_home}/kwinrc" <<'EOF'
+
+[Plugins]
+tileseditorEnabled=false
+EOF
 
     cat >"${kwin_config_home}/kscreenlockerrc" <<'EOF'
 [Daemon]

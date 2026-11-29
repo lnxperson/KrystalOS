@@ -26,6 +26,10 @@ if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
     printf 'kwin-stderr-marker\n' >&2
     grep -q '^Autolock=false' "\${XDG_CONFIG_HOME}/kscreenlockerrc" \
         && printf 'lock-disabled\n' >"${tmpdir}/lock-disabled"
+    grep -q '^tiles=.*"tiles":\[\]' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && printf 'tiling-cleared\n' >"${tmpdir}/tiling-cleared"
+    grep -q '^tileseditorEnabled=false' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && printf 'tiling-disabled\n' >"${tmpdir}/tiling-disabled"
     trap '' INT
     trap 'printf "terminated\n" >"${tmpdir}/compositor"; exit 0' TERM
     while true; do sleep 0.1; done
@@ -49,6 +53,14 @@ esac
 EOF
 chmod +x "${tmpdir}/fakebin/"*
 printf '# test config\n' >"${tmpdir}/sway-config"
+cat >"${tmpdir}/config/kwinrc" <<'EOF'
+[Tiling][desktop][output]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Other]
+keep=1
+EOF
 mkdir -p "${tmpdir}/config/kwin"
 printf '// test bridge\n' >"${tmpdir}/config/kwin/openflow-window-bridge.js"
 
@@ -101,6 +113,10 @@ grep -q 'kwin-stderr-marker' "${tmpdir}/runtime/openflow/kwin.log" \
     || fail "KWin stderr was not captured to the bridge log"
 [[ -f "${tmpdir}/lock-disabled" ]] \
     || fail "KWin screen locking was not disabled"
+[[ -f "${tmpdir}/tiling-cleared" ]] \
+    || fail "KWin tiling layout was not cleared"
+[[ -f "${tmpdir}/tiling-disabled" ]] \
+    || fail "KWin tiling editor was not disabled"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do

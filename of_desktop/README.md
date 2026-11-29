@@ -106,8 +106,14 @@ Application windows that OpenFlow does not own cannot host our QML buttons, so
 `ForeignTitleBar` draws a small overlay just above each window. The title sits
 on the left; the three buttons live in their own glass pill on the right. KWin
 decorations and sway borders are disabled so there is only one titlebar. The
-bar follows the compositor's reported geometry, updates when the window moves
-or changes, and is removed when the window closes.
+bar's bottom edge is square and overlaps the application by a few pixels, hiding
+its rounded top corners so both surfaces look attached. During a drag the bar
+follows the pointer locally instead of waiting for compositor snapshots, so it
+stays locked to the window.
+
+OpenFlow clears KWin's default three-column tiling layout on startup (and
+disables the tiles editor plugin). Tiling would snap windows to grid zones while
+dragging and make the overlay appear to move in steps.
 
 Known limitations:
 
@@ -118,7 +124,7 @@ Known limitations:
   Drag-to-move from the overlay only enables floating mode on sway; dragging
   itself is currently implemented for the KWin adapter.
 - Maximize state is driven by the compositor. Some applications ignore a
-  maximize request, and tiled KWin layouts constrain the resulting geometry.
+  maximize request.
 
 ## Dev loop
 

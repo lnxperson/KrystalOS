@@ -8,6 +8,38 @@
 
 var ofWatched = {};
 var ofDecorated = {};
+var ofTilingCleared = {};
+
+// KWin 6 creates a default three-column tiling layout when a monitor has no
+// saved layout. That layout snaps windows to grid zones as they are dragged,
+// which makes our overlay titlebar appear to move at a different pace. Remove
+// every tile so windows stay fully free-moving.
+function ofDisableTiling() {
+    var screens = workspace.screens || [];
+    var desktops = workspace.desktops || [];
+    for (var s = 0; s < screens.length; s++) {
+        for (var d = 0; d < desktops.length; d++) {
+            var key = String(s) + ":" + String(d);
+            if (ofTilingCleared[key]) continue;
+            var root;
+            try {
+                root = workspace.rootTile(screens[s], desktops[d]);
+            } catch (e) {
+                continue;
+            }
+            if (!root || !root.tiles) continue;
+            var removed = 0;
+            while (root.tiles.length > 0 && removed < 20) {
+                var tile = root.tiles[0];
+                if (!tile || !tile.canBeRemoved) break;
+                tile.remove();
+                removed++;
+            }
+            ofTilingCleared[key] = true;
+        }
+    }
+}
+ofDisableTiling();
 
 function ofWindowData(w, reason) {
     var g = w.frameGeometry;
@@ -92,4 +124,7 @@ workspace.windowAdded.connect(function (w) {
 });
 workspace.windowRemoved.connect(function () { ofSend("removed"); });
 workspace.windowActivated.connect(function () { ofSend("activated"); });
-workspace.currentDesktopChanged.connect(function () { ofSend("desktop"); });
+workspace.currentDesktopChanged.connect(function () {
+    ofDisableTiling();
+    ofSend("desktop");
+});

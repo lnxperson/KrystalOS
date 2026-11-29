@@ -27,14 +27,61 @@ Item {
     // whole surface.
     readonly property alias barItem: backgroundRect
 
-    Rectangle {
+    // Rounded on top, square on the bottom. The bottom few pixels overlap the
+    // application window below, so its own rounded top corners are covered and
+    // the two surfaces read as one attached window.
+    Item {
         id: backgroundRect
         anchors.fill: parent
         visible: root.showBackground
-        radius: OF.Metrics.radius
-        color: root.backgroundColor
-        border.width: 1
-        border.color: root.borderColor
+
+        readonly property real corner: OF.Metrics.radius
+
+        Rectangle {
+            anchors.fill: parent
+            radius: backgroundRect.corner
+            color: root.backgroundColor
+            border.width: 1
+            border.color: root.borderColor
+        }
+
+        // Square off the bottom corners of the rounded rectangle.
+        Rectangle {
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+            height: backgroundRect.corner + 1
+            color: root.backgroundColor
+        }
+        Rectangle {
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+            height: 1
+            color: root.borderColor
+        }
+        Rectangle {
+            anchors {
+                left: parent.left
+                bottom: parent.bottom
+            }
+            width: 1
+            height: backgroundRect.corner + 1
+            color: root.borderColor
+        }
+        Rectangle {
+            anchors {
+                right: parent.right
+                bottom: parent.bottom
+            }
+            width: 1
+            height: backgroundRect.corner + 1
+            color: root.borderColor
+        }
     }
 
     Text {
