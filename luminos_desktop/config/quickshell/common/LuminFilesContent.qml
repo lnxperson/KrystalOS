@@ -38,13 +38,10 @@ Item {
     property string currentPath: homePath
     property var entries: []
     property string searchText: ""
-    readonly property var visibleEntries: {
-        const query = String(content.searchText || "").trim().toLowerCase();
-        if (!query) return content.entries;
-        return content.entries.filter(function(entry) {
-            return String(entry.name || "").toLowerCase().indexOf(query) !== -1;
-        });
-    }
+    readonly property bool searchActive: String(content.searchText || "").trim().length > 0
+    property bool searching: false
+    // Search results are already filtered recursively by find(1).
+    readonly property var visibleEntries: content.entries
     property int selectedIndex: -1
     property string errorText: ""
 
@@ -102,6 +99,20 @@ Item {
         ];
     }
 
+    function buildSearchCommand(value) {
+        const query = String(value || "").trim();
+        const pattern = "*" + query.replace(/([\[\]?*])/g, "\\$1") + "*";
+        return [
+            "/usr/bin/timeout", "15",
+            "/usr/bin/find", "/",
+            "(", "-path", "/proc", "-o", "-path", "/sys",
+            "-o", "-path", "/dev", "-o", "-path", "/run", ")",
+            "-prune", "-o",
+            "-iname", pattern,
+            "-printf", "%y\t%s\t%p\n"
+        ];
+    }
+
     function parseDrives(raw) {
         const items = [{ name: "Root", path: "/", icon: "◉" }];
         const seen = { "/": true };
@@ -145,15 +156,69 @@ Item {
         if (content.selectedIndex >= content.visibleEntries.length) content.selectedIndex = -1;
     }
 
+    function parseSearch(raw) {
+        const items = [];
+        for (const line of String(raw || "").split("\n")) {
+            if (!line) continue;
+            const fields = line.split("\t");
+            if (fields.length < 3) continue;
+            const path = fields.slice(2).join("\t");
+            if (!path.startsWith("/")) continue;
+            const trimmed = path.replace(/\/+$/, "");
+            const name = trimmed.split("/").pop() || path;
+            items.push({
+                name: name,
+                path: path,
+                isDir: fields[0] === "d",
+                size: Number(fields[1]) || 0
+            });
+        }
+
+        items.sort((a, b) => {
+            if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+            const left = a.path.toLowerCase();
+            const right = b.path.toLowerCase();
+            return left < right ? -1 : left > right ? 1 : 0;
+        });
+
+        content.entries = items.slice(0, 5000);
+        if (content.selectedIndex >= content.entries.length) content.selectedIndex = -1;
+    }
+
+    function startSearch() {
+        const query = String(content.searchText || "").trim();
+        if (!query) {
+            content.refreshListing();
+            return;
+        }
+        content.searching = true;
+        search.running = false;
+        search.exec(content.buildSearchCommand(query));
+    }
+
+    function refreshListing() {
+        searchTimer.stop();
+        search.running = false;
+        content.searching = false;
+        listing.running = false;
+        listing.exec(content.buildListingCommand(content.currentPath));
+    }
+
     function setSearch(value) {
         content.searchText = String(value || "");
         content.selectedIndex = -1;
+        content.entries = [];
+        searchTimer.restart();
     }
 
     function clearSearch() {
-        if (searchInput) searchInput.text = "";
-        content.searchText = "";
-        content.selectedIndex = -1;
+        if (searchInput && searchInput.text !== "") searchInput.text = "";
+        if (content.searchText !== "") {
+            content.searchText = "";
+            content.selectedIndex = -1;
+            content.entries = [];
+            searchTimer.restart();
+        }
     }
 
     function openPath(value) {
@@ -161,9 +226,11 @@ Item {
         content.currentPath = next;
         content.selectedIndex = -1;
         content.errorText = "";
-        content.clearSearch();
+        if (searchInput && searchInput.text !== "") searchInput.text = "";
+        content.searchText = "";
+        content.entries = [];
         if (pathInput) pathInput.text = next;
-        listing.exec(buildListingCommand(next));
+        content.refreshListing();
         if (keySink) keySink.forceActiveFocus();
     }
 
@@ -206,6 +273,7 @@ Item {
 
     Component.onDestruction: {
         listing.running = false;
+        search.running = false;
         opener.running = false;
         driveScan.running = false;
     }
@@ -215,10 +283,18 @@ Item {
         function onIsClosedChanged() {
             if (!window.isClosed) return;
             listing.running = false;
+            search.running = false;
             opener.running = false;
             driveScan.running = false;
             console.log("[LuminOS] file explorer closed");
         }
+    }
+
+    // Debounce typing so a recursive find starts once the query settles.
+    Timer {
+        id: searchTimer
+        interval: 180
+        onTriggered: content.startSearch()
     }
 
     Process {
@@ -237,6 +313,18 @@ Item {
                 content.errorText = message ? message.split("\n")[0] : "";
             }
         }
+    }
+
+    Process {
+        id: search
+        environment: ({ "LC_ALL": "C" })
+
+        stdout: StdioCollector {
+            waitForEnd: false
+            onDataChanged: content.parseSearch(this.text)
+        }
+        stderr: StdioCollector { waitForEnd: false }
+        onExited: content.searching = false
     }
 
     Process {
@@ -637,7 +725,8 @@ Item {
                                 verticalCenter: parent.verticalCenter
                             }
                             width: Math.max(100, parent.width - 190)
-                            text: modelData.name
+                            text: content.searchActive
+                                ? modelData.path : modelData.name
                             elide: Text.ElideMiddle
                             color: LM.Palette.foreground
                             font.pixelSize: 13
@@ -673,7 +762,9 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     visible: content.visibleEntries.length === 0
-                    text: content.searchText ? "No matches" : "Empty folder"
+                    text: content.searchActive
+                        ? (content.searching ? "Searching…" : "No matches")
+                        : "Empty folder"
                     color: LM.Palette.foreground
                     opacity: 0.6
                     font.pixelSize: 13

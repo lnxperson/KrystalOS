@@ -162,13 +162,31 @@ grep -q 'text: "Search"' <<<"${search_block}" \
 grep -q 'visible: searchInput.text.length === 0' <<<"${search_block}" \
     || fail "search placeholder does not clear while typing"
 grep -q 'onTextChanged: content.setSearch' <<<"${search_block}" \
-    || fail "search field does not filter the listing"
+    || fail "search field does not start a search"
 grep -q 'property string searchText' "${explorer}" \
     || fail "file explorer has no search state"
 grep -q 'readonly property var visibleEntries' "${explorer}" \
-    || fail "file explorer has no filtered model"
+    || fail "file explorer has no result model"
 grep -q 'model: content.visibleEntries' "${explorer}" \
     || fail "file list does not show search results"
+grep -q 'function buildSearchCommand' "${explorer}" \
+    || fail "file explorer has no recursive search command"
+grep -Fq '"/usr/bin/find", "/"' "${explorer}" \
+    || fail "file search does not start at the filesystem root"
+grep -Fq '"/usr/bin/timeout", "15"' "${explorer}" \
+    || fail "recursive search has no time limit"
+grep -Fq '"-iname", pattern' "${explorer}" \
+    || fail "recursive search does not match names"
+grep -Fq '"-prune", "-o"' "${explorer}" \
+    || fail "recursive search does not skip virtual filesystems"
+grep -q 'function parseSearch(raw)' "${explorer}" \
+    || fail "file explorer has no recursive search parser"
+grep -q 'Timer {' "${explorer}" \
+    || fail "recursive search has no typing debounce"
+grep -q 'content.startSearch()' "${explorer}" \
+    || fail "search timer does not start the recursive search"
+grep -q 'modelData.path' "${explorer}" \
+    || fail "search results do not show their full paths"
 grep -q 'event.key === Qt.Key_F' "${explorer}" \
     || fail "file explorer has no Ctrl+F search shortcut"
 grep -q 'event.modifiers & Qt.ControlModifier' "${explorer}" \
