@@ -50,6 +50,12 @@ function ofCursor() {
     }
 }
 
+function ofSendCursor() {
+    // Pointer-only line: a full window snapshot on every motion event would
+    // flood Quickshell and make drags lag behind the cursor.
+    print("OFCUR " + JSON.stringify(ofCursor()));
+}
+
 function ofWindowData(w, reason) {
     var g = w.frameGeometry;
     return {
@@ -128,6 +134,7 @@ function ofRegister(w) {
 var initial = workspace.windowList();
 for (var i = 0; i < initial.length; i++) ofRegister(initial[i]);
 ofSend("load");
+ofSendCursor();
 
 workspace.windowAdded.connect(function (w) {
     ofRegister(w);
@@ -135,6 +142,9 @@ workspace.windowAdded.connect(function (w) {
 });
 workspace.windowRemoved.connect(function () { ofSend("removed"); });
 workspace.windowActivated.connect(function () { ofSend("activated"); });
+// Drag code needs the compositor's pointer position, not a position derived
+// from the surface it is moving (which feeds back and makes the window twitch).
+workspace.cursorPosChanged.connect(function () { ofSendCursor(); });
 workspace.currentDesktopChanged.connect(function () {
     ofDisableTiling();
     ofSend("desktop");

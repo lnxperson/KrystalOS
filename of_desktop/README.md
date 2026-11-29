@@ -94,7 +94,9 @@ Quickshell requires module imports to resolve inside the config folder.
 - `OF.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
 - `OF.WallpaperWindow` — background layer below normal windows
 - `OF.MovableWindow` — base for OpenFlow-owned windows; drag-to-move updates
-  the layer-shell margins and restores the last free position after maximize
+  the layer-shell margins and restores the last free position after maximize.
+  In Normal Mode it follows KWin's compositor cursor instead of mouse events on
+  the moving surface, so the window cannot chase its own position and twitch
 - `OF.HelloCardWindow` — flat movable card with close / maximize / minimize buttons
 - `OF.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
 - `OF.WindowControlButton`, `OF.WindowControls` — the three reusable buttons

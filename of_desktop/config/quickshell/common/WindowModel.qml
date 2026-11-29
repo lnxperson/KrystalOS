@@ -69,6 +69,16 @@ Singleton {
     }
 
     function handleKwinLine(line) {
+        const cursorMarker = line.indexOf("OFCUR ");
+        if (cursorMarker >= 0) {
+            try {
+                const cursor = JSON.parse(line.slice(cursorMarker + 6));
+                root.cursorX = Math.round(cursor.x);
+                root.cursorY = Math.round(cursor.y);
+            } catch (e) {}
+            return;
+        }
+
         const marker = line.indexOf("OFWIN ");
         if (marker < 0) return;
 
@@ -79,14 +89,6 @@ Singleton {
             return;
         }
         if (!Array.isArray(list)) return;
-
-        for (let i = 0; i < list.length; i++) {
-            if (list[i] && list[i].cursor) {
-                root.cursorX = Math.round(list[i].cursor.x);
-                root.cursorY = Math.round(list[i].cursor.y);
-                break;
-            }
-        }
 
         const out = [];
         for (let i = 0; i < list.length; i++) {

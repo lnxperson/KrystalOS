@@ -52,27 +52,62 @@ PanelWindow {
             : pressed ? Qt.ClosedHandCursor
             : Qt.OpenHandCursor
 
+        property bool dragging: false
+        property bool globalDrag: false
+        property int originX: 0
+        property int originY: 0
+        property int cursorX: 0
+        property int cursorY: 0
         property int pointerX: 0
         property int pointerY: 0
 
+        function followCursor() {
+            if (!dragArea.dragging || !dragArea.globalDrag) return;
+            root.moveTo(
+                dragArea.originX + OF.WindowModel.cursorX - dragArea.cursorX,
+                dragArea.originY + OF.WindowModel.cursorY - dragArea.cursorY
+            );
+        }
+
         onPressed: mouse => {
             if (mouse.button !== Qt.LeftButton) return;
-            dragArea.pointerX = mouse.x;
-            dragArea.pointerY = mouse.y;
+            dragArea.originX = root.freeX;
+            dragArea.originY = root.freeY;
+            dragArea.globalDrag = OF.Environment.glass
+                && OF.WindowModel.bridgeEnabled;
+            dragArea.dragging = true;
+            if (dragArea.globalDrag) {
+                dragArea.cursorX = OF.WindowModel.cursorX;
+                dragArea.cursorY = OF.WindowModel.cursorY;
+            } else {
+                dragArea.pointerX = mouse.x;
+                dragArea.pointerY = mouse.y;
+            }
             mouse.accepted = true;
         }
 
-        // mouse.x/y are relative to this surface. After a margin change the
-        // pointer returns to the same local position, so the fixed press
-        // reference turns each new local offset into one step of movement.
-        // Adding to the current position (instead of assigning from the press
-        // position) is what makes a continuous drag accumulate.
+        // Ignore local motion in the bridged case: this surface is moving, so
+        // its local pointer coordinates are not a stable drag reference.
         onPositionChanged: mouse => {
-            if (!pressed) return;
+            if (!pressed || dragArea.globalDrag) return;
+
+            // Fallback for compositors without a cursor bridge. mouse.x/y are
+            // surface-local, so each step is added to the current position.
             root.moveTo(
                 root.freeX + mouse.x - dragArea.pointerX,
                 root.freeY + mouse.y - dragArea.pointerY
             );
         }
+
+        onReleased: dragArea.dragging = false
+        onCanceled: dragArea.dragging = false
+    }
+
+    // Cursor updates arrive from the compositor, not from this moving window,
+    // so they cannot feed back into the position being dragged.
+    Connections {
+        target: OF.WindowModel
+        function onCursorXChanged() { dragArea.followCursor(); }
+        function onCursorYChanged() { dragArea.followCursor(); }
     }
 }

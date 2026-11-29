@@ -45,6 +45,15 @@ grep -q 'root.moveTo(' "${movable}" \
     || fail "movable window drag area does not move the window"
 grep -q 'root.freeX + mouse.x - dragArea.pointerX' "${movable}" \
     || fail "drag does not accumulate pointer movement"
+grep -q 'function followCursor()' "${movable}" \
+    || fail "movable window has no compositor-cursor drag path"
+grep -q 'function onCursorXChanged() { dragArea.followCursor(); }' "${movable}" \
+    || fail "movable window does not follow the compositor cursor"
+grep -q 'OFCUR ' "${of_root}/config/kwin/openflow-window-bridge.js" \
+    || fail "KWin bridge does not emit pointer-only cursor updates"
+grep -q 'workspace.cursorPosChanged.connect' \
+    "${of_root}/config/kwin/openflow-window-bridge.js" \
+    || fail "KWin bridge does not watch pointer movement"
 grep -q 'OF.MovableWindow' "${glass_dir}/HelloCardWindow.qml" \
     || fail "hello card does not use the movable window base"
 
