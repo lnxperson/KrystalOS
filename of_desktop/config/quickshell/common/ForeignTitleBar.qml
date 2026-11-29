@@ -29,23 +29,17 @@ PanelWindow {
     // are hidden and the two surfaces look like a single attached window.
     readonly property int overlap: 6
 
-    // While dragging we follow the pointer directly. Compositor snapshots can
-    // arrive a frame or two late; using them for the overlay made the bar lag
-    // behind the window and move in visible steps.
-    property bool followPointer: false
-    property int dragBaseX: 0
-    property int dragBaseY: 0
-    property real dragOffsetX: 0
-    property real dragOffsetY: 0
-    property real pressGlobalX: 0
-    property real pressGlobalY: 0
+    // KWin's slotWindowMove() owns the pointer while dragging and moves the
+    // real window directly. Trying to also follow the pointer here creates a
+    // feedback loop: the global position is derived from a bar that is itself
+    // moving, so every frame overcorrects and the bar flickers. The overlay
+    // simply follows compositor geometry instead.
     property bool dragging: false
-    property int settleTries: 0
+    property real pressLocalX: 0
+    property real pressLocalY: 0
 
-    readonly property int effectiveX: followPointer
-        ? dragBaseX + Math.round(dragOffsetX) : windowX
-    readonly property int effectiveY: followPointer
-        ? dragBaseY + Math.round(dragOffsetY) : windowY
+    readonly property int effectiveX: windowX
+    readonly property int effectiveY: windowY
 
     readonly property var targetScreen: {
         const screens = Quickshell.screens;
@@ -103,60 +97,31 @@ PanelWindow {
         console.log(`[OpenFlow] titlebar created for ${windowAppId || "window"}`);
     }
 
-    // Hand the bar back to compositor-driven positioning once the reported
-    // window geometry catches up with where the pointer put it.
-    Timer {
-        id: settleTimer
-        interval: 50
-        repeat: true
-        onTriggered: {
-            root.settleTries++;
-            const expectedX = root.dragBaseX + Math.round(root.dragOffsetX);
-            const expectedY = root.dragBaseY + Math.round(root.dragOffsetY);
-            if ((Math.abs(root.windowX - expectedX) <= 2
-                    && Math.abs(root.windowY - expectedY) <= 2)
-                    || root.settleTries > 12) {
-                root.followPointer = false;
-                stop();
-            }
-        }
-    }
-
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
         cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
         onPressed: mouse => {
-            root.dragBaseX = root.windowX;
-            root.dragBaseY = root.windowY;
-            const global = mapToGlobal(mouse.x, mouse.y);
-            root.pressGlobalX = global.x;
-            root.pressGlobalY = global.y;
-            root.dragOffsetX = 0;
-            root.dragOffsetY = 0;
+            root.pressLocalX = mouse.x;
+            root.pressLocalY = mouse.y;
             root.dragging = false;
-            root.followPointer = true;
-            root.settleTries = 0;
-            settleTimer.stop();
             OF.WindowModel.activate(root.windowId);
         }
 
         onPositionChanged: mouse => {
-            if (!pressed || !root.followPointer) return;
-            const global = mapToGlobal(mouse.x, mouse.y);
-            root.dragOffsetX = global.x - root.pressGlobalX;
-            root.dragOffsetY = global.y - root.pressGlobalY;
-            if (!root.dragging
-                    && (Math.abs(root.dragOffsetX) > 4
-                        || Math.abs(root.dragOffsetY) > 4)) {
+            if (!pressed || root.dragging) return;
+            // Only detect the start of a drag; KWin handles the pointer grab
+            // and moves the window for us.
+            if (Math.abs(mouse.x - root.pressLocalX) > 4
+                    || Math.abs(mouse.y - root.pressLocalY) > 4) {
                 root.dragging = true;
                 OF.WindowModel.beginMove(root.windowId);
             }
         }
 
         onReleased: {
-            if (root.dragging) settleTimer.restart();
+            root.dragging = false;
         }
 
         onDoubleClicked: {
