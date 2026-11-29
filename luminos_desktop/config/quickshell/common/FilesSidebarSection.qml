@@ -53,6 +53,8 @@ Rectangle {
                 explorer: section.explorer
                 label: modelData.name
                 iconText: modelData.icon
+                iconSet: modelData.iconSet || "mimetypes"
+                iconName: modelData.iconName || ""
                 targetPath: modelData.path
             }
         }

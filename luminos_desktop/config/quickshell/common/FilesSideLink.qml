@@ -12,6 +12,8 @@ Item {
     property var explorer: null
     property string label: ""
     property string iconText: ""
+    property string iconSet: "mimetypes"
+    property string iconName: ""
     property string targetPath: ""
     property bool active: explorer && explorer.currentPath === targetPath
     property bool reorderable: false
@@ -28,7 +30,7 @@ Item {
             ? 0.9 : (rowMouse.containsMouse ? 0.45 : 0)
     }
 
-    Text {
+    Item {
         id: linkIcon
         anchors {
             left: parent.left
@@ -36,10 +38,24 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         width: 18
-        text: iconText
-        color: LM.Palette.foreground
-        opacity: 0.8
-        font.pixelSize: 12
+        height: 18
+
+        LM.FileIcon {
+            anchors.fill: parent
+            visible: link.iconName !== ""
+            iconSet: link.iconSet
+            iconName: link.iconName
+            fallback: link.iconText
+        }
+
+        Text {
+            anchors.centerIn: parent
+            visible: link.iconName === ""
+            text: link.iconText
+            color: LM.Palette.foreground
+            opacity: 0.8
+            font.pixelSize: 12
+        }
     }
 
     Text {

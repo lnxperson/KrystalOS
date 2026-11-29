@@ -261,6 +261,36 @@ grep -q 'Qt.AltModifier' "${explorer}" \
     || fail "file explorer has no Alt shortcuts"
 grep -q 'Qt.Key_Escape && contextMenu.open' "${explorer}" \
     || fail "Escape does not dismiss the context menu"
+grep -q 'Compress…' "${context_menu}" \
+    || fail "context menu has no compress action"
+grep -q 'Extract Here…' "${context_menu}" \
+    || fail "context menu has no extract action"
+grep -q 'function compress' "${explorer}" \
+    || fail "file explorer cannot compress an item"
+grep -q 'function extract' "${explorer}" \
+    || fail "file explorer cannot extract an archive"
+grep -q 'function isArchive' "${explorer}" \
+    || fail "file explorer cannot detect archives"
+grep -Fq '"/usr/bin/bsdtar", "-a", "-cf"' "${explorer}" \
+    || fail "compress does not use bsdtar"
+grep -Fq '"/usr/bin/bsdtar", "-xf"' "${explorer}" \
+    || fail "extract does not use bsdtar"
+grep -q 'id: archiveJob' "${explorer}" \
+    || fail "compress and extract have no background job"
+grep -q 'noticeText' "${explorer}" \
+    || fail "file explorer has no completion notice"
+grep -q 'LM.FileIcon' "${explorer}" \
+    || fail "file rows have no theme icons"
+grep -q 'LM.FileIcon' "${glass_dir}/FilesSideLink.qml" \
+    || fail "sidebar rows have no theme icons"
+grep -q 'iconName: "user-home"' "${explorer}" \
+    || fail "pinned folders have no icon names"
+grep -q 'function forFile' "${glass_dir}/FileIcons.qml" \
+    || fail "file icon mapping is missing"
+grep -q 'themeRoot' "${glass_dir}/FileIcons.qml" \
+    || fail "file icons have no Breeze source root"
+grep -q 'iconSet: "places"' "${explorer}" \
+    || fail "sidebar icons have no icon set"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the blurred file explorer"
@@ -365,7 +395,8 @@ for mode in normal light; do
                       GlassLuminTerminalWindow \
                       LuminFilesWindow LuminFilesContent \
                       GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
-                      FilesPinnedSection FilesContextMenu FilesContextAction; do
+                      FilesPinnedSection FilesContextMenu FilesContextAction \
+                      FileIcons FileIcon; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

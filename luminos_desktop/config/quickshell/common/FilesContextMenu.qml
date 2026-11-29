@@ -77,7 +77,25 @@ Rectangle {
                         menu.close();
                     }
                 });
+                if (menu.explorer.isArchive(name)) {
+                    rows.push({
+                        label: "Extract Here…",
+                        hint: "",
+                        run: function() {
+                            menu.explorer.extract(targetPath);
+                            menu.close();
+                        }
+                    });
+                }
             }
+            rows.push({
+                label: "Compress…",
+                hint: "",
+                run: function() {
+                    menu.explorer.compress(targetPath);
+                    menu.close();
+                }
+            });
         }
         rows.push({
             label: "Copy Path",
@@ -157,6 +175,17 @@ Rectangle {
                 menu.close();
             }
         }];
+
+        if (reorderable) {
+            rows.push({
+                label: "Compress…",
+                hint: "",
+                run: function() {
+                    menu.explorer.compress(targetPath);
+                    menu.close();
+                }
+            });
+        }
 
         if (reorderable && menu.explorer.pinnedSection) {
             const from = menu.explorer.pinnedSection.indexOfPath(targetPath);

@@ -23,16 +23,16 @@ Item {
     // Left sidebar contents. Pinned folders are always present; drives are
     // discovered from the usual removable-media mount points below.
     readonly property var pinnedPaths: [
-        { name: "Home", path: content.homePath, icon: "⌂" },
-        { name: "Desktop", path: content.homePath + "/Desktop", icon: "▣" },
-        { name: "Documents", path: content.homePath + "/Documents", icon: "▤" },
-        { name: "Downloads", path: content.homePath + "/Downloads", icon: "↓" },
-        { name: "Pictures", path: content.homePath + "/Pictures", icon: "▧" },
-        { name: "Music", path: content.homePath + "/Music", icon: "♫" },
-        { name: "Videos", path: content.homePath + "/Videos", icon: "▶" }
+        { name: "Home", path: content.homePath, icon: "⌂", iconSet: "places", iconName: "user-home" },
+        { name: "Desktop", path: content.homePath + "/Desktop", icon: "▣", iconSet: "places", iconName: "desktop" },
+        { name: "Documents", path: content.homePath + "/Documents", icon: "▤", iconSet: "places", iconName: "folder-documents" },
+        { name: "Downloads", path: content.homePath + "/Downloads", icon: "↓", iconSet: "places", iconName: "folder-download" },
+        { name: "Pictures", path: content.homePath + "/Pictures", icon: "▧", iconSet: "places", iconName: "folder-pictures" },
+        { name: "Music", path: content.homePath + "/Music", icon: "♫", iconSet: "places", iconName: "folder-music" },
+        { name: "Videos", path: content.homePath + "/Videos", icon: "▶", iconSet: "places", iconName: "folder-videos" }
     ]
     property var drives: [
-        { name: "Root", path: "/", icon: "◉" }
+        { name: "Root", path: "/", icon: "◉", iconSet: "places", iconName: "folder-remote" }
     ]
 
     property string currentPath: homePath
@@ -44,6 +44,8 @@ Item {
     readonly property var visibleEntries: content.entries
     property int selectedIndex: -1
     property string errorText: ""
+    property string noticeText: ""
+    property string noticePending: ""
 
     function normalizePath(value) {
         let path = String(value || "").trim();
@@ -114,14 +116,23 @@ Item {
     }
 
     function parseDrives(raw) {
-        const items = [{ name: "Root", path: "/", icon: "◉" }];
+        const items = [{
+            name: "Root", path: "/", icon: "◉",
+            iconSet: "places", iconName: "folder-remote"
+        }];
         const seen = { "/": true };
         for (const line of String(raw || "").split("\n")) {
             const path = line.trim();
             if (!path.startsWith("/") || seen[path]) continue;
             seen[path] = true;
             const name = path.replace(/\/+$/, "").split("/").pop();
-            items.push({ name: name || path, path: path, icon: "▣" });
+            items.push({
+                name: name || path,
+                path: path,
+                icon: "▣",
+                iconSet: "places",
+                iconName: "folder"
+            });
         }
         content.drives = items.slice(0, 12);
     }
@@ -243,6 +254,36 @@ Item {
         opener.exec(["/usr/bin/xdg-open", path]);
     }
 
+    function isArchive(name) {
+        return /\.(zip|tar|tgz|tar\.gz|tar\.bz2|tar\.xz|txz|tbz2|gz|bz2|xz|7z|rar|zst)$/
+            .test(String(name || "").toLowerCase());
+    }
+
+    function compress(path) {
+        const trimmed = String(path || "").replace(/\/+$/, "");
+        if (!trimmed || trimmed === "/") return;
+        const base = trimmed.split("/").pop();
+        const parent = content.parentPath(trimmed);
+        const target = trimmed + ".zip";
+        content.errorText = "";
+        content.noticePending = "Compressed to " + base + ".zip";
+        archiveJob.exec([
+            "/usr/bin/bsdtar", "-a", "-cf", target, "-C", parent, base
+        ]);
+    }
+
+    function extract(path) {
+        const trimmed = String(path || "").replace(/\/+$/, "");
+        if (!trimmed) return;
+        const base = trimmed.split("/").pop();
+        const parent = content.parentPath(trimmed);
+        content.errorText = "";
+        content.noticePending = "Extracted " + base + " here";
+        archiveJob.exec([
+            "/usr/bin/bsdtar", "-xf", trimmed, "-C", parent
+        ]);
+    }
+
     function activate(index) {
         if (index < 0 || index >= content.visibleEntries.length) return;
         content.selectedIndex = index;
@@ -279,6 +320,7 @@ Item {
         listing.running = false;
         search.running = false;
         opener.running = false;
+        archiveJob.running = false;
         driveScan.running = false;
     }
 
@@ -342,6 +384,36 @@ Item {
                 console.log("[LuminOS] file explorer failed to open an item");
             }
         }
+    }
+
+    Process {
+        id: archiveJob
+        environment: ({ "LC_ALL": "C" })
+
+        stdout: StdioCollector { waitForEnd: false }
+        stderr: StdioCollector {
+            waitForEnd: false
+            onDataChanged: {
+                const message = String(this.text || "").trim();
+                content.errorText = message ? message.split("\n")[0] : "";
+            }
+        }
+        onExited: function(exitCode) {
+            if (exitCode === 0) {
+                content.noticeText = content.noticePending;
+                noticeTimer.restart();
+                listing.running = false;
+                listing.exec(content.buildListingCommand(content.currentPath));
+            } else {
+                content.noticePending = "";
+            }
+        }
+    }
+
+    Timer {
+        id: noticeTimer
+        interval: 4000
+        onTriggered: content.noticeText = ""
     }
 
     // Removable drives show up under these standard mount roots. find(1)
@@ -709,17 +781,15 @@ Item {
                                 ? LM.Palette.controlHover : "transparent"
                         }
 
-                        Text {
+                        LM.FileIcon {
                             anchors {
                                 left: parent.left
                                 leftMargin: LM.Metrics.spaceSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            width: 20
-                            text: modelData.isDir ? "▸" : "•"
-                            color: LM.Palette.foreground
-                            opacity: 0.8
-                            font.pixelSize: 12
+                            name: modelData.name
+                            isDir: modelData.isDir
+                            fallback: modelData.isDir ? "▸" : "•"
                         }
 
                         Text {
@@ -798,6 +868,19 @@ Item {
                 visible: !!content.errorText
                 text: content.errorText
                 color: LM.Palette.dangerHover
+                font.pixelSize: 11
+            }
+
+            Text {
+                anchors {
+                    right: parent.right
+                    rightMargin: LM.Metrics.spaceSm
+                    bottom: parent.bottom
+                }
+                visible: !!content.noticeText && !content.errorText
+                text: content.noticeText
+                color: LM.Palette.foreground
+                opacity: 0.7
                 font.pixelSize: 11
             }
         }
