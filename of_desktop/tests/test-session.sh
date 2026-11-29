@@ -15,8 +15,15 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 mkdir -p "${tmpdir}/fakebin" "${tmpdir}/runtime" "${tmpdir}/config"
 chmod 700 "${tmpdir}/runtime"
 
-cat >"${tmpdir}/fakebin/qs" <<'EOF'
+cat >"${tmpdir}/fakebin/qs" <<EOF
 #!/usr/bin/env bash
+printf '%s\n' "\${XDG_CONFIG_HOME:-}" >"${tmpdir}/effective-config-home"
+if grep -q 'test-gtk-frame-rule' "\${XDG_CONFIG_HOME}/gtk-4.0/gtk.css" 2>/dev/null; then
+    printf 'gtk-css-installed\n' >"${tmpdir}/gtk-css-installed"
+fi
+if grep -q 'user-gtk-css' "\${XDG_CONFIG_HOME}/gtk-4.0/openflow-user.css" 2>/dev/null; then
+    printf 'user-gtk-css-preserved\n' >"${tmpdir}/user-gtk-css-preserved"
+fi
 exit 0
 EOF
 cat >"${tmpdir}/fakebin/kwin_wayland" <<EOF
@@ -78,8 +85,11 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 [Other]
 keep=1
 EOF
-mkdir -p "${tmpdir}/config/kwin" "${tmpdir}/plugins"
+mkdir -p "${tmpdir}/config/kwin" "${tmpdir}/config/gtk" \
+    "${tmpdir}/config/gtk-4.0" "${tmpdir}/plugins"
 printf '// test bridge\n' >"${tmpdir}/config/kwin/openflow-window-bridge.js"
+printf '/* test-gtk-frame-rule */\n' >"${tmpdir}/config/gtk/gtk.css"
+printf '/* user-gtk-css */\n' >"${tmpdir}/config/gtk-4.0/gtk.css"
 
 # A socket file lets openflow-shell skip its wait loop immediately.
 perl -MIO::Socket::UNIX -e \
@@ -147,6 +157,14 @@ grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
     || fail "KWin was not configured to use the OpenFlow decoration"
 [[ -f "${tmpdir}/csd-forced" ]] \
     || fail "client-side decorated apps were not forced to server decorations"
+[[ -f "${tmpdir}/gtk-css-installed" ]] \
+    || fail "OpenFlow GTK frame CSS was not installed into the session config"
+[[ -f "${tmpdir}/user-gtk-css-preserved" ]] \
+    || fail "the user's GTK CSS was not preserved"
+[[ "$(cat "${tmpdir}/effective-config-home" 2>/dev/null || true)" != "${tmpdir}/config" ]] \
+    || fail "the session did not isolate XDG_CONFIG_HOME for GTK CSS"
+grep -q 'user-gtk-css' "${tmpdir}/config/gtk-4.0/gtk.css" \
+    || fail "the user's real gtk.css was modified"
 
 decoration_dir="${of_root}/config/kwin/decorations/openflow/contents/ui"
 grep -q 'borders.setBorders(0)' "${decoration_dir}/main.qml" \
@@ -198,6 +216,10 @@ grep -q 'A 12,12' "${decoration_dir}/mask.svg" \
     || fail "decoration blur mask does not have rounded top corners"
 grep -q 'contents/ui/mask.svg' "${of_root}/install.sh" \
     || fail "decoration blur mask is not installed"
+grep -q 'window.csd:not(.popup)' "${of_root}/config/gtk/gtk.css" \
+    || fail "GTK frame CSS does not square normal application windows"
+grep -q 'config/gtk/gtk.css' "${of_root}/install.sh" \
+    || fail "GTK frame CSS is not installed"
 
 effect_src="${of_root}/kwin/openflow-bottom-corners"
 [[ -f "${effect_src}/plugin.cpp" ]] \

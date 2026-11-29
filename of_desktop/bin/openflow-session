@@ -42,6 +42,12 @@ if [[ ! -d "${XDG_RUNTIME_DIR}" ]]; then
     install -d -m 700 -- "${XDG_RUNTIME_DIR}"
 fi
 
+# Keep the caller's config home before the session replaces it with an isolated
+# copy. GTK only reads user CSS from $XDG_CONFIG_HOME, so the session needs a
+# private config tree to make GTK's top-level surfaces square without touching
+# the user's real gtk.css.
+user_config_home="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}"
+
 # Optional glass tuning. openflow-dev points this at the repo config; an
 # installed session uses /etc/xdg/openflow/glass.conf.
 config_dir="${OPENFLOW_CONFIG_DIR:-/etc/xdg/openflow}"
@@ -67,6 +73,7 @@ shell_pid=""
 compositor_pid=""
 bridge_pid=""
 kwin_config_home=""
+config_home=""
 socket_marker=""
 cleaned=0
 
@@ -90,6 +97,7 @@ cleanup() {
     terminate "${compositor_pid}"
     terminate "${shell_pid}"
     [[ -z "${kwin_config_home}" ]] || rm -rf -- "${kwin_config_home}"
+    [[ -z "${config_home}" ]] || rm -rf -- "${config_home}"
     [[ -z "${socket_marker}" ]] || rm -f -- "${socket_marker}"
     rm -f -- "${kwin_log}"
 }
@@ -99,13 +107,64 @@ on_signal() {
     exit 130
 }
 
+# GTK reads user CSS only from $XDG_CONFIG_HOME/gtk-*/gtk.css. Mirror the user's
+# config into a temporary tree so existing settings stay visible, then replace
+# just gtk.css with OpenFlow's frame rule. The user's own CSS is imported first
+# and remains available through openflow-user.css.
+prepare_config_home() {
+    config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/openflow-config.XXXXXX")"
+
+    if [[ -d "${user_config_home}" ]]; then
+        for entry in "${user_config_home}"/* "${user_config_home}"/.[!.]* \
+            "${user_config_home}"/..?*; do
+            [[ -e "${entry}" ]] || continue
+            local base
+            base="$(basename -- "${entry}")"
+            case "${base}" in
+                gtk-3.0|gtk-4.0) continue ;;
+            esac
+            ln -s -- "${entry}" "${config_home}/${base}"
+        done
+    fi
+
+    local version gtk_dir user_gtk_dir entry base user_css
+    for version in 3.0 4.0; do
+        gtk_dir="${config_home}/gtk-${version}"
+        user_gtk_dir="${user_config_home}/gtk-${version}"
+        mkdir -p -- "${gtk_dir}"
+        user_css=0
+        if [[ -d "${user_gtk_dir}" ]]; then
+            for entry in "${user_gtk_dir}"/* "${user_gtk_dir}"/.[!.]* \
+                "${user_gtk_dir}"/..?*; do
+                [[ -e "${entry}" ]] || continue
+                base="$(basename -- "${entry}")"
+                if [[ "${base}" == "gtk.css" ]]; then
+                    ln -s -- "${entry}" "${gtk_dir}/openflow-user.css"
+                    user_css=1
+                    continue
+                fi
+                ln -s -- "${entry}" "${gtk_dir}/${base}"
+            done
+        fi
+
+        if [[ "${user_css}" == 1 ]]; then
+            printf '@import url("openflow-user.css");\n' >"${gtk_dir}/gtk.css"
+        else
+            : >"${gtk_dir}/gtk.css"
+        fi
+        cat "${config_dir}/gtk/gtk.css" >>"${gtk_dir}/gtk.css"
+    done
+
+    export XDG_CONFIG_HOME="${config_home}"
+}
+
 start_kwin() {
     # KWin runs with an isolated XDG_CONFIG_HOME so OpenFlow never changes the
     # user's real configuration. The same temporary home disables the KDE
     # screen locker: its greeter needs a full Plasma session and otherwise
     # crashes into an emergency "login manager is broken" screen.
     kwin_config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/openflow-kwin.XXXXXX")"
-    local user_config="${XDG_CONFIG_HOME:-${HOME}/.config}"
+    local user_config="${user_config_home}"
     if [[ -d "${user_config}" ]]; then
         for entry in "${user_config}"/*; do
             [[ -e "${entry}" ]] || continue
@@ -267,6 +326,8 @@ wait_for_wayland_socket() {
 
 trap on_signal INT TERM
 trap cleanup EXIT
+
+prepare_config_home
 
 # Only auto-discover when the caller has not supplied an explicit display
 # (the test suite does, and a nested session may too).

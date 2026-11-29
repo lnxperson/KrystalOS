@@ -24,6 +24,8 @@ install -Dm644 "${of_root}/config/quickshell/wallpapers/default.jpg" \
     "${destdir}/etc/xdg/quickshell/wallpapers/default.jpg"
 install -Dm644 "${of_root}/config/glass.conf" \
     "${destdir}/etc/xdg/openflow/glass.conf"
+install -Dm644 "${of_root}/config/gtk/gtk.css" \
+    "${destdir}/etc/xdg/openflow/gtk/gtk.css"
 install -Dm644 "${of_root}/config/kwin/openflow-window-bridge.js" \
     "${destdir}/etc/xdg/openflow/kwin/openflow-window-bridge.js"
 # Native KWin decoration used in normal mode. It must be a real window frame

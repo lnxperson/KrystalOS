@@ -164,6 +164,15 @@ Electron, ...)
 use the same frame. `openflow-session` exports `OPENFLOW_NATIVE_TITLEBARS=1`,
 which disables the Quickshell overlay path in Normal Mode.
 
+GTK applications need one more adjustment: libadwaita still paints a 15 px
+radius on their own surface, which would leave a rounded seam directly under the
+square-bottom OpenFlow titlebar. The session creates an isolated
+`XDG_CONFIG_HOME`, imports the user's existing `gtk.css`, and appends
+`config/gtk/gtk.css` to set `border-radius: 0` on normal GTK client windows.
+Popups, tooltips and dialogs keep their own GTK shape, and the user's real GTK
+configuration is never rewritten. The KWin effect still supplies the lower
+window rounding.
+
 Light Mode still uses the `ForeignTitleBar` overlay because sway has no QML
 decoration API. The bar's bottom edge is square and overlaps the application a
 few pixels so both surfaces look attached. Sway also has no window-shape effect
