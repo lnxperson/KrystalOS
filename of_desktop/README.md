@@ -7,6 +7,29 @@ live reload. The first UI element is a small hello card with working window
 controls. Foreign application windows get an OpenFlow-drawn titlebar. Panels,
 a dock and a launcher are still intentionally absent.
 
+## Scope
+
+OpenFlow is a distribution, not just a theme for an existing desktop.
+`of_desktop/` is the desktop-environment component of that distribution and is
+meant to run **strictly alone** inside OpenFlow. It is not a supported session
+on stock Arch Linux: starting its raw DRM compositor from a normal Arch login
+can fight the console for `seat0` and lock up the machine. Use the OpenFlow ISO
+(or a VM) for integration testing. The dev launcher is only for QML iteration.
+
+The intended boot path is now wired at the source level:
+
+```
+firmware → archiso → SDDM (autologin) → openflow-session
+                                      → of_desktop lock screen (TODO)
+                                      → desktop
+```
+
+`build.sh` stages this folder into the ISO and merges `packages.x86_64`;
+`customize_airootfs.sh` installs it, creates the `openflow` user and enables
+SDDM autologin into `openflow.desktop`. A rebuilt ISO still needs a boot test.
+The OpenFlow-owned lock screen is not implemented yet, so until then only the
+individual desktop pieces are under test.
+
 ## Architecture
 
 ```
@@ -290,9 +313,9 @@ Verify with `qs --version` and by starting a config — the warning should be go
 
 ## Deliberately not done yet
 
+- An OpenFlow-owned lock screen (password prompt) after SDDM autologin
 - Client-side-decoration hiding, sway drag-to-move, true window snap layouts
 - Richer glass (refraction highlights), panels, dock, Start menu, Control Center
-- Display manager / autologin
 - Installer changes to boot straight into a desktop session
 - Runtime (no-logout) mode switching
 - Sound, networking UI, portals, screen sharing

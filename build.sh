@@ -24,9 +24,11 @@ Usage: $(basename "$0") [build|clean]
   clean  Remove all generated files under ${repo_dir}/build
 
 Optional extras:
-  - Add packages to profiles/openflow/packages.x86_64, or list them
-    one-per-line in profiles/openflow/packages.local (merged at build time,
-    useful for local/experimental packages).
+  - of_desktop/ is staged into every ISO: its package manifest is merged and
+    its installer is run by customize_airootfs.sh.
+  - Add base packages to profiles/openflow/packages.x86_64, or list extra
+    packages one-per-line in profiles/openflow/packages.local (useful for
+    local/experimental packages).
   - Set SOURCE_DATE_EPOCH for reproducible builds.
   - Override OPENFLOW_WORK_DIR / OPENFLOW_OUT_DIR to move build artifacts.
 EOF
@@ -54,13 +56,19 @@ if ! command -v mkarchiso &>/dev/null; then
     exit 1
 fi
 
-profile="${profile_src}"
-if [[ -f "${local_packages}" ]]; then
-    profile="${repo_dir}/build/profile"
-    rm -rf -- "${profile}"
-    mkdir -p -- "$(dirname -- "${profile}")"
-    cp -a -- "${profile_src}" "${profile}"
-    [[ -s "${local_packages}" ]] && cat -- "${local_packages}" >>"${profile}/packages.x86_64"
+# Always stage a writable profile copy. The desktop is part of the OpenFlow
+# distribution, so its package manifest and installer are merged into every
+# build rather than being an optional local experiment.
+profile="${repo_dir}/build/profile"
+rm -rf -- "${profile}"
+mkdir -p -- "$(dirname -- "${profile}")"
+cp -a -- "${profile_src}" "${profile}"
+cat -- "${repo_dir}/of_desktop/packages.x86_64" >>"${profile}/packages.x86_64"
+cp -a -- "${repo_dir}/of_desktop" "${profile}/airootfs/root/openflow-desktop"
+echo "==> Staging of_desktop into the ISO profile"
+
+if [[ -s "${local_packages}" ]]; then
+    cat -- "${local_packages}" >>"${profile}/packages.x86_64"
     echo "==> Merging packages.local into the profile"
 fi
 
