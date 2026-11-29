@@ -33,7 +33,8 @@ The compositor configs deliberately do **not** start Quickshell themselves —
 
 ## UI base
 
-Both shell entrypoints are intentionally empty apart from a startup log line.
+Both shell entrypoints instantiate one small `HelloCardWindow` per screen — the
+first visible UI element. It is deliberately not a panel system or a dock.
 All shared UI foundations live in `config/quickshell/common/` and are imported
 with Quickshell's module syntax:
 
@@ -47,9 +48,11 @@ Quickshell requires module imports to resolve inside the config folder.
 - `OF.Environment` — mode, `glass` flag, compositor name; reads `OPENFLOW_MODE`
 - `OF.Metrics` — spacing/radius/duration values
 - `OF.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
+- `OF.HelloCardWindow` — translucent card with a soft shadow and accent dot
 
-New UI components can be added to `common/` and imported the same way from
-either mode. No panels, docks or windows are instantiated yet.
+Normal Mode gets the tinted/glass card; Light Mode uses the same component with
+flat, opaque colours. New UI components can be added to `common/` and imported
+the same way from either mode.
 
 ## Dev loop
 
@@ -67,28 +70,6 @@ uses `qs -p` with an explicit path, so a same-named config in `~/.config` cannot
 shadow the checkout. `openflow-dev` is a repo-only tool; `install.sh` does not
 install it.
 
-## Sandbox
-
-If you already use Quickshell configs of your own, run OpenFlow through the
-sandbox launcher. It redirects every XDG root and starts a private D-Bus
-session, so Quickshell cannot see or write `~/.config/quickshell`, cannot share
-IPC/logs with your existing shells, and cannot reuse your D-Bus session:
-
-```bash
-of_desktop/bin/openflow-sandbox init
-of_desktop/bin/openflow-sandbox shell normal
-of_desktop/bin/openflow-sandbox session light
-of_desktop/bin/openflow-sandbox clean
-```
-
-Like `openflow-dev`, this is a repo-only development tool and is not installed
-by `install.sh`. The default root is `~/.local/share/openflow/sandbox` and can be
-changed with `OPENFLOW_SANDBOX_ROOT`; `clean` removes it. QML still comes from
-the checkout via `OPENFLOW_CONFIG_DIR` (or the script-relative default), so edits
-keep live-reloading. This is environment isolation, not a security sandbox; it
-is meant to keep configs and runtime state separate, not to confine malicious
-code.
-
 ## Files
 
 ```
@@ -99,14 +80,14 @@ of_desktop/
 │   ├── openflow-mode             # get/set/toggle the persisted mode
 │   ├── openflow-shell            # background Quickshell launcher
 │   ├── openflow-session          # session entry point
-│   ├── openflow-dev              # dev launcher (repo config + live reload)
-│   └── openflow-sandbox          # isolated XDG/D-Bus launcher
+│   └── openflow-dev              # dev launcher (repo config + live reload)
 ├── config/
 │   ├── quickshell/
 │   │   ├── common/               # shared QML modules
 │   │   │   ├── Environment.qml   # mode / glass / compositor
 │   │   │   ├── Metrics.qml       # spacing, radius, animation values
-│   │   │   └── Palette.qml       # mode-aware colours
+│   │   │   ├── Palette.qml       # mode-aware colours
+│   │   │   └── HelloCardWindow.qml # first visible card
 │   │   ├── openflow-normal/
 │   │   │   ├── shell.qml              # glass shell entrypoint
 │   │   │   └── common -> ../common    # module symlink
@@ -167,9 +148,8 @@ DESTDIR=/path/to/rootfs ./of_desktop/install.sh
 This puts only the three session scripts (`openflow-mode`, `openflow-shell`,
 `openflow-session`) in `/usr/local/bin`, both shell entrypoints plus the shared
 `common/` modules under `/etc/xdg/quickshell/`, and the sway config under
-`/etc/xdg/sway/`. The dev and sandbox launchers stay in the repo. For the
-archiso profile, run install.sh against `build/work/x86_64/airootfs` during a
-build.
+`/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso profile,
+run install.sh against `build/work/x86_64/airootfs` during a build.
 
 Then start `openflow-session` from a TTY or display-manager session.
 
@@ -180,7 +160,6 @@ bash -n of_desktop/bin/* of_desktop/install.sh of_desktop/tests/*.sh
 of_desktop/tests/test-mode.sh
 of_desktop/tests/test-dev.sh
 of_desktop/tests/test-session.sh
-of_desktop/tests/test-sandbox.sh
 of_desktop/tests/test-shell.sh          # needs qs; runs offscreen
 qmllint of_desktop/config/quickshell/common/*.qml \
         of_desktop/config/quickshell/openflow-*/shell.qml
@@ -210,7 +189,7 @@ Verify with `qs --version` and by starting a config — the warning should be go
 
 ## Deliberately not done yet
 
-- Quickshell UI: panels, dock, glass effect, Start menu, Control Center
+- Full glass effect (backdrop blur/refraction), panels, dock, Start menu, Control Center
 - Display manager / autologin
 - Installer changes to boot straight into a desktop session
 - Runtime (no-logout) mode switching
