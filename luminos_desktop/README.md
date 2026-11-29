@@ -275,6 +275,13 @@ instead of launching an external application. One surface handles three modes:
   bottom bar provides play/pause, seeking, elapsed time and mute. Space toggles
   playback and the arrow keys seek by five seconds.
 
+Recognition is extension-based and covers common code, config, markup, data,
+image and media formats. The ISO includes `qt6-multimedia-ffmpeg` for playback,
+`qt6-imageformats` for TIFF, TGA, MNG and WBMP, and `ffmpeg` as a fallback for
+images Qt cannot decode directly, such as WebP, AVIF and HEIC. Ambiguous `.ts`
+files stay in the text editor as TypeScript; MPEG transport streams use
+`.m2ts`/`.mts`/`.m2t`.
+
 Each session gets its own native KWin window in Normal Mode, with the same
 whole-surface backdrop blur as Lumin Terminal and Lumin Files. Light Mode uses
 the flat movable window base because sway cannot provide backdrop blur.

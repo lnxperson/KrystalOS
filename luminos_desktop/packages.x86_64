@@ -12,6 +12,12 @@ qt6-base
 qt6-declarative
 qt6-wayland
 qt6-svg
+# Lumin Viewer: media playback and extra image formats
+qt6-multimedia
+qt6-multimedia-ffmpeg
+qt6-imageformats
+# decodes image formats Qt has no plugin for in Lumin Viewer
+ffmpeg
 wayland
 # seat access for sway without logind
 seatd

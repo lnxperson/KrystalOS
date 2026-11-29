@@ -266,6 +266,14 @@ grep -q 'LUMINOS_KWIN_EFFECT_DIR' "${luminos_root}/bin/luminos-session" \
     || fail "LuminOS session cannot find a development effect build"
 grep -q '^extra-cmake-modules$' "${luminos_root}/packages.x86_64" \
     || fail "KWin effect build dependency is missing from the package list"
+grep -q '^qt6-multimedia$' "${luminos_root}/packages.x86_64" \
+    || fail "Lumin Viewer media library is missing from the package list"
+grep -q '^qt6-multimedia-ffmpeg$' "${luminos_root}/packages.x86_64" \
+    || fail "Lumin Viewer media backend is missing from the package list"
+grep -q '^qt6-imageformats$' "${luminos_root}/packages.x86_64" \
+    || fail "Lumin Viewer image plugins are missing from the package list"
+grep -q '^ffmpeg$' "${luminos_root}/packages.x86_64" \
+    || fail "Lumin Viewer image fallback decoder is missing from the package list"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do

@@ -20,6 +20,8 @@ Item {
     property real imageZoom: 1
     property string errorText: ""
     property string noticeText: ""
+    property string convertedImage: ""
+    property string conversionPath: ""
 
     readonly property alias viewerItem: surface
     readonly property alias surfaceItem: surface
@@ -36,6 +38,32 @@ Item {
         if (!value) return "";
         if (value.startsWith("file://")) return value;
         return Qt.resolvedUrl(value);
+    }
+
+    function directImageExt() {
+        const ext = LM.Viewer.extension(content.filePath);
+        return [
+            "png", "jpg", "jpeg", "jfif", "gif", "svg", "svgz", "bmp",
+            "ico", "cur", "pbm", "pgm", "ppm", "xbm", "xpm"
+        ].indexOf(ext) >= 0;
+    }
+
+    function imageSource() {
+        if (content.convertedImage) return content.convertedImage;
+        return content.directImageExt() ? content.fileUrl(content.filePath) : "";
+    }
+
+    // Qt's image plugins are small on the ISO. Fall back to ffmpeg for formats
+    // it cannot decode directly (WebP, AVIF, HEIC, and any missing plugin).
+    function convertImage() {
+        if (content.kind !== "image" || content.conversionPath) return;
+        const stamp = Date.now() + "-" + Math.floor(Math.random() * 1000000);
+        content.conversionPath = "/tmp/luminos-viewer-" + stamp + ".png";
+        content.errorText = "";
+        imageConverter.exec([
+            "/usr/bin/ffmpeg", "-loglevel", "error", "-y",
+            "-i", content.filePath, "-frames:v", "1", content.conversionPath
+        ]);
     }
 
     function formatTime(ms) {
@@ -105,6 +133,34 @@ Item {
         id: noticeTimer
         interval: 3000
         onTriggered: content.noticeText = ""
+    }
+
+    Process {
+        id: imageConverter
+        stdout: StdioCollector { waitForEnd: false }
+        stderr: StdioCollector {
+            waitForEnd: false
+            onDataChanged: {
+                const message = String(this.text || "").trim();
+                if (message) content.errorText = message.split("\n")[0];
+            }
+        }
+        onExited: function(exitCode) {
+            if (exitCode === 0) {
+                content.convertedImage = "file://" + content.conversionPath;
+                return;
+            }
+            content.conversionPath = "";
+            if (!content.errorText) {
+                content.errorText = "Could not display this image";
+            }
+        }
+    }
+
+    Process {
+        id: imageCleanup
+        stdout: StdioCollector { waitForEnd: false }
+        stderr: StdioCollector { waitForEnd: false }
     }
 
     Item {
@@ -380,14 +436,15 @@ Item {
                 width: parent.width * content.imageZoom
                 height: parent.height * content.imageZoom
                 visible: content.kind === "image"
-                source: content.kind === "image" ? content.fileUrl(content.filePath) : ""
+                source: content.kind === "image" ? content.imageSource() : ""
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 cache: false
 
                 onStatusChanged: {
-                    if (preview.status === Image.Error) {
-                        content.errorText = "Could not display this image";
+                    if (preview.status === Image.Error
+                        && !content.convertedImage && !content.conversionPath) {
+                        content.convertImage();
                     }
                 }
             }
@@ -656,11 +713,17 @@ Item {
         function onIsClosedChanged() {
             if (!window.isClosed) return;
             player.stop();
+            if (content.conversionPath) {
+                imageCleanup.exec(["/usr/bin/rm", "-f", content.conversionPath]);
+            }
             console.log("[LuminOS] viewer closed");
         }
     }
 
     Component.onCompleted: {
+        if (content.kind === "image" && !content.directImageExt()) {
+            content.convertImage();
+        }
         if (content.kind === "text") {
             textEditor.forceActiveFocus();
         } else {

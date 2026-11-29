@@ -357,6 +357,22 @@ grep -Fq '"mp3"' "${viewer}" \
     || fail "Lumin Viewer does not recognise audio"
 grep -Fq '"qml"' "${viewer}" \
     || fail "Lumin Viewer does not recognise text files"
+grep -Fq '"jfif"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise additional image formats"
+grep -Fq '"tga"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise plugin-provided image formats"
+grep -Fq '"m2ts"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise additional video formats"
+grep -Fq '"spx"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise additional audio formats"
+grep -Fq '"vue"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise additional source formats"
+grep -Fq '"tf"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise infrastructure files"
+grep -Fq '"ipynb"' "${viewer}" \
+    || fail "Lumin Viewer does not recognise notebook files"
+grep -Fq 'MPEG' "${viewer}" \
+    || fail "ambiguous .ts files lost their routing note"
 grep -q 'function open' "${viewer}" \
     || fail "Lumin Viewer cannot create a viewer session"
 grep -Fq 'LM.Viewer.open' "${explorer}" \
@@ -373,6 +389,8 @@ grep -q 'import QtMultimedia' "${viewer_content}" \
     || fail "Lumin Viewer has no media backend"
 grep -q 'FileView' "${viewer_content}" \
     || fail "Lumin Viewer has no text file reader/writer"
+grep -Fq '/usr/bin/ffmpeg' "${viewer_content}" \
+    || fail "Lumin Viewer has no image decode fallback"
 grep -q 'Image {' "${viewer_content}" \
     || fail "Lumin Viewer has no image viewer"
 grep -q 'Video {' "${viewer_content}" \
