@@ -72,6 +72,26 @@ OPENFLOW_CONFIG_DIR=~/Projects/OpenFlow/of_desktop/config \
     openflow-dev session normal
 ```
 
+## Sandbox
+
+If you already use Quickshell configs of your own, run OpenFlow through the
+sandbox launcher. It redirects every XDG root and starts a private D-Bus
+session, so Quickshell cannot see or write `~/.config/quickshell`, cannot share
+IPC/logs with your existing shells, and cannot reuse your D-Bus session:
+
+```bash
+of_desktop/bin/openflow-sandbox init
+of_desktop/bin/openflow-sandbox shell normal
+of_desktop/bin/openflow-sandbox session light
+of_desktop/bin/openflow-sandbox clean
+```
+
+The default root is `~/.local/share/openflow/sandbox` and can be changed with
+`OPENFLOW_SANDBOX_ROOT`. QML still comes from the checkout via
+`OPENFLOW_CONFIG_DIR` (or the script-relative default), so edits keep
+live-reloading. This is environment isolation, not a security sandbox; it is
+meant to keep configs and runtime state separate, not to confine malicious code.
+
 ## Files
 
 ```
@@ -82,7 +102,8 @@ of_desktop/
 │   ├── openflow-mode             # get/set/toggle the persisted mode
 │   ├── openflow-shell            # background Quickshell launcher
 │   ├── openflow-session          # session entry point
-│   └── openflow-dev              # dev launcher (repo config + live reload)
+│   ├── openflow-dev              # dev launcher (repo config + live reload)
+│   └── openflow-sandbox          # isolated XDG/D-Bus launcher
 ├── config/
 │   ├── quickshell/
 │   │   ├── common/               # shared QML modules
@@ -161,6 +182,7 @@ bash -n of_desktop/bin/* of_desktop/install.sh of_desktop/tests/*.sh
 of_desktop/tests/test-mode.sh
 of_desktop/tests/test-dev.sh
 of_desktop/tests/test-session.sh
+of_desktop/tests/test-sandbox.sh
 of_desktop/tests/test-shell.sh          # needs qs; runs offscreen
 qmllint of_desktop/config/quickshell/common/*.qml \
         of_desktop/config/quickshell/openflow-*/shell.qml
