@@ -12,9 +12,18 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 command -v qs >/dev/null 2>&1 || { printf 'SKIP: qs not installed\n'; exit 0; }
 
-qmllint "${of_root}"/config/quickshell/common/*.qml \
-        "${of_root}"/config/quickshell/openflow-*/shell.qml \
-    || fail "qmllint rejected the QML sources"
+# Variants assigns modelData after constructing the delegate. A required
+# property fails QML's constructor check before that assignment, so no window
+# is ever created. Keep this regression from coming back.
+if grep -R -n 'required property var modelData' "${of_root}/config/quickshell"; then
+    fail "Variants delegates must not declare modelData as required"
+fi
+
+if command -v qmllint >/dev/null 2>&1; then
+    qmllint "${of_root}"/config/quickshell/common/*.qml \
+            "${of_root}"/config/quickshell/openflow-*/shell.qml \
+        || fail "qmllint rejected the QML sources"
+fi
 
 for mode in normal light; do
     output="$(
@@ -34,7 +43,7 @@ for mode in normal light; do
             || fail "${mode} did not discover HelloCardWindow: ${output}"
         # No other load errors are acceptable.
         unexpected="$(
-            grep ' ERROR' <<<"${output}" \
+            grep -E ' ERROR|Required property modelData was not initialized' <<<"${output}" \
                 | grep -v -E 'Failed to load configuration|Type OF\.HelloCardWindow unavailable|No PanelWindow backend loaded' \
                 || true
         )"

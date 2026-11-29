@@ -75,7 +75,15 @@ shell_pid=$!
 
 case "${mode}" in
     normal) kwin_wayland --xwayland & ;;
-    light)  sway & ;;
+    light)
+        # Sway ignores /etc/xdg/sway/config unless told to use it explicitly.
+        sway_config="${OPENFLOW_SWAY_CONFIG:-/etc/xdg/sway/config}"
+        if [[ ! -f "${sway_config}" ]]; then
+            printf 'ERROR: sway config not found: %s\n' "${sway_config}" >&2
+            exit 1
+        fi
+        sway -c "${sway_config}" &
+        ;;
 esac
 compositor_pid=$!
 

@@ -15,11 +15,6 @@ Scope {
     // Same card, flat styling via OF.Palette/OF.Environment in Light Mode.
     Variants {
         model: Quickshell.screens
-        delegate: Component {
-            OF.HelloCardWindow {
-                required property var modelData
-                screen: modelData
-            }
-        }
+        OF.HelloCardWindow {}
     }
 }

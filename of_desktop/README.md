@@ -1,9 +1,10 @@
 # of_desktop — OpenFlow desktop base
 
-This folder is the foundation for the OpenFlow desktop. **No UI elements exist
-yet**: this is the stable layer that decides which compositor runs, keeps
-Quickshell alive in the background, defines the package set, and provides a
-small shared QML module library plus a dev launcher with live reload.
+This folder is the foundation for the OpenFlow desktop. It decides which
+compositor runs, keeps Quickshell alive in the background, defines the package
+set, and provides a small shared QML module library plus a dev launcher with
+live reload. The first UI element is a small hello card; panels, a dock and a
+launcher are still intentionally absent.
 
 ## Architecture
 
@@ -13,11 +14,11 @@ openflow-session (one entry point)
         ├── reads mode (normal | light)
         ├── ensures XDG_RUNTIME_DIR + DBus session
         ├── starts openflow-shell in the background
-        │       └── waits for a Wayland socket, then `qs -c <config>`
-        │           (or `qs -p <path>` with the dev launcher)
-        └── execs the compositor
+        │       └── waits for the newly created Wayland socket, then
+        │           `qs -c <config>` (or `qs -p <path>` with the dev launcher)
+        └── owns the compositor as a child
                 ├── normal → kwin_wayland   (liquid glass ON)
-                └── light  → sway           (liquid glass OFF)
+                └── light  → sway -c <openflow config> (liquid glass OFF)
 ```
 
 Quickshell is always launched, in both modes. The difference is the **named
@@ -30,6 +31,11 @@ Quickshell config** it loads:
 
 The compositor configs deliberately do **not** start Quickshell themselves —
 `openflow-session` owns that process so it behaves identically in both modes.
+Sway is started with an explicit `-c` path because it ignores
+`/etc/xdg/sway/config` by default; the shipped config has no swaybar.
+`openflow-shell` selects the Wayland socket created after launch instead of
+assuming `wayland-0`, so switching modes after a stale socket cannot leave the
+shell waiting forever.
 
 ## UI base
 
@@ -53,6 +59,11 @@ Quickshell requires module imports to resolve inside the config folder.
 Normal Mode gets the tinted/glass card; Light Mode uses the same component with
 flat, opaque colours. New UI components can be added to `common/` and imported
 the same way from either mode.
+
+`Variants` assigns `modelData` after constructing each delegate, so the card
+declares `property var modelData` rather than `required property var modelData`.
+Making it required makes QML reject the object before `Variants` can assign the
+screen, leaving no window at all.
 
 ## Dev loop
 

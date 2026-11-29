@@ -10,7 +10,9 @@ import qs.common as OF
 
 PanelWindow {
     id: root
-    required property var modelData
+    // Variants assigns modelData after creating the delegate, so this cannot
+    // be a required property — QML validates required properties too early.
+    property var modelData
     screen: modelData
 
     Component.onCompleted: {

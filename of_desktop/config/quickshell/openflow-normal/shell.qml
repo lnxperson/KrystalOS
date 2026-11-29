@@ -15,11 +15,6 @@ Scope {
     // One small hello card per screen. No panels, dock or launchers yet.
     Variants {
         model: Quickshell.screens
-        delegate: Component {
-            OF.HelloCardWindow {
-                required property var modelData
-                screen: modelData
-            }
-        }
+        OF.HelloCardWindow {}
     }
 }

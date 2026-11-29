@@ -31,12 +31,15 @@ printf 'kwin\n' >"${tmpdir}/compositor"
 EOF
 cat >"${tmpdir}/fakebin/sway" <<EOF
 #!/usr/bin/env bash
+printf '%s\n' "\${*}" >"${tmpdir}/sway-args"
 printf 'sway\n' >"${tmpdir}/compositor"
 EOF
 chmod +x "${tmpdir}/fakebin/"*
+printf '# test config\n' >"${tmpdir}/sway-config"
 
 # A socket file lets openflow-shell skip its wait loop immediately.
-python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' \
+perl -MIO::Socket::UNIX -e \
+    'IO::Socket::UNIX->new(Local => $ARGV[0], Listen => 1) or die $!' \
     "${tmpdir}/runtime/wayland-test"
 
 export PATH="${tmpdir}/fakebin:${PATH}"
@@ -44,6 +47,7 @@ export XDG_CONFIG_HOME="${tmpdir}/config"
 export XDG_RUNTIME_DIR="${tmpdir}/runtime"
 export DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null"
 export OPENFLOW_WAYLAND_DISPLAY="wayland-test"
+export OPENFLOW_SWAY_CONFIG="${tmpdir}/sway-config"
 
 "${of_root}/bin/openflow-mode" set light >/dev/null
 
@@ -57,6 +61,8 @@ run_session() {
     || fail "explicit normal mode did not select KWin"
 [[ "$(OPENFLOW_MODE=light run_session)" == "sway" ]] \
     || fail "explicit light mode did not select sway"
+grep -q -- "-c ${tmpdir}/sway-config" "${tmpdir}/sway-args" \
+    || fail "sway was not given the explicit OpenFlow config"
 [[ "$(OPENFLOW_MODE= run_session)" == "sway" ]] \
     || fail "empty explicit mode did not fall back to persisted light"
 
