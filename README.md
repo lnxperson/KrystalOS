@@ -4,9 +4,11 @@ An open source alternative and clone of FlowOS, the easy-to-use Linux distributi
 
 > ## 🚧 WORK IN PROGRESS
 >
-> OpenFlow is in its earliest stage. **There is no desktop environment yet.**
-> Right now this repo produces a minimal, bootable Arch-based live ISO that
-> drops you into a root shell. Expect rough edges, breaking changes, and a lot
+> OpenFlow is in its earliest stage. The bootable ISO currently drops into a
+> root shell; the desktop environment is being built separately in
+> [`of_desktop/`](of_desktop/) and is tested through the repo-only
+> `openflow-dev` entry point. It is **not yet wired into the ISO** with a
+> display manager or installer. Expect rough edges, breaking changes, and a lot
 > of TODOs. If you want to follow along or help, see [Roadmap](#roadmap) and
 > [Contributing](#contributing).
 
@@ -18,8 +20,9 @@ An open source alternative and clone of FlowOS, the easy-to-use Linux distributi
 | Bootable ISO | ✅ Done | BIOS (Syslinux) + UEFI (GRUB), hybrid MBR |
 | Package extension | ✅ Done | Edit `packages.x86_64`, or use optional `packages.local` |
 | Live shell / tools | ✅ Done | Root shell, no password; `nano`, `less`, `arch-install-scripts` |
+| Desktop environment | 🚧 In progress | Built and tested via `openflow-dev`; base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`of_desktop/`](of_desktop/) |
+| ISO desktop integration | ⏸ Deferred | SDDM autologin, basic apps and installer come after the desktop is perfected |
 | Installer | ❌ Not started | No guided "install to disk" flow yet |
-| Desktop environment | 🚧 In progress | Base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`of_desktop/`](of_desktop/) |
 | App compatibility layers | ❌ Not started | Windows/Android/macOS app support is a long-term goal |
 | Branding / themes | ❌ Not started | Only ISO name, label, hostname and boot menus are branded |
 | ARM / 32-bit | ❌ Not started | x86_64 only |
@@ -33,10 +36,12 @@ Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
 2. **Desktop environment** ← *we are here*
    Base layer (KWin/sway modes + Quickshell), shared QML modules, a live-reload
    dev launcher, the first glass hello card and basic window controls live in
-   [`of_desktop/`](of_desktop/). Next: richer glass, panels, settings, core
-   apps. No dock yet.
-3. **Installer**
-   A guided path from the live ISO to an installed system.
+   [`of_desktop/`](of_desktop/). Test it with `openflow-dev` — no password, no
+   display manager. Next: richer glass, panels, settings and core apps. No dock
+   yet.
+3. **ISO desktop boot + installer** ⏸ Deferred
+   After the desktop is good enough, put it into the ISO with basic apps, SDDM
+   autologin, the installer and setup — a normal bootable live ISO.
 4. **OpenFlow identity**
    Branding, themes, first-party apps and documentation.
 5. **App compatibility**

@@ -7,6 +7,26 @@ live reload. The first UI element is a small hello card with working window
 controls. Foreign application windows get an OpenFlow-drawn titlebar. Panels,
 a dock and a launcher are still intentionally absent.
 
+## Current phase
+
+This folder is the thing being built right now. The **only supported entry
+point for testing** is the repo-only `openflow-dev` launcher:
+
+```bash
+of_desktop/bin/openflow-dev session normal   # KWin + glass
+of_desktop/bin/openflow-dev session light    # sway + flat
+```
+
+It starts the compositor and Quickshell directly, with no password, display
+manager or login screen. Run it from the TTY you want OpenFlow to own. Do not
+spoof `XDG_SESSION_ID` or `XDG_VTNR`: a raw DRM compositor must match the real
+logind session, otherwise switching VTs can freeze the machine.
+
+The OpenFlow ISO is still a console-only live image. Once the desktop is
+finished, it will be loaded into the ISO together with basic applications,
+SDDM autologin, the installer and setup. That integration is deliberately not
+part of this phase.
+
 ## Architecture
 
 ```
