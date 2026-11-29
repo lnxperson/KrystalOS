@@ -405,6 +405,28 @@ grep -q 'Video {' "${viewer_content}" \
     || fail "Lumin Viewer has no video/audio player"
 grep -Fq 'Qt.Key_S' "${viewer_content}" \
     || fail "Lumin Viewer text editor has no save shortcut"
+grep -Fq 'Qt.Key_Z' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no undo shortcut"
+grep -q 'property string imageTool' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no tool state"
+grep -Fq '"brush"' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no brush"
+grep -Fq '"eraser"' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no eraser"
+grep -Fq '"marker"' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no marker"
+grep -Fq 'globalCompositeOperation' "${viewer_content}" \
+    || fail "Lumin Viewer eraser does not remove strokes"
+grep -Fq 'annotation.isImageLoaded(content.imageSource())' "${viewer_content}" \
+    || fail "Lumin Viewer edits are not composited over the visible image"
+grep -Fq 'annotation.loadImage' "${viewer_content}" \
+    || fail "Lumin Viewer edit canvas never loads the source image"
+grep -Fq 'exportCanvas.save' "${viewer_content}" \
+    || fail "Lumin Viewer image edits cannot be saved"
+grep -Fq 'width: Math.max(1, content.imageWidth)' "${viewer_content}" \
+    || fail "Lumin Viewer export canvas is not sized for the source image"
+grep -Fq 'ctx.drawImage(String(content.imageSource())' "${viewer_content}" \
+    || fail "Lumin Viewer does not paint the source into edited images"
 grep -q 'LM.DecoratedWindow' "${glass_dir}/GlassLuminViewerWindow.qml" \
     || fail "Normal Mode Lumin Viewer is not KWin-managed"
 grep -q 'item: root.viewerItem' "${glass_dir}/GlassLuminViewerWindow.qml" \

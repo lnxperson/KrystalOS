@@ -23,6 +23,16 @@ Item {
     property string convertedImage: ""
     property string conversionPath: ""
 
+    property string imageTool: "view"
+    property color brushColor: "#f2f2f2"
+    property int brushSize: 8
+    property var strokes: []
+    property int strokeCount: 0
+    property bool exportingImage: false
+    property bool editImageReady: false
+    property int imageWidth: 0
+    property int imageHeight: 0
+
     readonly property alias viewerItem: surface
     readonly property alias surfaceItem: surface
     readonly property alias editor: textEditor
@@ -74,10 +84,134 @@ Item {
     }
 
     function save() {
+        if (content.kind === "image") {
+            content.saveImage();
+            return;
+        }
         if (content.kind !== "text") return;
         content.errorText = "";
         content.noticeText = "Saving…";
         textFile.setText(textEditor.text);
+    }
+
+    function editedPath() {
+        const trimmed = String(content.filePath || "");
+        const slash = trimmed.lastIndexOf("/");
+        const dir = slash >= 0 ? trimmed.slice(0, slash + 1) : "";
+        const name = slash >= 0 ? trimmed.slice(slash + 1) : trimmed;
+        const dot = name.lastIndexOf(".");
+        const stem = dot > 0 ? name.slice(0, dot) : name;
+        return dir + stem + "-edited.png";
+    }
+
+    function setTool(tool) {
+        content.imageTool = tool;
+        if (tool !== "view") annotation.requestPaint();
+        keySink.forceActiveFocus();
+    }
+
+    function loadEditImage() {
+        const source = content.imageSource();
+        if (!source) return;
+        if (annotation.isImageLoaded(source)) {
+            content.editImageReady = true;
+            annotation.requestPaint();
+            return;
+        }
+        if (annotation.isImageLoading(source)) return;
+        content.editImageReady = false;
+        annotation.loadImage(source);
+    }
+
+    function beginStroke(x, y) {
+        if (content.imageTool === "view" || !annotation.width) return;
+        content.strokes.push({
+            tool: content.imageTool,
+            color: content.brushColor,
+            size: content.brushSize,
+            points: [[x / annotation.width, y / annotation.height]]
+        });
+        content.strokeCount = content.strokes.length;
+        content.dirty = true;
+        annotation.requestPaint();
+    }
+
+    function extendStroke(x, y) {
+        const stroke = content.strokes[content.strokes.length - 1];
+        if (!stroke) return;
+        stroke.points.push([x / annotation.width, y / annotation.height]);
+        annotation.requestPaint();
+    }
+
+    function undoStroke() {
+        if (!content.strokes.length) return;
+        content.strokes.pop();
+        content.strokeCount = content.strokes.length;
+        content.dirty = content.strokes.length > 0;
+        annotation.requestPaint();
+    }
+
+    function clearStrokes() {
+        content.strokes = [];
+        content.strokeCount = 0;
+        content.dirty = false;
+        annotation.requestPaint();
+    }
+
+    function displayedImageSize() {
+        const iw = Math.max(1, content.imageWidth
+            || preview.sourceSize.width || 1);
+        const ih = Math.max(1, content.imageHeight
+            || preview.sourceSize.height || 1);
+        const viewportRatio = preview.width / Math.max(1, preview.height);
+        const imageRatio = iw / ih;
+        return imageRatio > viewportRatio
+            ? Qt.size(preview.width, preview.width / imageRatio)
+            : Qt.size(preview.height * imageRatio, preview.height);
+    }
+
+    function paintStrokes(ctx, width, height, scale) {
+        for (let i = 0; i < content.strokes.length; i++) {
+            const stroke = content.strokes[i];
+            const widthScale = stroke.tool === "marker" ? 3
+                : (stroke.tool === "eraser" ? 2 : 1);
+            const lineWidth = Math.max(1, stroke.size * scale * widthScale);
+            ctx.save();
+            ctx.globalCompositeOperation = stroke.tool === "eraser"
+                ? "destination-out" : "source-over";
+            ctx.globalAlpha = stroke.tool === "marker" ? 0.35 : 1;
+            ctx.strokeStyle = stroke.color;
+            ctx.fillStyle = stroke.color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            for (let j = 0; j < stroke.points.length; j++) {
+                const px = stroke.points[j][0] * width;
+                const py = stroke.points[j][1] * height;
+                if (j === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            if (stroke.points.length === 1) {
+                const point = stroke.points[0];
+                ctx.arc(point[0] * width, point[1] * height,
+                    lineWidth / 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
+    function saveImage() {
+        if (content.kind !== "image" || !content.imageWidth
+            || !content.imageHeight || content.exportingImage) return;
+        content.exportingImage = true;
+        content.errorText = "";
+        content.noticeText = "Saving…";
+        exportCanvas.loadImage(content.imageSource());
+        exportCanvas.requestPaint();
     }
 
     function zoomBy(delta) {
@@ -161,6 +295,53 @@ Item {
         id: imageCleanup
         stdout: StdioCollector { waitForEnd: false }
         stderr: StdioCollector { waitForEnd: false }
+    }
+
+    // Offscreen compositor: original image first, then the same stroke list
+    // used by the on-screen annotation layer, exported at source resolution.
+    Canvas {
+        id: exportCanvas
+        width: Math.max(1, content.imageWidth)
+        height: Math.max(1, content.imageHeight)
+        visible: false
+        contextType: "2d"
+        renderTarget: Canvas.Image
+        renderStrategy: Canvas.Immediate
+        canvasSize: Qt.size(
+            Math.max(1, content.imageWidth), Math.max(1, content.imageHeight)
+        )
+
+        onImageLoaded: exportCanvas.requestPaint()
+
+        onPaint: {
+            const ctx = exportCanvas.getContext("2d");
+            const w = exportCanvas.canvasSize.width;
+            const h = exportCanvas.canvasSize.height;
+            ctx.clearRect(0, 0, w, h);
+            if (exportCanvas.isImageLoaded(String(content.imageSource()))) {
+                ctx.drawImage(String(content.imageSource()), 0, 0, w, h);
+                content.paintStrokes(ctx, w, h, 1);
+            }
+        }
+
+        onPainted: {
+            if (!content.exportingImage) return;
+            if (!exportCanvas.isImageLoaded(content.imageSource())) return;
+            content.exportingImage = false;
+            const saved = exportCanvas.save(
+                content.editedPath(),
+                Qt.size(content.imageWidth, content.imageHeight)
+            );
+            if (saved) {
+                content.dirty = false;
+                content.noticeText = "Saved " + content.baseName(
+                    content.editedPath()
+                );
+                noticeTimer.restart();
+            } else {
+                content.errorText = "Could not save the edited image";
+            }
+        }
     }
 
     Item {
@@ -369,11 +550,220 @@ Item {
         }
 
         Rectangle {
-            id: body
+            id: editBar
             anchors {
                 left: parent.left
                 right: parent.right
                 top: toolbar.bottom
+            }
+            height: 44
+            visible: content.kind === "image" && !window.collapsed
+            color: "transparent"
+
+            Row {
+                anchors {
+                    left: parent.left
+                    leftMargin: LM.Metrics.spaceMd
+                    right: parent.right
+                    rightMargin: LM.Metrics.spaceMd
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: LM.Metrics.spaceXs
+
+                Repeater {
+                    model: [
+                        { id: "view", label: "View" },
+                        { id: "brush", label: "Brush" },
+                        { id: "eraser", label: "Eraser" },
+                        { id: "marker", label: "Marker" }
+                    ]
+
+                    Rectangle {
+                        width: 52
+                        height: 28
+                        radius: 6
+                        color: modelData.id === content.imageTool
+                            ? LM.Palette.accent
+                            : (toolMouse.containsMouse
+                                ? LM.Palette.controlHover : LM.Palette.pillTint)
+                        border {
+                            width: 1
+                            color: LM.Palette.pillBorder
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: modelData.id === content.imageTool
+                                ? LM.Palette.surface : LM.Palette.foreground
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            id: toolMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: content.setTool(modelData.id)
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 1
+                    height: 20
+                    color: LM.Palette.pillBorder
+                }
+
+                Repeater {
+                    model: ["#111111", "#ffffff", "#ff4d4d", "#ffcc33",
+                        "#4dd2ff", "#66e06a"]
+
+                    Rectangle {
+                        visible: content.imageTool !== "eraser"
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: modelData
+                        border {
+                            width: content.brushColor === modelData ? 2 : 1
+                            color: content.brushColor === modelData
+                                ? LM.Palette.accent : LM.Palette.pillBorder
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: content.brushColor = modelData
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 1
+                    height: 20
+                    color: LM.Palette.pillBorder
+                }
+
+                Repeater {
+                    model: [3, 8, 16, 28]
+
+                    Rectangle {
+                        width: 24
+                        height: 24
+                        radius: 6
+                        color: content.brushSize === modelData
+                            ? LM.Palette.accent
+                            : (sizeMouse.containsMouse
+                                ? LM.Palette.controlHover : LM.Palette.pillTint)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: content.brushSize === modelData
+                                ? LM.Palette.surface : LM.Palette.foreground
+                            font.pixelSize: 10
+                        }
+
+                        MouseArea {
+                            id: sizeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: content.brushSize = modelData
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 42
+                    height: 28
+                    radius: 6
+                    enabled: content.strokeCount > 0
+                    opacity: enabled ? 1 : 0.45
+                    color: undoMouse.containsMouse
+                        ? LM.Palette.controlHover : LM.Palette.pillTint
+                    border {
+                        width: 1
+                        color: LM.Palette.pillBorder
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Undo"
+                        color: LM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: undoMouse
+                        anchors.fill: parent
+                        enabled: parent.enabled
+                        hoverEnabled: true
+                        onClicked: content.undoStroke()
+                    }
+                }
+
+                Rectangle {
+                    width: 42
+                    height: 28
+                    radius: 6
+                    enabled: content.strokeCount > 0
+                    opacity: enabled ? 1 : 0.45
+                    color: clearMouse.containsMouse
+                        ? LM.Palette.controlHover : LM.Palette.pillTint
+                    border {
+                        width: 1
+                        color: LM.Palette.pillBorder
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Clear"
+                        color: LM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        enabled: parent.enabled
+                        hoverEnabled: true
+                        onClicked: content.clearStrokes()
+                    }
+                }
+
+                Rectangle {
+                    width: 48
+                    height: 28
+                    radius: 6
+                    color: saveImageMouse.containsMouse
+                        ? LM.Palette.controlHover : LM.Palette.pillTint
+                    border {
+                        width: 1
+                        color: LM.Palette.pillBorder
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Save"
+                        color: LM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: saveImageMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: content.saveImage()
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            id: body
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: editBar.visible ? editBar.bottom : toolbar.bottom
                 bottom: mediaBar.visible ? mediaBar.top : parent.bottom
                 leftMargin: LM.Metrics.spaceMd
                 rightMargin: LM.Metrics.spaceMd
@@ -447,16 +837,74 @@ Item {
                 anchors.centerIn: viewport
                 width: viewport.width * content.imageZoom
                 height: viewport.height * content.imageZoom
-                visible: content.kind === "image"
+                visible: content.kind === "image" && !annotation.visible
                 source: content.kind === "image" ? content.imageSource() : ""
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 cache: false
 
                 onStatusChanged: {
+                    if (preview.status === Image.Ready) {
+                        content.imageWidth = preview.sourceSize.width;
+                        content.imageHeight = preview.sourceSize.height;
+                        content.loadEditImage();
+                    }
                     if (preview.status === Image.Error
                         && !content.convertedImage && !content.conversionPath) {
                         content.convertImage();
+                    }
+                }
+            }
+
+            Canvas {
+                id: annotation
+                anchors.centerIn: viewport
+                width: content.displayedImageSize().width
+                height: content.displayedImageSize().height
+                visible: content.kind === "image" && content.editImageReady
+                    && (content.imageTool !== "view" || content.strokeCount > 0)
+                z: 2
+                contextType: "2d"
+                renderTarget: Canvas.Image
+                renderStrategy: Canvas.Immediate
+
+                // Drawing the source here as well as the strokes makes the
+                // eraser visible immediately instead of only in the export.
+                onImageLoaded: {
+                    content.editImageReady = true;
+                    annotation.requestPaint();
+                }
+
+                onPaint: {
+                    const ctx = annotation.getContext("2d");
+                    ctx.clearRect(0, 0, annotation.width, annotation.height);
+                    if (!annotation.isImageLoaded(content.imageSource())) return;
+                    ctx.drawImage(String(content.imageSource()), 0, 0,
+                        annotation.width, annotation.height);
+                    content.paintStrokes(ctx, annotation.width,
+                        annotation.height,
+                        annotation.height / Math.max(1, content.imageHeight));
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton
+
+                    onPressed: function(mouse) {
+                        if (content.imageTool === "view") return;
+                        content.beginStroke(mouse.x, mouse.y);
+                        mouse.accepted = true;
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (content.imageTool !== "view"
+                            && (mouse.buttons & Qt.LeftButton)) {
+                            content.extendStroke(mouse.x, mouse.y);
+                        }
+                    }
+                    onWheel: function(wheel) {
+                        content.zoomBy(wheel.angleDelta.y > 0 ? 0.25 : -0.25);
+                        wheel.accepted = true;
                     }
                 }
             }
@@ -692,6 +1140,12 @@ Item {
                 const control = event.modifiers & Qt.ControlModifier;
                 if (control && event.key === Qt.Key_S) {
                     content.save();
+                    event.accepted = true;
+                    return true;
+                }
+                if (control && event.key === Qt.Key_Z
+                    && content.kind === "image") {
+                    content.undoStroke();
                     event.accepted = true;
                     return true;
                 }
