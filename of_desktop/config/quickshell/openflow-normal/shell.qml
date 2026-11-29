@@ -25,6 +25,13 @@ Scope {
         OF.GlassHelloCardWindow {}
     }
 
+    // Flowminal is a native OpenFlow app: its whole surface is blurred by KWin,
+    // not just a glass strip on top of a foreign window.
+    Variants {
+        model: Quickshell.screens
+        OF.GlassFlowminalWindow {}
+    }
+
     // KWin's native decoration draws the titlebar in normal mode. Keep this
     // overlay path only as a fallback for configurations without it.
     Loader {

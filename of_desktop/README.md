@@ -179,6 +179,25 @@ few pixels so both surfaces look attached. Sway also has no window-shape effect
 API, so the lower body corners stay square there; bottom-corner rounding is a
 Normal Mode feature.
 
+## Flowminal
+
+`config/quickshell/common/FlowminalWindow.qml` is OpenFlow's native terminal.
+It is a `MovableWindow`, so dragging, maximize and minimize behave like the
+hello card, and it runs `/bin/bash` through `script(1)` to get a real PTY while
+Quickshell moves bytes over pipes. `env(1)` resets the signals that `script`
+leaves ignored, so the PTY's `^C` really interrupts foreground commands.
+Keystrokes go straight to the PTY, so the shell's own line editor handles echo,
+history and shortcuts; Ctrl+C, Ctrl+D, Tab and arrow keys are forwarded as
+terminal control bytes. In Normal Mode
+`GlassFlowminalWindow` applies KWin's `BackgroundEffect` to the entire terminal
+surface, so the glass blur follows the same 12 px radius as the frame; Light
+Mode uses the flat base because sway has no backdrop-blur protocol.
+
+The first version strips ANSI colour sequences before rendering text, applies
+backspace and carriage-return edits, and keeps a bounded scrollback. It favours
+readable shell output over full ANSI painting. Rich colours and text selection
+come later.
+
 OpenFlow clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while
 dragging and make windows appear to move in steps.

@@ -24,6 +24,13 @@ Scope {
         OF.HelloCardWindow {}
     }
 
+    // Light Mode has no backdrop-blur protocol, so Flowminal uses its flat
+    // base directly while keeping the same terminal behaviour and controls.
+    Variants {
+        model: Quickshell.screens
+        OF.FlowminalWindow {}
+    }
+
     // One flat overlay titlebar per foreign window. Instantiator keeps the
     // PanelWindow instances alive while their ListModel rows update.
     Instantiator {

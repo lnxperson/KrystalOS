@@ -15,8 +15,8 @@ qt6-svg
 wayland
 # seat access for sway without logind
 seatd
-# fallback terminal until the UI exists
-foot
+# Flowminal is OpenFlow's native terminal; no separate fallback terminal is
+# bundled now.
 
 # Normal Mode: KWin compositor / window manager
 kwin

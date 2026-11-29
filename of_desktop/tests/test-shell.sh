@@ -28,6 +28,39 @@ grep -q 'topLeftRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.
     || fail "titlebar blur region does not round its top-left corner"
 grep -q 'topRightRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.qml" \
     || fail "titlebar blur region does not round its top-right corner"
+grep -q 'item: root.terminalItem' "${glass_dir}/GlassFlowminalWindow.qml" \
+    || fail "Flowminal blur region is not the whole terminal surface"
+grep -q 'radius: root.terminalItem.radius' "${glass_dir}/GlassFlowminalWindow.qml" \
+    || fail "Flowminal blur region does not follow the terminal rounding"
+
+# Flowminal must run a real PTY shell and expose the input path to tests.
+flowminal="${glass_dir}/FlowminalWindow.qml"
+grep -q 'OF.MovableWindow' "${flowminal}" \
+    || fail "Flowminal does not use the movable window base"
+grep -q '"/usr/bin/script"' "${flowminal}" \
+    || fail "Flowminal does not allocate a PTY for its shell"
+grep -q -- '--default-signal=INT' "${flowminal}" \
+    || fail "Flowminal shell inherits script's ignored SIGINT"
+grep -q 'stdinEnabled: true' "${flowminal}" \
+    || fail "Flowminal does not accept keyboard input"
+grep -q 'waitForEnd: false' "${flowminal}" \
+    || fail "Flowminal collectors buffer until the shell exits"
+grep -q 'function sendKey(event)' "${flowminal}" \
+    || fail "Flowminal does not forward keys to its shell"
+grep -q 'shell.write("\\r")' "${flowminal}" \
+    || fail "Flowminal does not send Enter to its shell"
+grep -q 'String.fromCharCode(event.key - Qt.Key_A + 1)' "${flowminal}" \
+    || fail "Flowminal does not forward Ctrl+C and other control keys"
+grep -q 'ch === "\\u0008"' "${flowminal}" \
+    || fail "Flowminal does not apply shell backspace edits"
+grep -q 'outputFlick.scrollToBottom' "${flowminal}" \
+    || fail "Flowminal output does not follow new shell output"
+grep -q 'OF.GlassFlowminalWindow' \
+    "${of_root}/config/quickshell/openflow-normal/shell.qml" \
+    || fail "Normal Mode does not start the blurred Flowminal"
+grep -q 'OF.FlowminalWindow' \
+    "${of_root}/config/quickshell/openflow-light/shell.qml" \
+    || fail "Light Mode does not start the flat Flowminal"
 
 # OpenFlow-owned surfaces must move by their anchored margins, not by x/y.
 movable="${glass_dir}/MovableWindow.qml"
@@ -78,7 +111,8 @@ for mode in normal light; do
 
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
         for module in WallpaperWindow MovableWindow HelloCardWindow WindowModel \
-                      WindowControls ForeignTitleBar; do
+                      WindowControls ForeignTitleBar FlowminalWindow \
+                      GlassFlowminalWindow; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done
