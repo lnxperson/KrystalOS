@@ -342,6 +342,65 @@ grep -q 'LM.LuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
     || fail "Light Mode does not start the flat file explorer"
 
+# Lumin Calculator is a first-class native app in both modes. Its arithmetic
+# state lives in the shared content so the two window bases stay identical.
+calculator="${glass_dir}/LuminCalculatorContent.qml"
+grep -q 'LM.MovableWindow' "${glass_dir}/LuminCalculatorWindow.qml" \
+    || fail "Lumin Calculator does not use the movable window base"
+grep -q 'LM.DecoratedWindow' "${glass_dir}/GlassLuminCalculatorWindow.qml" \
+    || fail "Normal Mode Lumin Calculator is not KWin-managed"
+grep -q 'title: "Lumin Calculator"' "${glass_dir}/GlassLuminCalculatorWindow.qml" \
+    || fail "Normal Mode calculator window has the wrong title"
+grep -q 'title: "Lumin Calculator"' "${glass_dir}/LuminCalculatorWindow.qml" \
+    || fail "Light Mode calculator window has the wrong title"
+grep -q 'item: root.calculatorItem' "${glass_dir}/GlassLuminCalculatorWindow.qml" \
+    || fail "Lumin Calculator blur region is not the whole surface"
+grep -q 'radius: root.calculatorItem.radius' \
+    "${glass_dir}/GlassLuminCalculatorWindow.qml" \
+    || fail "Lumin Calculator blur region does not follow the frame radius"
+grep -q 'property string displayValue' "${calculator}" \
+    || fail "Lumin Calculator has no display state"
+grep -q 'property string pendingOperator' "${calculator}" \
+    || fail "Lumin Calculator has no pending operator state"
+grep -q 'property bool waitingForOperand' "${calculator}" \
+    || fail "Lumin Calculator cannot distinguish a new operand"
+grep -q 'function digitPressed' "${calculator}" \
+    || fail "Lumin Calculator cannot enter digits"
+grep -q 'function decimalPressed' "${calculator}" \
+    || fail "Lumin Calculator cannot enter decimals"
+grep -q 'function chooseOperator' "${calculator}" \
+    || fail "Lumin Calculator cannot choose an operator"
+grep -q 'function equals' "${calculator}" \
+    || fail "Lumin Calculator cannot evaluate an expression"
+grep -q 'function clearAll' "${calculator}" \
+    || fail "Lumin Calculator cannot clear its state"
+grep -q 'function backspace' "${calculator}" \
+    || fail "Lumin Calculator cannot correct an entry"
+grep -q 'function applyOperator' "${calculator}" \
+    || fail "Lumin Calculator has no arithmetic engine"
+grep -q 'function handleKey' "${calculator}" \
+    || fail "Lumin Calculator has no keyboard input"
+grep -q 'Qt.Key_Return' "${calculator}" \
+    || fail "Enter does not evaluate in Lumin Calculator"
+grep -q 'Qt.Key_Escape' "${calculator}" \
+    || fail "Escape does not clear Lumin Calculator"
+grep -Fq '{ label: "÷", kind: "operator", value: "/"' "${calculator}" \
+    || fail "Lumin Calculator has no divide button"
+grep -Fq '{ label: "×", kind: "operator", value: "*"' "${calculator}" \
+    || fail "Lumin Calculator has no multiply button"
+grep -Fq '{ label: "−", kind: "operator", value: "-"' "${calculator}" \
+    || fail "Lumin Calculator has no subtract button"
+grep -Fq '{ label: "+", kind: "operator", value: "+"' "${calculator}" \
+    || fail "Lumin Calculator has no add button"
+grep -q 'id: keySink' "${calculator}" \
+    || fail "Lumin Calculator has no keyboard focus sink"
+grep -q 'LM.GlassLuminCalculatorWindow' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode does not start Lumin Calculator"
+grep -q 'LM.LuminCalculatorWindow' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "Light Mode does not start Lumin Calculator"
+
 # Lumin Viewer is the single app behind supported text, image and media files.
 viewer="${glass_dir}/Viewer.qml"
 viewer_content="${glass_dir}/LuminViewerContent.qml"
@@ -554,6 +613,8 @@ for mode in normal light; do
                       WindowModel WindowControls ForeignTitleBar \
                       LuminTerminalWindow LuminTerminalContent \
                       GlassLuminTerminalWindow \
+                      LuminCalculatorWindow LuminCalculatorContent \
+                      GlassLuminCalculatorWindow \
                       LuminFilesWindow LuminFilesContent \
                       GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
                       FilesPinnedSection FilesContextMenu FilesContextAction \

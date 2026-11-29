@@ -105,8 +105,9 @@ Quickshell requires module imports to resolve inside the config folder.
   draggable areas can call `beginMove()` or `beginResize(edges)`.
 - `LM.ResizeHandle` — one edge/corner resize grip used by Light Mode's
   layer-shell windows; it accumulates local deltas and coalesces commits
-- `LM.HelloCardContent`, `LM.LuminTerminalContent`, `LM.LuminFilesContent` —
-  shared app state and UI used by both window bases
+- `LM.HelloCardContent`, `LM.LuminTerminalContent`, `LM.LuminCalculatorContent`,
+  `LM.LuminFilesContent`, `LM.LuminViewerContent` — shared app state and UI used
+  by both window bases
 - `LM.HelloCardWindow` — flat Light Mode card with close / maximize / minimize buttons
 - `LM.GlassHelloCardWindow` — Normal Mode card with real backdrop blur and a
   native KWin decoration
@@ -175,9 +176,10 @@ Electron, ...)
 use the same frame. `luminos-session` exports `LUMINOS_NATIVE_TITLEBARS=1`,
 which disables the Quickshell overlay path in Normal Mode.
 
-LuminOS's own apps take the same route there: the hello card, Lumin Terminal and
-Lumin Files are `FloatingWindow` toplevels, so KWin supplies their frame and
-window management instead of Quickshell resizing layer-shell surfaces. The
+LuminOS's own apps take the same route there: the hello card, Lumin Terminal,
+Lumin Calculator and Lumin Files are `FloatingWindow` toplevels, so KWin
+supplies their frame and window management instead of Quickshell resizing
+layer-shell surfaces. The
 session sets KWin's Smart placement to spread them out at startup and deliberately
 writes no position or size rules — KWin marks a Wayland toplevel immovable when
 either rule is present. The bridge ignores both `quickshell` and `org.quickshell`
@@ -216,6 +218,24 @@ The first version strips ANSI colour sequences before rendering text, applies
 backspace and carriage-return edits, and keeps a bounded scrollback. It favours
 readable shell output over full ANSI painting. Rich colours and text selection
 come later.
+
+## Lumin Calculator
+
+`config/quickshell/common/LuminCalculatorContent.qml` is LuminOS's native
+calculator. The same content runs in `LuminCalculatorWindow` (Light Mode
+`MovableWindow`) and `GlassLuminCalculatorWindow` (Normal Mode KWin-managed
+window), so both modes get identical arithmetic and controls. It supports
+addition, subtraction, multiplication and division, decimals, sign, percent,
+backspace, all-clear, chained operations and repeated `=`. Results are rounded
+to avoid binary floating-point noise, and division by zero shows an error
+instead of an infinity.
+
+Click the keypad or type directly: digits and operators work from the keyboard,
+Enter or `=` evaluates, Escape or `C` clears, Backspace deletes the last digit,
+and Delete clears the current entry. Numpad keys are accepted too. Normal Mode
+blurs the whole calculator surface and lets KWin own dragging, resizing and
+animation; Light Mode uses the flat movable base because sway has no backdrop
+blur.
 
 ## Lumin Files
 

@@ -39,6 +39,13 @@ Scope {
         LM.GlassLuminFilesWindow {}
     }
 
+    // Lumin Calculator is another native LuminOS app, so it gets the same
+    // KWin-managed toplevel and whole-surface backdrop blur.
+    Variants {
+        model: Quickshell.screens
+        LM.GlassLuminCalculatorWindow {}
+    }
+
     // Lumin Viewer opens in KWin-managed windows on demand. Lumin Files adds a
     // session here for supported text, image and media files.
     Instantiator {

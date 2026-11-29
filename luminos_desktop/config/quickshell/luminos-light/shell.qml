@@ -37,6 +37,13 @@ Scope {
         LM.LuminFilesWindow {}
     }
 
+    // Lumin Calculator uses the flat movable base in Light Mode, like the
+    // other native LuminOS apps.
+    Variants {
+        model: Quickshell.screens
+        LM.LuminCalculatorWindow {}
+    }
+
     // Lumin Viewer sessions are created on demand, using the flat base because
     // sway cannot provide backdrop blur or native decorations.
     Instantiator {
