@@ -23,8 +23,6 @@ LM.MovableWindow {
     // GlassLuminTerminalWindow blurs this whole item, not just a title strip.
     readonly property alias terminalItem: surface
 
-    property bool closed: false
-    property bool collapsed: false
     property bool announcedOutput: false
 
     // script(1) allocates a real PTY, so interactive shells and readline keep
@@ -155,19 +153,22 @@ LM.MovableWindow {
     exclusionMode: ExclusionMode.Ignore
     surfaceFormat.opaque: false
     color: "transparent"
-    visible: !root.closed
+    focusable: true
 
     freeX: LM.Metrics.spaceLg * 15
     freeY: LM.Metrics.spaceLg * 5
-
-    implicitWidth: root.maximized ? (screen ? screen.width : 800)
-        : 760
-    implicitHeight: root.maximized ? (screen ? screen.height : 480)
-        : root.collapsed ? LM.Metrics.barHeight : 460
+    freeWidth: 760
+    freeHeight: 460
+    collapsedHeight: LM.Metrics.barHeight
+    minimumWidth: 420
+    minimumHeight: 220
 
     Item {
         id: surface
         anchors.fill: parent
+        transformOrigin: Item.Center
+        scale: root.windowScale
+        opacity: root.windowOpacity
 
         // Exposed so the Normal Mode blur region follows the same rounding as
         // the visible frame: 12 px normally, square when maximized.
@@ -220,18 +221,18 @@ LM.MovableWindow {
 
             onCloseRequested: root.closed = true
             onMinimizeRequested: {
-                root.collapsed = !root.collapsed;
+                root.toggleMinimize();
                 if (!root.collapsed) keySink.forceActiveFocus();
             }
             onMaximizeRequested: {
-                root.maximized = !root.maximized;
+                root.toggleMaximize();
                 keySink.forceActiveFocus();
             }
         }
 
         // PTY output, including the shell's own echo, scrolls as one text
-        // surface. Text and rectangles do not accept mouse events, so the
-        // inherited drag area still moves the whole window.
+        // surface. A transparent MouseArea over it focuses the window on
+        // click without stealing keys from the focus sink below.
         Item {
             id: body
             anchors {
@@ -273,16 +274,29 @@ LM.MovableWindow {
                     renderType: Text.NativeRendering
                 }
             }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                z: 1
+                // Focus on press without swallowing the drag underneath.
+                onPressed: mouse => {
+                    keySink.forceActiveFocus();
+                    mouse.accepted = false;
+                }
+            }
         }
 
-        // An invisible focus item owns the keyboard. It does not consume mouse
-        // events, so clicking or dragging the terminal still moves the window.
+        // An invisible focus item owns the keyboard.
         Item {
             id: keySink
             anchors.fill: body
             visible: !root.collapsed
             focus: true
             Keys.enabled: true
+            onActiveFocusChanged: console.log(
+                "[LuminOS] Lumin Terminal input focus=" + activeFocus
+            )
             Keys.onPressed: event => {
                 if (root.sendKey(event)) event.accepted = true;
             }

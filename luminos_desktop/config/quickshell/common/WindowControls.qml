@@ -9,6 +9,9 @@ import qs.common as LM
 Rectangle {
     id: root
 
+    // Keep controls above the resize grips at the window corners.
+    z: 10
+
     property bool pill: false
     property bool maximized: false
     property color foreground: LM.Palette.foreground

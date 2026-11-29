@@ -3,8 +3,10 @@
 //
 // Base for LuminOS-owned PanelWindows. Wayland layer-shell windows are placed
 // by anchors and margins, so dragging updates the anchored margins instead of
-// the window's x/y. Keeping this in one component gives every future LuminOS
-// app the same movement behaviour without a compositor-specific grab.
+// the window's x/y. Resizing changes the stored free size and, for left/top
+// edges, the stored position as well. Keeping this in one component gives
+// every future LuminOS app the same movement, resize and window-animation
+// behaviour without a compositor-specific grab.
 import Quickshell
 import QtQuick
 import qs.common as LM
@@ -12,33 +14,179 @@ import qs.common as LM
 PanelWindow {
     id: root
 
-    // Last unmaximized position, relative to the screen's top-left corner.
+    // Last unmaximized position and size, relative to the screen's top-left.
     property int freeX: LM.Metrics.spaceLg * 3
     property int freeY: LM.Metrics.spaceLg * 3
+    property int freeWidth: 320
+    property int freeHeight: 112
+    property int collapsedHeight: LM.Metrics.barHeight
+    property int minimumWidth: 240
+    property int minimumHeight: 120
+
     property bool movable: true
+    property bool resizable: true
     property bool maximized: false
+    property bool collapsed: false
+    property bool closed: false
+
+    // Animation state. KWin animates its own windows with a short scale/fade
+    // for open and close and an eased geometry change for maximize/restore.
+    // Layer-shell surfaces are not managed by KWin, so the same timing is
+    // reproduced here instead of adding a second compositor surface.
+    property bool animateGeometry: false
+    property real windowOpacity: 1
+    property real windowScale: 1
+    readonly property int windowAnimationMs: LM.Metrics.animationMs
+
+    // Actual margins/size. They differ from the stored free values only while
+    // maximized, which lets Behavior animate maximize and restore smoothly.
+    property int currentX: root.maximized ? 0 : root.freeX
+    property int currentY: root.maximized ? 0 : root.freeY
+    property int currentWidth: root.maximized
+        ? (screen ? screen.width : root.freeWidth) : root.freeWidth
+    property int currentHeight: root.maximized
+        ? (screen ? screen.height : root.freeHeight)
+        : (root.collapsed ? root.collapsedHeight : root.freeHeight)
 
     anchors {
         top: true
         left: true
     }
     margins {
-        top: root.maximized ? 0 : root.freeY
-        left: root.maximized ? 0 : root.freeX
+        top: root.currentY
+        left: root.currentX
+    }
+
+    implicitWidth: root.currentWidth
+    implicitHeight: root.currentHeight
+
+    visible: true
+
+    onScreenChanged: {
+        // A different output can be smaller than the stored position/size.
+        if (!root.maximized) {
+            root.moveTo(root.freeX, root.freeY);
+            root.clampSize();
+        }
+    }
+
+    onClosedChanged: {
+        if (root.closed) {
+            closeAnimation.start();
+            return;
+        }
+        root.windowOpacity = 0;
+        root.windowScale = 0.96;
+        root.visible = true;
+        openAnimation.start();
     }
 
     function moveTo(x, y) {
         if (!screen) return;
 
-        const maxX = Math.max(0, screen.width - implicitWidth);
-        const maxY = Math.max(0, screen.height - implicitHeight);
+        const maxX = Math.max(0, screen.width - root.currentWidth);
+        const maxY = Math.max(0, screen.height - root.currentHeight);
         root.freeX = Math.round(Math.max(0, Math.min(maxX, x)));
         root.freeY = Math.round(Math.max(0, Math.min(maxY, y)));
     }
 
-    onScreenChanged: {
-        // A different output can be smaller than the stored position.
-        if (!root.maximized) root.moveTo(root.freeX, root.freeY);
+    function clampSize() {
+        if (!screen) return;
+        const maxWidth = Math.max(root.minimumWidth, screen.width - root.freeX);
+        const maxHeight = Math.max(root.minimumHeight, screen.height - root.freeY);
+        root.freeWidth = Math.round(Math.max(
+            Math.min(root.minimumWidth, maxWidth), Math.min(root.freeWidth, maxWidth)
+        ));
+        root.freeHeight = Math.round(Math.max(
+            Math.min(root.minimumHeight, maxHeight),
+            Math.min(root.freeHeight, maxHeight)
+        ));
+    }
+
+    function toggleMaximize() {
+        root.animateGeometry = true;
+        root.maximized = !root.maximized;
+        geometryTimer.restart();
+    }
+
+    function toggleMinimize() {
+        root.animateGeometry = true;
+        root.collapsed = !root.collapsed;
+        geometryTimer.restart();
+    }
+
+    Timer {
+        id: geometryTimer
+        interval: root.windowAnimationMs + 40
+        onTriggered: root.animateGeometry = false
+    }
+
+    Behavior on currentX {
+        enabled: root.animateGeometry
+        NumberAnimation {
+            duration: root.windowAnimationMs
+            easing.type: Easing.InOutQuad
+        }
+    }
+    Behavior on currentY {
+        enabled: root.animateGeometry
+        NumberAnimation {
+            duration: root.windowAnimationMs
+            easing.type: Easing.InOutQuad
+        }
+    }
+    Behavior on currentWidth {
+        enabled: root.animateGeometry
+        NumberAnimation {
+            duration: root.windowAnimationMs
+            easing.type: Easing.InOutQuad
+        }
+    }
+    Behavior on currentHeight {
+        enabled: root.animateGeometry
+        NumberAnimation {
+            duration: root.windowAnimationMs
+            easing.type: Easing.InOutQuad
+        }
+    }
+
+    ParallelAnimation {
+        id: openAnimation
+        PropertyAnimation {
+            target: root
+            property: "windowOpacity"
+            from: 0
+            to: 1
+            duration: root.windowAnimationMs
+            easing.type: Easing.OutQuad
+        }
+        PropertyAnimation {
+            target: root
+            property: "windowScale"
+            from: 0.96
+            to: 1
+            duration: root.windowAnimationMs
+            easing.type: Easing.OutQuad
+        }
+    }
+
+    ParallelAnimation {
+        id: closeAnimation
+        PropertyAnimation {
+            target: root
+            property: "windowOpacity"
+            to: 0
+            duration: Math.round(root.windowAnimationMs * 0.7)
+            easing.type: Easing.InQuad
+        }
+        PropertyAnimation {
+            target: root
+            property: "windowScale"
+            to: 0.92
+            duration: Math.round(root.windowAnimationMs * 0.7)
+            easing.type: Easing.InQuad
+        }
+        onFinished: root.visible = false
     }
 
     // Declared before derived content so controls and text stay above it.
@@ -101,6 +249,95 @@ PanelWindow {
 
         onReleased: dragArea.dragging = false
         onCanceled: dragArea.dragging = false
+    }
+
+    LM.ResizeHandle {
+        edges: "left"
+        targetWindow: root
+        anchors {
+            left: parent.left
+            top: parent.top
+            bottom: parent.bottom
+        }
+        width: 6
+    }
+    LM.ResizeHandle {
+        edges: "right"
+        targetWindow: root
+        anchors {
+            right: parent.right
+            top: parent.top
+            bottom: parent.bottom
+        }
+        width: 6
+    }
+    LM.ResizeHandle {
+        edges: "top"
+        targetWindow: root
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: parent.top
+            leftMargin: 14
+            rightMargin: 14
+        }
+        height: 6
+    }
+    LM.ResizeHandle {
+        edges: "bottom"
+        targetWindow: root
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+            leftMargin: 14
+            rightMargin: 14
+        }
+        height: 6
+    }
+    LM.ResizeHandle {
+        edges: "topleft"
+        targetWindow: root
+        anchors {
+            top: parent.top
+            left: parent.left
+        }
+        width: 14
+        height: 14
+        z: 6
+    }
+    LM.ResizeHandle {
+        edges: "topright"
+        targetWindow: root
+        anchors {
+            top: parent.top
+            right: parent.right
+        }
+        width: 14
+        height: 14
+        z: 6
+    }
+    LM.ResizeHandle {
+        edges: "bottomleft"
+        targetWindow: root
+        anchors {
+            bottom: parent.bottom
+            left: parent.left
+        }
+        width: 14
+        height: 14
+        z: 6
+    }
+    LM.ResizeHandle {
+        edges: "bottomright"
+        targetWindow: root
+        anchors {
+            bottom: parent.bottom
+            right: parent.right
+        }
+        width: 14
+        height: 14
+        z: 6
     }
 
     // Cursor updates arrive from the compositor, not from this moving window,

@@ -24,8 +24,21 @@ LM.MovableWindow {
 
     readonly property string homePath: String(Quickshell.env("HOME") || "/")
 
-    property bool closed: false
-    property bool collapsed: false
+    // Left sidebar contents. Pinned folders are always present; drives are
+    // discovered from the usual removable-media mount points below.
+    readonly property var pinnedPaths: [
+        { name: "Home", path: root.homePath, icon: "⌂" },
+        { name: "Desktop", path: root.homePath + "/Desktop", icon: "▣" },
+        { name: "Documents", path: root.homePath + "/Documents", icon: "▤" },
+        { name: "Downloads", path: root.homePath + "/Downloads", icon: "↓" },
+        { name: "Pictures", path: root.homePath + "/Pictures", icon: "▧" },
+        { name: "Music", path: root.homePath + "/Music", icon: "♫" },
+        { name: "Videos", path: root.homePath + "/Videos", icon: "▶" }
+    ]
+    property var drives: [
+        { name: "Root", path: "/", icon: "◉" }
+    ]
+
     property string currentPath: homePath
     property var entries: []
     property int selectedIndex: -1
@@ -67,6 +80,14 @@ LM.MovableWindow {
             + units[unit];
     }
 
+    function buildDriveCommand() {
+        return [
+            "/usr/bin/find", "/media", "/mnt",
+            "/run/media/" + String(Quickshell.env("USER") || ""),
+            "-mindepth", "1", "-maxdepth", "1", "-printf", "%p\n"
+        ];
+    }
+
     function buildListingCommand(path) {
         return [
             "/usr/bin/find",
@@ -75,6 +96,19 @@ LM.MovableWindow {
             "-maxdepth", "1",
             "-printf", "%y\t%s\t%f\n"
         ];
+    }
+
+    function parseDrives(raw) {
+        const items = [{ name: "Root", path: "/", icon: "◉" }];
+        const seen = { "/": true };
+        for (const line of String(raw || "").split("\n")) {
+            const path = line.trim();
+            if (!path.startsWith("/") || seen[path]) continue;
+            seen[path] = true;
+            const name = path.replace(/\/+$/, "").split("/").pop();
+            items.push({ name: name || path, path: path, icon: "▣" });
+        }
+        root.drives = items.slice(0, 12);
     }
 
     // Reparse the whole collector on each chunk: find's output is small for a
@@ -119,6 +153,7 @@ LM.MovableWindow {
 
     function refresh() {
         openPath(root.currentPath);
+        driveScan.exec(buildDriveCommand());
     }
 
     function launch(path) {
@@ -149,18 +184,21 @@ LM.MovableWindow {
     Component.onCompleted: {
         console.log("[LuminOS] file explorer created");
         root.openPath(root.currentPath);
+        driveScan.exec(buildDriveCommand());
         keySink.forceActiveFocus();
     }
 
     Component.onDestruction: {
         listing.running = false;
         opener.running = false;
+        driveScan.running = false;
     }
 
     onClosedChanged: {
         if (!root.closed) return;
         listing.running = false;
         opener.running = false;
+        driveScan.running = false;
         console.log("[LuminOS] file explorer closed");
     }
 
@@ -195,21 +233,39 @@ LM.MovableWindow {
         }
     }
 
+    // Removable drives show up under these standard mount roots. find(1)
+    // reports missing roots on stderr, which is intentionally ignored.
+    Process {
+        id: driveScan
+        command: root.buildDriveCommand()
+        environment: ({ "LC_ALL": "C" })
+
+        stdout: StdioCollector {
+            waitForEnd: false
+            onDataChanged: root.parseDrives(this.text)
+        }
+        stderr: StdioCollector { waitForEnd: false }
+    }
+
     exclusionMode: ExclusionMode.Ignore
     surfaceFormat.opaque: false
     color: "transparent"
-    visible: !root.closed
+    focusable: true
 
     freeX: LM.Metrics.spaceLg * 3
     freeY: LM.Metrics.spaceLg * 13
-
-    implicitWidth: root.maximized ? (screen ? screen.width : 720) : 720
-    implicitHeight: root.maximized ? (screen ? screen.height : 460)
-        : root.collapsed ? LM.Metrics.barHeight : 460
+    freeWidth: 720
+    freeHeight: 460
+    collapsedHeight: LM.Metrics.barHeight
+    minimumWidth: 560
+    minimumHeight: 260
 
     Item {
         id: surface
         anchors.fill: parent
+        transformOrigin: Item.Center
+        scale: root.windowScale
+        opacity: root.windowOpacity
 
         // The glass region uses the same rounding as the visible frame.
         property int radius: root.maximized ? 0 : LM.Metrics.radius
@@ -260,11 +316,11 @@ LM.MovableWindow {
 
             onCloseRequested: root.closed = true
             onMinimizeRequested: {
-                root.collapsed = !root.collapsed;
+                root.toggleMinimize();
                 if (!root.collapsed) keySink.forceActiveFocus();
             }
             onMaximizeRequested: {
-                root.maximized = !root.maximized;
+                root.toggleMaximize();
                 keySink.forceActiveFocus();
             }
         }
@@ -399,9 +455,46 @@ LM.MovableWindow {
             }
             visible: !root.collapsed
 
+            Item {
+                id: sidebar
+                anchors {
+                    top: parent.top
+                    bottom: parent.bottom
+                    left: parent.left
+                }
+                width: 168
+
+                LM.FilesSidebarSection {
+                    id: pinnedSection
+                    heading: "Pinned"
+                    items: root.pinnedPaths
+                    explorer: root
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                    }
+                }
+
+                LM.FilesSidebarSection {
+                    heading: "Drives"
+                    items: root.drives
+                    explorer: root
+                    anchors {
+                        top: pinnedSection.bottom
+                        topMargin: LM.Metrics.spaceSm
+                        left: parent.left
+                        right: parent.right
+                    }
+                }
+            }
+
             Flickable {
                 id: listingFlick
-                anchors.fill: parent
+                anchors {
+                    fill: parent
+                    leftMargin: 180
+                }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 contentWidth: width

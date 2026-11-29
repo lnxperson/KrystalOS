@@ -43,6 +43,8 @@ grep -q -- '--default-signal=INT' "${lumin_terminal}" \
     || fail "Lumin Terminal shell inherits script's ignored SIGINT"
 grep -q 'stdinEnabled: true' "${lumin_terminal}" \
     || fail "Lumin Terminal does not accept keyboard input"
+grep -q 'focusable: true' "${lumin_terminal}" \
+    || fail "Lumin Terminal panel cannot take keyboard focus"
 grep -q 'waitForEnd: false' "${lumin_terminal}" \
     || fail "Lumin Terminal collectors buffer until the shell exits"
 grep -q 'function sendKey(event)' "${lumin_terminal}" \
@@ -72,6 +74,18 @@ grep -q '"/usr/bin/xdg-open"' "${explorer}" \
     || fail "file explorer does not launch files"
 grep -q 'function parseListing(raw)' "${explorer}" \
     || fail "file explorer has no directory parser"
+grep -q 'function parseDrives(raw)' "${explorer}" \
+    || fail "file explorer has no drives parser"
+grep -q 'heading: "Pinned"' "${explorer}" \
+    || fail "file explorer has no pinned directories section"
+grep -q 'heading: "Drives"' "${explorer}" \
+    || fail "file explorer has no drives section"
+grep -q 'LM.Palette.pillTint' "${glass_dir}/FilesSidebarSection.qml" \
+    || fail "file explorer sidebar sections are not glass pills"
+grep -q 'LM.FilesSideLink' "${glass_dir}/FilesSidebarSection.qml" \
+    || fail "file explorer sidebar sections have no link rows"
+grep -q 'focusable: true' "${explorer}" \
+    || fail "file explorer panel cannot take keyboard focus"
 grep -q 'item: root.surfaceItem' "${glass_dir}/GlassLuminFilesWindow.qml" \
     || fail "file explorer blur region is not the whole surface"
 grep -q 'radius: root.surfaceItem.radius' \
@@ -90,10 +104,22 @@ grep -q 'property int freeX' "${movable}" \
     || fail "movable window has no stored free X position"
 grep -q 'property int freeY' "${movable}" \
     || fail "movable window has no stored free Y position"
-grep -q 'top: root.maximized ? 0 : root.freeY' "${movable}" \
+grep -q 'top: root.currentY' "${movable}" \
     || fail "movable window does not use margins for its top position"
-grep -q 'left: root.maximized ? 0 : root.freeX' "${movable}" \
+grep -q 'left: root.currentX' "${movable}" \
     || fail "movable window does not use margins for its left position"
+grep -q 'property int freeWidth' "${movable}" \
+    || fail "movable window has no stored free width"
+grep -q 'property int freeHeight' "${movable}" \
+    || fail "movable window has no stored free height"
+grep -q 'LM.ResizeHandle' "${movable}" \
+    || fail "movable window has no resize grips"
+grep -q 'property var targetWindow' "${glass_dir}/ResizeHandle.qml" \
+    || fail "resize grips cannot reach their window"
+grep -q 'Behavior on currentWidth' "${movable}" \
+    || fail "movable window does not animate geometry changes"
+grep -q 'ParallelAnimation' "${movable}" \
+    || fail "movable window has no open/close animation"
 grep -q 'enabled: root.movable && !root.maximized' "${movable}" \
     || fail "movable window drag area is not disabled while maximized"
 grep -q 'root.moveTo(' "${movable}" \
@@ -132,10 +158,11 @@ for mode in normal light; do
     fi
 
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
-        for module in WallpaperWindow MovableWindow HelloCardWindow WindowModel \
-                      WindowControls ForeignTitleBar LuminTerminalWindow \
-                      GlassLuminTerminalWindow LuminFilesWindow \
-                      GlassLuminFilesWindow; do
+        for module in WallpaperWindow MovableWindow ResizeHandle HelloCardWindow \
+                      WindowModel WindowControls ForeignTitleBar \
+                      LuminTerminalWindow GlassLuminTerminalWindow \
+                      LuminFilesWindow GlassLuminFilesWindow FilesSideLink \
+                      FilesSidebarSection; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

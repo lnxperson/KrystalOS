@@ -17,10 +17,8 @@ LM.MovableWindow {
     // Exposed so GlassHelloCardWindow can blur only the card, not the shadow.
     readonly property alias cardItem: card
 
-    // Window logic for this first native LuminOS surface. maximized, freeX
-    // and freeY come from LM.MovableWindow.
-    property bool collapsed: false
-    property bool closed: false
+    // Window state (closed, collapsed, maximized, free geometry and the
+    // KWin-style animations) lives in LM.MovableWindow.
 
     Component.onCompleted: {
         console.log('[LuminOS] hello card created');
@@ -31,10 +29,10 @@ LM.MovableWindow {
 
     surfaceFormat.opaque: false
     color: "transparent"
-    visible: !root.closed
 
-    implicitWidth: root.maximized ? (screen ? screen.width : 320) : 320
-    implicitHeight: root.collapsed ? 44 : (root.maximized ? (screen ? screen.height : 480) : 112)
+    freeWidth: 320
+    freeHeight: 112
+    collapsedHeight: 44
 
     // Soft drop shadow, drawn before the card so it stays behind it.
     Rectangle {
@@ -44,6 +42,8 @@ LM.MovableWindow {
         x: card.x + 2
         y: card.y + 5
         radius: card.radius
+        scale: root.windowScale
+        opacity: root.windowOpacity
         // A shadow under a fully transparent glass card would darken the
         // artwork, so only the opaque flat card gets one.
         color: LM.Environment.glass ? "transparent" : "#22000000"
@@ -55,6 +55,9 @@ LM.MovableWindow {
             fill: parent
             margins: root.maximized ? 0 : LM.Metrics.spaceSm
         }
+        transformOrigin: Item.Center
+        scale: root.windowScale
+        opacity: root.windowOpacity
         radius: root.maximized ? 0 : LM.Metrics.radius
         color: LM.Environment.glass ? LM.Palette.glassTint : LM.Palette.surface
         border {
@@ -115,11 +118,11 @@ LM.MovableWindow {
                 root.closed = true;
             }
             onMinimizeRequested: {
-                root.collapsed = !root.collapsed;
+                root.toggleMinimize();
                 console.log(`[LuminOS] hello card collapsed=${root.collapsed}`);
             }
             onMaximizeRequested: {
-                root.maximized = !root.maximized;
+                root.toggleMaximize();
                 console.log(`[LuminOS] hello card maximized=${root.maximized}`);
             }
         }

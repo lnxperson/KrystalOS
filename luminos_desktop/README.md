@@ -96,8 +96,12 @@ Quickshell requires module imports to resolve inside the config folder.
 - `LM.WallpaperWindow` — background layer below normal windows
 - `LM.MovableWindow` — base for LuminOS-owned windows; drag-to-move updates
   the layer-shell margins and restores the last free position after maximize.
+  It also owns the stored free size, eight resize grips, and KWin-style scale,
+  fade and eased-geometry animations for open, close, maximize and minimize.
   In Normal Mode it follows KWin's compositor cursor instead of mouse events on
   the moving surface, so the window cannot chase its own position and twitch
+- `LM.ResizeHandle` — one edge/corner resize grip, driven by the same cursor
+  bridge as dragging in Normal Mode and by accumulated local deltas in Light Mode
 - `LM.HelloCardWindow` — flat movable card with close / maximize / minimize buttons
 - `LM.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
 - `LM.WindowControlButton`, `LM.WindowControls` — the three reusable buttons
@@ -187,7 +191,9 @@ Quickshell moves bytes over pipes. `env(1)` resets the signals that `script`
 leaves ignored, so the PTY's `^C` really interrupts foreground commands.
 Keystrokes go straight to the PTY, so the shell's own line editor handles echo,
 history and shortcuts; Ctrl+C, Ctrl+D, Tab and arrow keys are forwarded as
-terminal control bytes. In Normal Mode
+terminal control bytes. The layer-shell surface is focusable and clicking the
+terminal body focuses its key sink before starting a drag, so typing works on
+both compositors. In Normal Mode
 `GlassLuminTerminalWindow` applies KWin's `BackgroundEffect` to the entire terminal
 surface, so the glass blur follows the same 12 px radius as the frame; Light
 Mode uses the flat base because sway has no backdrop-blur protocol.
@@ -206,7 +212,10 @@ directory's entries at a time; directories are listed first, then files sorted
 by name. Double-click (or Enter) opens a directory or hands a file to
 `xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
 ⌂ and ↻ provide parent, home and refresh. Up/Down, Enter, Backspace and F5 work
-from the keyboard.
+from the keyboard. The left side has a **Pinned** section with the standard home
+folders and a **Drives** section discovered under `/media`, `/mnt` and
+`/run/media/$USER`; each section is its own rounded glass pill, matching the
+titlebar controls.
 
 This first version is deliberately read-only: it browses and launches but does
 not yet create, rename, move or delete files. It also splits entries on tabs and
@@ -281,7 +290,8 @@ luminos_desktop/
 │   │   │   ├── Metrics.qml       # spacing, radius, animation values
 │   │   │   ├── Palette.qml       # mode-aware colours
 │   │   │   ├── WallpaperWindow.qml # background layer
-│   │   │   ├── MovableWindow.qml # draggable base for LuminOS-owned windows
+│   │   │   ├── MovableWindow.qml # draggable/resizable base for LuminOS windows
+│   │   │   ├── ResizeHandle.qml  # edge/corner resize grip
 │   │   │   ├── HelloCardWindow.qml # flat card base with window controls
 │   │   │   ├── GlassHelloCardWindow.qml # blurred Normal Mode card
 │   │   │   ├── WindowControlButton.qml
@@ -289,6 +299,8 @@ luminos_desktop/
 │   │   │   ├── TitleBar.qml
 │   │   │   ├── ForeignTitleBar.qml
 │   │   │   ├── GlassForeignTitleBar.qml
+│   │   │   ├── FilesSideLink.qml  # sidebar row
+│   │   │   ├── FilesSidebarSection.qml # rounded Pinned/Drives pill
 │   │   │   └── WindowModel.qml
 │   │   ├── wallpapers/
 │   │   │   └── default.jpg       # shipped test wallpaper
