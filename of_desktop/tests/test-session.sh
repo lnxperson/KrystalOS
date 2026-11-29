@@ -153,16 +153,16 @@ grep -q 'maximizedBorders.setTitle(barHeight)' "${decoration_dir}/main.qml" \
     || fail "maximized theme clears its title border and hides the bar"
 ! grep -q 'borders.setLeft' "${decoration_dir}/main.qml" \
     || fail "decoration theme uses QML-inaccessible border setters"
-grep -q 'Only the top corners curve' "${decoration_dir}/main.qml" \
-    || fail "decoration theme does not use a top-only rounded bar"
+grep -q 'Only the bottom corners curve' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not use a bottom-only rounded bar"
 grep -q 'import QtQuick.Shapes' "${decoration_dir}/main.qml" \
-    || fail "decoration theme has no shape for its top-only rounded bar"
+    || fail "decoration theme has no shape for its bottom-only rounded bar"
 grep -q 'PathSvg' "${decoration_dir}/main.qml" \
-    || fail "decoration bar has no explicit top-corner path"
-grep -q 'A 12 12 0 0 1 12 0' "${decoration_dir}/main.qml" \
-    || fail "decoration bar top-left corner is not a 12 px arc"
-grep -Fq 'L 0 ${titleRow.height} Z' "${decoration_dir}/main.qml" \
-    || fail "decoration bar bottom edge is not square"
+    || fail "decoration bar has no explicit bottom-corner path"
+grep -Fq 'M 0 0' "${decoration_dir}/main.qml" \
+    || fail "decoration bar top edge is not square"
+grep -q 'A 12 12 0 0 1' "${decoration_dir}/main.qml" \
+    || fail "decoration bar bottom corners are not 12 px arcs"
 grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not show the window icon next to the title"
 grep -q 'left: appIcon.right' "${decoration_dir}/main.qml" \
@@ -181,13 +181,15 @@ grep -q 'decorationMask = blurMaskSource.mask()' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not expose a QRegion blur mask"
 grep -q 'enabledBorders: FrameSvg.TopBorder | FrameSvg.LeftBorder | FrameSvg.RightBorder' \
     "${decoration_dir}/main.qml" \
-    || fail "decoration blur mask does not round only the top corners"
+    || fail "decoration blur mask does not keep the top border enabled"
 [[ -f "${decoration_dir}/mask.svg" ]] \
     || fail "decoration blur mask SVG is missing"
 grep -q 'id="mask-center"' "${decoration_dir}/mask.svg" \
     || fail "decoration blur mask is not a nine-slice FrameSvg"
+grep -Fq 'id="mask-topleft" x="0" y="0"' "${decoration_dir}/mask.svg" \
+    || fail "decoration blur mask top-left corner is not square"
 grep -q 'A 12,12' "${decoration_dir}/mask.svg" \
-    || fail "decoration blur mask does not have rounded top corners"
+    || fail "decoration blur mask does not have rounded bottom corners"
 grep -q 'contents/ui/mask.svg' "${of_root}/install.sh" \
     || fail "decoration blur mask is not installed"
 
