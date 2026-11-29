@@ -4,6 +4,7 @@
 // Normal Mode entrypoint: KWin compositor, liquid glass enabled.
 import Quickshell
 import QtQml
+import QtQml.Models
 import qs.common as OF
 
 Scope {
@@ -21,5 +22,25 @@ Scope {
     Variants {
         model: Quickshell.screens
         OF.GlassHelloCardWindow {}
+    }
+
+    // One overlay titlebar per foreign window. Instantiator keeps the
+    // PanelWindow instances alive while their ListModel rows update.
+    Instantiator {
+        model: OF.WindowModel.windows
+        delegate: OF.GlassForeignTitleBar {
+            windowId: model.winId
+            windowTitle: model.winTitle
+            windowAppId: model.winAppId
+            windowX: model.winX
+            windowY: model.winY
+            windowWidth: model.winWidth
+            windowHeight: model.winHeight
+            windowMaximized: model.winMaximized
+            windowMinimized: model.winMinimized
+            windowFullscreen: model.winFullscreen
+            windowActive: model.winActive
+            windowKind: model.winKind
+        }
     }
 }

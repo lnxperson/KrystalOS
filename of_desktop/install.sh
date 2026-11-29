@@ -7,9 +7,10 @@ set -euo pipefail
 of_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 destdir="${DESTDIR:-}"
 
-install -Dm755 "${of_root}/bin/openflow-mode"    "${destdir}/usr/local/bin/openflow-mode"
-install -Dm755 "${of_root}/bin/openflow-shell"   "${destdir}/usr/local/bin/openflow-shell"
-install -Dm755 "${of_root}/bin/openflow-session" "${destdir}/usr/local/bin/openflow-session"
+install -Dm755 "${of_root}/bin/openflow-mode"           "${destdir}/usr/local/bin/openflow-mode"
+install -Dm755 "${of_root}/bin/openflow-shell"          "${destdir}/usr/local/bin/openflow-shell"
+install -Dm755 "${of_root}/bin/openflow-session"        "${destdir}/usr/local/bin/openflow-session"
+install -Dm755 "${of_root}/bin/openflow-window-action"  "${destdir}/usr/local/bin/openflow-window-action"
 
 install -Dm644 "${of_root}/config/quickshell/openflow-normal/shell.qml" \
     "${destdir}/etc/xdg/quickshell/openflow-normal/shell.qml"
@@ -23,6 +24,8 @@ install -Dm644 "${of_root}/config/quickshell/wallpapers/default.jpg" \
     "${destdir}/etc/xdg/quickshell/wallpapers/default.jpg"
 install -Dm644 "${of_root}/config/glass.conf" \
     "${destdir}/etc/xdg/openflow/glass.conf"
+install -Dm644 "${of_root}/config/kwin/openflow-window-bridge.js" \
+    "${destdir}/etc/xdg/openflow/kwin/openflow-window-bridge.js"
 # Quickshell module imports must live inside each config folder. Symlinks let
 # both modes share one canonical copy of the modules.
 for mode in openflow-normal openflow-light; do

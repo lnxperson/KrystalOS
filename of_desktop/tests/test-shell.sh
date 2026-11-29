@@ -28,7 +28,7 @@ fi
 for mode in normal light; do
     output="$(
         timeout 5 env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen \
-            OPENFLOW_MODE="${mode}" qs -vv -n -p \
+            OPENFLOW_MODE="${mode}" OPENFLOW_DISABLE_WINDOW_BRIDGE=1 qs -vv -n -p \
             "${of_root}/config/quickshell/openflow-${mode}/shell.qml" 2>&1 || true
     )"
 
@@ -39,7 +39,8 @@ for mode in normal light; do
     fi
 
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
-        for module in WallpaperWindow HelloCardWindow; do
+        for module in WallpaperWindow HelloCardWindow WindowModel \
+                      WindowControls ForeignTitleBar; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

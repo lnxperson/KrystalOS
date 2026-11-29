@@ -22,6 +22,8 @@ foot
 kwin
 # window decorations / Qt style for KWin
 breeze
+# qdbus6, used to load the window bridge and perform window actions
+qt6-tools
 # X11 client support under Wayland
 xorg-xwayland
 

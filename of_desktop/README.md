@@ -3,8 +3,9 @@
 This folder is the foundation for the OpenFlow desktop. It decides which
 compositor runs, keeps Quickshell alive in the background, defines the package
 set, and provides a small shared QML module library plus a dev launcher with
-live reload. The first UI element is a small hello card; panels, a dock and a
-launcher are still intentionally absent.
+live reload. The first UI element is a small hello card with working window
+controls. Foreign application windows get an OpenFlow-drawn titlebar. Panels,
+a dock and a launcher are still intentionally absent.
 
 ## Architecture
 
@@ -18,8 +19,19 @@ openflow-session (one entry point)
         │           `qs -c <config>` (or `qs -p <path>` with the dev launcher)
         └── owns the compositor as a child
                 ├── normal → kwin_wayland   (liquid glass ON)
+                │       └── loads config/kwin/openflow-window-bridge.js
                 └── light  → sway -c <openflow config> (liquid glass OFF)
 ```
+
+Window state comes from the compositor through two adapters:
+
+| Mode | Source | Actions |
+| --- | --- | --- |
+| `normal` | KWin script prints JSON snapshots to `$XDG_RUNTIME_DIR/openflow/kwin.log`; Quickshell tails it | `openflow-window-action` generates and runs a short KWin script over D-Bus |
+| `light` | `swaymsg -t get_tree` polled every 350 ms | `openflow-window-action` calls `swaymsg` with a `[con_id=…]` selector |
+
+`OPENFLOW_DISABLE_WINDOW_BRIDGE=1` turns off both adapters; the offscreen shell
+test uses it so no compositor helpers are needed.
 
 Quickshell is always launched, in both modes. The difference is the **named
 Quickshell config** it loads:
@@ -57,8 +69,13 @@ Quickshell requires module imports to resolve inside the config folder.
 - `OF.Metrics` — spacing/radius/duration values
 - `OF.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
 - `OF.WallpaperWindow` — background layer below normal windows
-- `OF.HelloCardWindow` — flat card with a soft shadow and accent dot
+- `OF.HelloCardWindow` — flat card with close / maximize / minimize buttons
 - `OF.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
+- `OF.WindowControlButton`, `OF.WindowControls` — the three reusable buttons
+- `OF.TitleBar` — title text on the left, controls on the right
+- `OF.ForeignTitleBar`, `OF.GlassForeignTitleBar` — overlay titlebar for
+  non-OpenFlow windows (the glass variant blurs only the bar)
+- `OF.WindowModel` — compositor-neutral window list and action dispatcher
 
 The default artwork is `config/quickshell/wallpapers/default.jpg`. Replace it
 with a freely licensed image before shipping the ISO if you do not want to
@@ -77,6 +94,31 @@ can be added to `common/` and imported the same way from either mode.
 declares `property var modelData` rather than `required property var modelData`.
 Making it required makes QML reject the object before `Variants` can assign the
 screen, leaving no window at all.
+
+## Window controls
+
+The hello card keeps its buttons inside the card itself, as native OpenFlow
+surfaces will from now on. They close the card, toggle a collapsed 44 px state
+(minimize), or fill the screen (maximize). Clicking again restores the previous
+state.
+
+Application windows that OpenFlow does not own cannot host our QML buttons, so
+`ForeignTitleBar` draws a small overlay just above each window. The title sits
+on the left; the three buttons live in their own glass pill on the right. KWin
+decorations and sway borders are disabled so there is only one titlebar. The
+bar follows the compositor's reported geometry, updates when the window moves
+or changes, and is removed when the window closes.
+
+Known limitations:
+
+- Applications that draw **client-side decorations** (many GTK apps, Firefox)
+  still show their own titlebar underneath. Hiding those requires a per-app
+  protocol the base cannot control yet.
+- sway has no true minimize; the button moves the window to the scratchpad.
+  Drag-to-move from the overlay only enables floating mode on sway; dragging
+  itself is currently implemented for the KWin adapter.
+- Maximize state is driven by the compositor. Some applications ignore a
+  maximize request, and tiled KWin layouts constrain the resulting geometry.
 
 ## Dev loop
 
@@ -106,17 +148,26 @@ of_desktop/
 │   ├── openflow-mode             # get/set/toggle the persisted mode
 │   ├── openflow-shell            # background Quickshell launcher
 │   ├── openflow-session          # session entry point
+│   ├── openflow-window-action    # KWin/sway window action helper
 │   └── openflow-dev              # dev launcher (repo config + live reload)
 ├── config/
 │   ├── glass.conf                 # blur strength for Normal Mode
+│   ├── kwin/
+│   │   └── openflow-window-bridge.js # window snapshot script for KWin
 │   ├── quickshell/
 │   │   ├── common/               # shared QML modules
 │   │   │   ├── Environment.qml   # mode / glass / compositor
 │   │   │   ├── Metrics.qml       # spacing, radius, animation values
 │   │   │   ├── Palette.qml       # mode-aware colours
 │   │   │   ├── WallpaperWindow.qml # background layer
-│   │   │   ├── HelloCardWindow.qml # flat card base
-│   │   │   └── GlassHelloCardWindow.qml # blurred Normal Mode card
+│   │   │   ├── HelloCardWindow.qml # flat card base with window controls
+│   │   │   ├── GlassHelloCardWindow.qml # blurred Normal Mode card
+│   │   │   ├── WindowControlButton.qml
+│   │   │   ├── WindowControls.qml
+│   │   │   ├── TitleBar.qml
+│   │   │   ├── ForeignTitleBar.qml
+│   │   │   ├── GlassForeignTitleBar.qml
+│   │   │   └── WindowModel.qml
 │   │   ├── wallpapers/
 │   │   │   └── default.jpg       # shipped test wallpaper
 │   │   ├── openflow-normal/
@@ -125,10 +176,10 @@ of_desktop/
 │   │   └── openflow-light/
 │   │       ├── shell.qml              # plain shell entrypoint
 │   │       └── common -> ../common    # module symlink
-│   └── sway/config               # minimal sway config
+│   └── sway/config               # minimal sway config (no borders / swaybar)
 ├── install-deps.sh               # install manifest packages with pacman
 ├── install.sh                    # install scripts + configs into a rootfs
-└── tests/                        # mode, dev-launcher and offscreen shell tests
+└── tests/                        # mode, dev, session, window and shell tests
 ```
 
 ## Mode switching
@@ -176,12 +227,13 @@ base ISO profile stays untouched.
 DESTDIR=/path/to/rootfs ./of_desktop/install.sh
 ```
 
-This puts only the three session scripts (`openflow-mode`, `openflow-shell`,
-`openflow-session`) in `/usr/local/bin`, both shell entrypoints, the shared
-`common/` modules and the default wallpaper under `/etc/xdg/quickshell/`, the
-glass tuning file at `/etc/xdg/openflow/glass.conf`, and the sway config under
-`/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso profile,
-run install.sh against `build/work/x86_64/airootfs` during a build.
+This puts the session scripts (`openflow-mode`, `openflow-shell`,
+`openflow-session`, `openflow-window-action`) in `/usr/local/bin`, both shell
+entrypoints, the shared `common/` modules and the default wallpaper under
+`/etc/xdg/quickshell/`, the glass tuning file at `/etc/xdg/openflow/glass.conf`,
+the KWin window bridge under `/etc/xdg/openflow/kwin/`, and the sway config
+under `/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso
+profile, run install.sh against `build/work/x86_64/airootfs` during a build.
 
 Then start `openflow-session` from a TTY or display-manager session.
 
@@ -192,6 +244,7 @@ bash -n of_desktop/bin/* of_desktop/install.sh of_desktop/tests/*.sh
 of_desktop/tests/test-mode.sh
 of_desktop/tests/test-dev.sh
 of_desktop/tests/test-session.sh
+of_desktop/tests/test-window.sh
 of_desktop/tests/test-shell.sh          # needs qs; runs offscreen
 qmllint of_desktop/config/quickshell/common/*.qml \
         of_desktop/config/quickshell/openflow-*/shell.qml
@@ -221,6 +274,7 @@ Verify with `qs --version` and by starting a config — the warning should be go
 
 ## Deliberately not done yet
 
+- Client-side-decoration hiding, sway drag-to-move, true window snap layouts
 - Richer glass (refraction highlights), panels, dock, Start menu, Control Center
 - Display manager / autologin
 - Installer changes to boot straight into a desktop session

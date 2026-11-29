@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+//
+// Normal Mode foreign titlebar: same geometry and controls as the flat
+// version, plus real backdrop blur behind the bar.
+import Quickshell
+import Quickshell.Wayland
+
+ForeignTitleBar {
+    id: root
+
+    BackgroundEffect.blurRegion: Region {
+        item: root.barItem
+    }
+}

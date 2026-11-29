@@ -23,10 +23,13 @@ cat >"${tmpdir}/fakebin/kwin_wayland" <<EOF
 #!/usr/bin/env bash
 if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
     printf 'started\n' >"${tmpdir}/compositor_started"
+    printf 'kwin-stderr-marker\n' >&2
     trap '' INT
     trap 'printf "terminated\n" >"${tmpdir}/compositor"; exit 0' TERM
     while true; do sleep 0.1; done
 fi
+# Give the background bridge loader a moment to run before the session exits.
+sleep 0.3
 printf 'kwin\n' >"${tmpdir}/compositor"
 EOF
 cat >"${tmpdir}/fakebin/sway" <<EOF
@@ -34,8 +37,18 @@ cat >"${tmpdir}/fakebin/sway" <<EOF
 printf '%s\n' "\${*}" >"${tmpdir}/sway-args"
 printf 'sway\n' >"${tmpdir}/compositor"
 EOF
+cat >"${tmpdir}/fakebin/qdbus6" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"${tmpdir}/qdbus-calls"
+case "\$*" in
+    *loadScript*) printf '7\n' ;;
+    *) printf 'ok\n' ;;
+esac
+EOF
 chmod +x "${tmpdir}/fakebin/"*
 printf '# test config\n' >"${tmpdir}/sway-config"
+mkdir -p "${tmpdir}/config/kwin"
+printf '// test bridge\n' >"${tmpdir}/config/kwin/openflow-window-bridge.js"
 
 # A socket file lets openflow-shell skip its wait loop immediately.
 perl -MIO::Socket::UNIX -e \
@@ -44,6 +57,7 @@ perl -MIO::Socket::UNIX -e \
 
 export PATH="${tmpdir}/fakebin:${PATH}"
 export XDG_CONFIG_HOME="${tmpdir}/config"
+export OPENFLOW_CONFIG_DIR="${tmpdir}/config"
 export XDG_RUNTIME_DIR="${tmpdir}/runtime"
 export DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null"
 export OPENFLOW_WAYLAND_DISPLAY="wayland-test"
@@ -59,6 +73,10 @@ run_session() {
 
 [[ "$(OPENFLOW_MODE=normal run_session)" == "kwin" ]] \
     || fail "explicit normal mode did not select KWin"
+grep -q "loadScript ${tmpdir}/config/kwin/openflow-window-bridge.js openflow_window_bridge" \
+    "${tmpdir}/qdbus-calls" || fail "KWin window bridge was not loaded"
+grep -q "Script7 org.kde.kwin.Script.run" "${tmpdir}/qdbus-calls" \
+    || fail "KWin window bridge was not run"
 [[ "$(OPENFLOW_MODE=light run_session)" == "sway" ]] \
     || fail "explicit light mode did not select sway"
 grep -q -- "-c ${tmpdir}/sway-config" "${tmpdir}/sway-args" \
@@ -77,6 +95,8 @@ for _ in {1..50}; do
     sleep 0.1
 done
 [[ -f "${tmpdir}/compositor_started" ]] || fail "hanging compositor never started"
+grep -q 'kwin-stderr-marker' "${tmpdir}/runtime/openflow/kwin.log" \
+    || fail "KWin stderr was not captured to the bridge log"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do

@@ -43,6 +43,8 @@ case "${mode}" in
 esac
 
 export OPENFLOW_MODE="${mode}"
+# The window action helper is repo-only during development.
+export PATH="${of_root}/bin:${PATH}"
 # Point openflow-shell at an explicit QML file so a user config with the same
 # name cannot shadow the checkout we are developing against.
 export OPENFLOW_CONFIG_DIR="${config_dir}"

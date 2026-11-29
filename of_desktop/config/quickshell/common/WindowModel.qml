@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+//
+// Compositor-neutral list of foreign windows. Normal Mode tails a small KWin
+// bridge log; Light Mode polls sway's tree. The UI only sees stable roles, so
+// a future compositor adapter can be added without touching the titlebars.
+pragma Singleton
+
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import QtQml.Models
+import qs.common as OF
+
+Singleton {
+    id: root
+
+    readonly property bool bridgeEnabled:
+        Quickshell.env("OPENFLOW_DISABLE_WINDOW_BRIDGE") !== "1"
+    readonly property alias windows: windowModel
+
+    property int lastCount: -1
+
+    ListModel { id: windowModel }
+
+    Component.onCompleted: {
+        console.log(`[OpenFlow] window model ready (bridge=${root.bridgeEnabled})`);
+    }
+
+    function sync(list) {
+        const seen = {};
+        for (let i = 0; i < list.length; i++) seen[list[i].winId] = true;
+
+        for (let i = windowModel.count - 1; i >= 0; i--) {
+            if (!seen[windowModel.get(i).winId]) windowModel.remove(i);
+        }
+
+        for (let i = 0; i < list.length; i++) {
+            const data = list[i];
+            let row = -1;
+            for (let j = 0; j < windowModel.count; j++) {
+                if (windowModel.get(j).winId === data.winId) {
+                    row = j;
+                    break;
+                }
+            }
+
+            if (row === -1) {
+                windowModel.append(data);
+                continue;
+            }
+
+            const current = windowModel.get(row);
+            for (const key in data) {
+                if (current[key] !== data[key]) {
+                    windowModel.setProperty(row, key, data[key]);
+                }
+            }
+        }
+
+        if (windowModel.count !== lastCount) {
+            lastCount = windowModel.count;
+            console.log(`[OpenFlow] foreign windows: ${lastCount}`);
+        }
+    }
+
+    function handleKwinLine(line) {
+        const marker = line.indexOf("OFWIN ");
+        if (marker < 0) return;
+
+        let list;
+        try {
+            list = JSON.parse(line.slice(marker + 6));
+        } catch (e) {
+            return;
+        }
+        if (!Array.isArray(list)) return;
+
+        const out = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if (!w || w.resClass === "quickshell") continue;
+            if (!w.resClass && !w.caption) continue;
+            if (w.normalWindow === false) continue;
+            if (w.onCurrentDesktop === false) continue;
+            if (!(w.width > 0) || !(w.height > 0)) continue;
+
+            out.push({
+                winId: String(w.id),
+                winTitle: w.caption || "",
+                winAppId: w.resClass || "",
+                winX: Math.round(w.x),
+                winY: Math.round(w.y),
+                winWidth: Math.round(w.width),
+                winHeight: Math.round(w.height),
+                winMaximized: w.maximizeMode === 3 || w.maximized === true,
+                winMinimized: w.minimized === true,
+                winFullscreen: w.fullscreen === true,
+                winActive: w.active === true,
+                winKind: "kwin"
+            });
+        }
+
+        sync(out);
+    }
+
+    function parseSwayTree(text) {
+        let tree;
+        try {
+            tree = JSON.parse(text);
+        } catch (e) {
+            return;
+        }
+
+        const out = [];
+        function walk(node) {
+            if (!node) return;
+
+            const appId = node.app_id || "";
+            const hasWindow = appId.length > 0
+                || (node.window !== null && node.window !== undefined);
+
+            if (hasWindow
+                    && node.visible !== false
+                    && node.rect
+                    && node.rect.width > 0
+                    && node.rect.height > 0
+                    && appId !== "quickshell") {
+                out.push({
+                    winId: String(node.id),
+                    winTitle: node.name || "",
+                    winAppId: appId,
+                    winX: Math.round(node.rect.x),
+                    winY: Math.round(node.rect.y),
+                    winWidth: Math.round(node.rect.width),
+                    winHeight: Math.round(node.rect.height),
+                    // sway uses fullscreen for both "maximize" and real
+                    // fullscreen, so keep the titlebar available to restore.
+                    winMaximized: (node.fullscreen_mode || 0) !== 0,
+                    winMinimized: false,
+                    winFullscreen: false,
+                    winActive: node.focused === true,
+                    winKind: "sway"
+                });
+            }
+
+            const groups = ["nodes", "floating_nodes"];
+            for (let i = 0; i < groups.length; i++) {
+                const children = node[groups[i]];
+                if (Array.isArray(children)) {
+                    for (let j = 0; j < children.length; j++) walk(children[j]);
+                }
+            }
+        }
+
+        walk(tree);
+        sync(out);
+    }
+
+    function runAction(action, id) {
+        if (!root.bridgeEnabled) return;
+        if (actionProcess.running) return;
+
+        const command = ["openflow-window-action", action];
+        if (id !== undefined && id !== null && String(id).length > 0) {
+            command.push(String(id));
+        }
+        actionProcess.exec(command);
+    }
+
+    function closeWindow(id) { runAction("close", id); }
+    function minimizeWindow(id) { runAction("minimize", id); }
+    function restoreWindow(id) { runAction("restore", id); }
+    function toggleMaximize(id) { runAction("maximize", id); }
+    function activate(id) { runAction("activate", id); }
+    function beginMove(id) { runAction("move", id); }
+
+    Process {
+        id: kwinTail
+        running: root.bridgeEnabled && OF.Environment.glass
+        command: [
+            "bash", "-c",
+            "log=\"${OPENFLOW_KWIN_LOG:-$XDG_RUNTIME_DIR/openflow/kwin.log}\"; " +
+            "for i in $(seq 1 30); do [ -f \"$log\" ] && break; sleep 0.1; done; " +
+            "[ -f \"$log\" ] || exit 0; exec tail -n 50 -F \"$log\""
+        ]
+        stdout: SplitParser {
+            onRead: data => root.handleKwinLine(data)
+        }
+        stderr: SplitParser {
+            onRead: data => {}
+        }
+    }
+
+    Process {
+        id: swayTree
+        command: [
+            "bash", "-c",
+            "sock=$(ls -t \"$XDG_RUNTIME_DIR\"/sway-ipc.*.sock 2>/dev/null | head -n1); " +
+            "[ -n \"$sock\" ] || exit 0; SWAYSOCK=\"$sock\" exec swaymsg -t get_tree"
+        ]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                if (text.length > 0) root.parseSwayTree(text);
+            }
+        }
+        stderr: SplitParser {
+            onRead: data => {}
+        }
+    }
+
+    Timer {
+        interval: 350
+        repeat: true
+        running: root.bridgeEnabled && !OF.Environment.glass
+        onTriggered: {
+            if (!swayTree.running) swayTree.running = true;
+        }
+    }
+
+    Process {
+        id: actionProcess
+        stderr: SplitParser {
+            onRead: data => {}
+        }
+    }
+
+    // A shell reload loses any snapshot that was printed before the tail
+    // process attached. Ask the bridge for one current snapshot shortly after
+    // startup. In Light Mode the poller already does this, so the action is a
+    // no-op.
+    Timer {
+        interval: 1200
+        repeat: false
+        running: root.bridgeEnabled
+        onTriggered: root.runAction("refresh")
+    }
+}

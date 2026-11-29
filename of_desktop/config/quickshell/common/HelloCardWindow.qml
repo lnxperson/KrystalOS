@@ -17,6 +17,11 @@ PanelWindow {
     // Exposed so GlassHelloCardWindow can blur only the card, not the shadow.
     readonly property alias cardItem: card
 
+    // Window logic for this first native OpenFlow surface.
+    property bool maximized: false
+    property bool collapsed: false
+    property bool closed: false
+
     Component.onCompleted: {
         console.log('[OpenFlow] hello card created');
     }
@@ -29,23 +34,25 @@ PanelWindow {
         left: true
     }
     margins {
-        top: OF.Metrics.spaceLg * 3
-        left: OF.Metrics.spaceLg * 3
+        top: root.maximized ? 0 : OF.Metrics.spaceLg * 3
+        left: root.maximized ? 0 : OF.Metrics.spaceLg * 3
     }
 
     surfaceFormat.opaque: false
     color: "transparent"
+    visible: !root.closed
 
-    implicitWidth: 320
-    implicitHeight: 112
+    implicitWidth: root.maximized ? (screen ? screen.width : 320) : 320
+    implicitHeight: root.collapsed ? 44 : (root.maximized ? (screen ? screen.height : 480) : 112)
 
     // Soft drop shadow, drawn before the card so it stays behind it.
     Rectangle {
+        visible: !root.maximized
         width: card.width
         height: card.height
         x: card.x + 2
         y: card.y + 5
-        radius: OF.Metrics.radius
+        radius: card.radius
         // A shadow under a fully transparent glass card would darken the
         // artwork, so only the opaque flat card gets one.
         color: OF.Environment.glass ? "transparent" : "#22000000"
@@ -55,28 +62,17 @@ PanelWindow {
         id: card
         anchors {
             fill: parent
-            margins: OF.Metrics.spaceSm
+            margins: root.maximized ? 0 : OF.Metrics.spaceSm
         }
-        radius: OF.Metrics.radius
+        radius: root.maximized ? 0 : OF.Metrics.radius
         color: OF.Environment.glass ? OF.Palette.glassTint : OF.Palette.surface
         border {
             width: 1
             color: OF.Palette.border
         }
 
-        Rectangle {
-            width: OF.Metrics.spaceSm
-            height: OF.Metrics.spaceSm
-            radius: width / 2
-            color: OF.Palette.accent
-            anchors {
-                left: parent.left
-                top: parent.top
-                margins: OF.Metrics.spaceMd
-            }
-        }
-
         Column {
+            visible: !root.collapsed
             anchors.centerIn: parent
             spacing: OF.Metrics.spaceSm
 
@@ -96,6 +92,44 @@ PanelWindow {
                 color: OF.Palette.foreground
                 opacity: 0.75
                 font.pixelSize: 13
+            }
+        }
+
+        Text {
+            visible: root.collapsed
+            anchors {
+                left: parent.left
+                leftMargin: OF.Metrics.spaceMd
+                verticalCenter: parent.verticalCenter
+            }
+            text: "OpenFlow"
+            color: OF.Palette.foreground
+            font {
+                pixelSize: 14
+                bold: true
+            }
+        }
+
+        WindowControls {
+            anchors {
+                top: parent.top
+                right: parent.right
+                margins: OF.Metrics.spaceSm
+            }
+            maximized: root.maximized
+            foreground: OF.Palette.foreground
+
+            onCloseRequested: {
+                console.log('[OpenFlow] hello card closed');
+                root.closed = true;
+            }
+            onMinimizeRequested: {
+                root.collapsed = !root.collapsed;
+                console.log(`[OpenFlow] hello card collapsed=${root.collapsed}`);
+            }
+            onMaximizeRequested: {
+                root.maximized = !root.maximized;
+                console.log(`[OpenFlow] hello card maximized=${root.maximized}`);
             }
         }
     }

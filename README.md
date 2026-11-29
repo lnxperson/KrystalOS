@@ -19,7 +19,7 @@ An open source alternative and clone of FlowOS, the easy-to-use Linux distributi
 | Package extension | ✅ Done | Edit `packages.x86_64`, or use optional `packages.local` |
 | Live shell / tools | ✅ Done | Root shell, no password; `nano`, `less`, `arch-install-scripts` |
 | Installer | ❌ Not started | No guided "install to disk" flow yet |
-| Desktop environment | 🚧 In progress | Base scaffolding + shared QML modules + wallpaper + first glass hello card in [`of_desktop/`](of_desktop/) |
+| Desktop environment | 🚧 In progress | Base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`of_desktop/`](of_desktop/) |
 | App compatibility layers | ❌ Not started | Windows/Android/macOS app support is a long-term goal |
 | Branding / themes | ❌ Not started | Only ISO name, label, hostname and boot menus are branded |
 | ARM / 32-bit | ❌ Not started | x86_64 only |
@@ -32,8 +32,9 @@ Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
    Reproducible, bootable ISO with an easy-to-expand package list.
 2. **Desktop environment** ← *we are here*
    Base layer (KWin/sway modes + Quickshell), shared QML modules, a live-reload
-   dev launcher and the first glass hello card live in [`of_desktop/`](of_desktop/).
-   Next: richer glass, panels, settings, core apps. No dock yet.
+   dev launcher, the first glass hello card and basic window controls live in
+   [`of_desktop/`](of_desktop/). Next: richer glass, panels, settings, core
+   apps. No dock yet.
 3. **Installer**
    A guided path from the live ISO to an installed system.
 4. **OpenFlow identity**

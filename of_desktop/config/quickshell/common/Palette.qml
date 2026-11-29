@@ -18,4 +18,15 @@ Singleton {
     readonly property color surface: glass ? "#1b222c" : "#ffffff"
     readonly property color glassTint: glass ? "#00ffffff" : "#00000000"
     readonly property color border: glass ? "#26ffffff" : "#d0d7de"
+
+    // Foreign-window chrome. The card itself is intentionally invisible glass,
+    // but a titlebar needs a little tint so its text stays readable.
+    readonly property color titleBarTint: glass ? "#14ffffff" : "#ffffff"
+    readonly property color titleBarBorder: glass ? "#2bffffff" : "#d0d7de"
+    readonly property color pillTint: glass ? "#1fffffff" : "#f0f1f3"
+    readonly property color pillBorder: glass ? "#33ffffff" : "#d0d7de"
+
+    readonly property color controlHover: glass ? "#29ffffff" : "#14000000"
+    readonly property color controlPressed: glass ? "#3dffffff" : "#22000000"
+    readonly property color dangerHover: "#d94a42"
 }
