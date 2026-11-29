@@ -86,6 +86,33 @@ Rectangle {
                     menu.close();
                 }
             });
+            rows.push({
+                label: "Copy",
+                hint: "Ctrl+C",
+                run: function() {
+                    menu.explorer.copyItem(targetPath);
+                    menu.close();
+                }
+            });
+        }
+        rows.push({
+            label: "Paste",
+            hint: "Ctrl+V",
+            enabled: !!menu.explorer.clipboardPath,
+            run: function() {
+                menu.explorer.paste();
+                menu.close();
+            }
+        });
+        if (entry) {
+            rows.push({
+                label: "Delete",
+                hint: "Del",
+                run: function() {
+                    menu.explorer.remove(targetPath);
+                    menu.close();
+                }
+            });
         }
         rows.push({
             label: "Copy Path",
@@ -246,6 +273,7 @@ Rectangle {
             LM.FilesContextAction {
                 label: modelData.label
                 hint: modelData.hint
+                enabled: modelData.enabled !== false
                 onTriggered: modelData.run()
             }
         }

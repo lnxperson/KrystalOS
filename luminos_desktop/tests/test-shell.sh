@@ -256,7 +256,11 @@ grep -q 'Qt.Key_R' "${explorer}" \
 grep -q 'Qt.Key_H' "${explorer}" \
     || fail "file explorer has no home shortcut"
 grep -q 'Qt.Key_C' "${explorer}" \
-    || fail "file explorer has no copy path shortcut"
+    || fail "file explorer has no copy shortcut"
+grep -q 'Qt.Key_V' "${explorer}" \
+    || fail "file explorer has no paste shortcut"
+grep -q 'Qt.Key_Delete' "${explorer}" \
+    || fail "file explorer has no delete shortcut"
 grep -q 'Qt.AltModifier' "${explorer}" \
     || fail "file explorer has no Alt shortcuts"
 grep -q 'Qt.Key_Escape && contextMenu.open' "${explorer}" \
@@ -281,6 +285,36 @@ grep -Fq '"/usr/bin/bsdtar", "-xf"' "${explorer}" \
     || fail "extract does not use bsdtar"
 grep -q 'id: archiveJob' "${explorer}" \
     || fail "compress and extract have no background job"
+grep -Fq 'label: "Copy"' "${context_menu}" \
+    || fail "context menu has no copy file action"
+grep -Fq 'label: "Paste"' "${context_menu}" \
+    || fail "context menu has no paste action"
+grep -Fq 'label: "Delete"' "${context_menu}" \
+    || fail "context menu has no delete action"
+grep -q 'property bool enabled' "${context_action}" \
+    || fail "context menu rows cannot be disabled"
+grep -Fq 'enabled: modelData.enabled !== false' "${context_menu}" \
+    || fail "context menu does not pass row enabled state"
+grep -q 'property string clipboardPath' "${explorer}" \
+    || fail "file explorer cannot stage a copied file"
+grep -q 'function copyItem' "${explorer}" \
+    || fail "file explorer cannot copy a file"
+grep -Fq 'content.copyItem(entry.path)' "${explorer}" \
+    || fail "Ctrl+C does not stage the selected file"
+grep -q 'function paste' "${explorer}" \
+    || fail "file explorer cannot paste a file"
+grep -Fq '/usr/bin/cp -a' "${explorer}" \
+    || fail "paste does not preserve the copied file"
+grep -q 'function remove' "${explorer}" \
+    || fail "file explorer cannot delete a file"
+grep -Fq 'content.remove(entry.path)' "${explorer}" \
+    || fail "Delete does not remove the selected file"
+grep -Fq '"$trash/files"' "${explorer}" \
+    || fail "deleted files are not moved to the local trash"
+grep -q 'function trashInfoPath' "${explorer}" \
+    || fail "deleted files have no trash metadata"
+grep -q 'id: fileJob' "${explorer}" \
+    || fail "copy, paste and delete have no background job"
 grep -q 'noticeText' "${explorer}" \
     || fail "file explorer has no completion notice"
 grep -q 'LM.FileIcon' "${explorer}" \

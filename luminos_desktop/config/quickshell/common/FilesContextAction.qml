@@ -10,6 +10,7 @@ Item {
 
     property string label: ""
     property string hint: ""
+    property bool enabled: true
     signal triggered()
 
     width: parent ? parent.width : 200
@@ -18,7 +19,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 6
-        color: actionMouse.containsMouse
+        color: action.enabled && actionMouse.containsMouse
             ? LM.Palette.controlHover : "transparent"
     }
 
@@ -30,6 +31,7 @@ Item {
         }
         text: action.label
         color: LM.Palette.foreground
+        opacity: action.enabled ? 1 : 0.4
         font.pixelSize: 12
     }
 
@@ -42,13 +44,14 @@ Item {
         visible: !!action.hint
         text: action.hint
         color: LM.Palette.foreground
-        opacity: 0.5
+        opacity: action.enabled ? 0.5 : 0.2
         font.pixelSize: 10
     }
 
     MouseArea {
         id: actionMouse
         anchors.fill: parent
+        enabled: action.enabled
         hoverEnabled: true
         onClicked: action.triggered()
     }

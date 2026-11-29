@@ -230,13 +230,15 @@ by name. Double-click (or Enter) opens a directory or hands a file to
 the filesystem by name, skipping virtual filesystems and showing full paths for
 matches; Ctrl+F focuses it and Escape clears it. Up/Down and Enter navigate and
 open; Ctrl+L focuses the address bar, Ctrl+R refreshes, Ctrl+H goes home, Alt+↑
-and Backspace go to the parent, and Ctrl+C copies the selected path. A
-right-click on a result or empty list space opens a context menu with Open, Open
-With, Copy Path, Copy Name, Parent Folder, Home and Refresh. Files and folders
-also offer **Compress…**, which writes a `.zip` next to the item with `bsdtar`;
-right-clicking an archive skips the menu and extracts it into the same folder
-right away. Right-clicking a sidebar entry opens a shorter menu instead: Pinned
-folders get Open Folder, Copy Path, Copy Name, Compress,
+and Backspace go to the parent. Ctrl+C copies the selected file or folder (and
+also places its path on the text clipboard), Ctrl+V pastes it into the current
+folder, and Delete moves it to `~/.local/share/Trash`. A right-click on a result
+or empty list space opens a context menu with Open, Open With, Compress, Copy,
+Paste, Delete, Copy Path, Copy Name, Parent Folder, Home and Refresh. Files and
+folders also offer **Compress…**, which writes a `.zip` next to the item with
+`bsdtar`; right-clicking an archive skips the menu and extracts it into the same
+folder right away. Right-clicking a sidebar entry opens a shorter menu instead:
+Pinned folders get Open Folder, Copy Path, Copy Name, Compress,
 Move Up and Move Down; Drives get Open Drive, Copy Path, Copy Name, Refresh
 Drives and Home. Escape or an outside click dismisses either menu. File and
 folder names show Breeze icons for their type (folder, image, video, audio,

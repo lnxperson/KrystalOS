@@ -46,6 +46,9 @@ Item {
     property string errorText: ""
     property string noticeText: ""
     property string noticePending: ""
+    // Staged file/folder for Ctrl+V and the Paste menu action. Text clipboard
+    // still receives the same path so external apps can paste it as text.
+    property string clipboardPath: ""
 
     function normalizePath(value) {
         let path = String(value || "").trim();
@@ -284,6 +287,100 @@ Item {
         ]);
     }
 
+    function trashInfoPath(path) {
+        return String(path || "")
+            .replace(/%/g, "%25")
+            .replace(/#/g, "%23")
+            .replace(/\?/g, "%3F")
+            .replace(/ /g, "%20");
+    }
+
+    function isSameOrBelow(path, ancestor) {
+        const child = String(path || "").replace(/\/+$/, "") || "/";
+        const parent = String(ancestor || "").replace(/\/+$/, "") || "/";
+        if (child === parent) return true;
+        if (parent === "/") return child.startsWith("/");
+        return child.startsWith(parent + "/");
+    }
+
+    function copyItem(path) {
+        const trimmed = String(path || "").replace(/\/+$/, "");
+        if (!trimmed || trimmed === "/") {
+            content.errorText = "Cannot copy the root folder";
+            return;
+        }
+        content.clipboardPath = trimmed;
+        Quickshell.clipboardText = trimmed;
+        content.errorText = "";
+        content.noticeText = "Copied " + (trimmed.split("/").pop() || trimmed);
+        noticeTimer.restart();
+    }
+
+    function paste() {
+        const source = content.clipboardPath;
+        if (!source) {
+            content.errorText = "Nothing to paste";
+            return;
+        }
+        const parent = content.currentPath;
+        const base = source.split("/").pop() || source;
+        if (content.isSameOrBelow(parent, source)) {
+            content.errorText = "Cannot paste a folder into itself";
+            return;
+        }
+        content.errorText = "";
+        content.noticePending = "Pasted " + base + " here";
+        fileJob.exec([
+            "/usr/bin/bash", "-c",
+            'dest="$1/$2"; if [ -e "$dest" ]; then '
+                + 'echo "Destination already exists" >&2; exit 1; fi; '
+                + '/usr/bin/cp -a -- "$0" "$dest"',
+            source, parent, base
+        ]);
+    }
+
+    function remove(path) {
+        const trimmed = String(path || "").replace(/\/+$/, "");
+        if (!trimmed || trimmed === "/") {
+            content.errorText = "Cannot delete the root folder";
+            return;
+        }
+        const base = trimmed.split("/").pop() || trimmed;
+        const dataHome = String(Quickshell.env("XDG_DATA_HOME") || "");
+        const trashRoot = (dataHome || content.homePath + "/.local/share")
+            + "/Trash";
+        if (content.clipboardPath === trimmed) content.clipboardPath = "";
+        content.selectedIndex = -1;
+        content.errorText = "";
+        content.noticePending = "Moved " + base + " to Trash";
+        fileJob.exec([
+            "/usr/bin/bash", "-c",
+            [
+                'trash="$0"; source="$1"; name="$2"; encoded="$3"; date="$4"',
+                'mkdir -p "$trash/files" "$trash/info" || exit 1',
+                'target="$trash/files/$name"; n=1',
+                'while [ -e "$target" ]; do '
+                    + 'target="$trash/files/$name.$n"; n=$((n + 1)); done',
+                'mv -- "$source" "$target" || exit 1',
+                'base=$(basename "$target")',
+                'printf \'[Trash Info]\\nPath=%s\\nDeletionDate=%s\\n\' '
+                    + '"$encoded" "$date" > "$trash/info/$base.trashinfo" || exit 1'
+            ].join("; "),
+            trashRoot, trimmed, base,
+            content.trashInfoPath(trimmed),
+            new Date().toISOString().slice(0, 19)
+        ]);
+    }
+
+    function reloadAfterChange() {
+        if (content.searchActive) {
+            content.startSearch();
+            return;
+        }
+        listing.running = false;
+        listing.exec(content.buildListingCommand(content.currentPath));
+    }
+
     function activate(index) {
         if (index < 0 || index >= content.visibleEntries.length) return;
         content.selectedIndex = index;
@@ -321,6 +418,7 @@ Item {
         search.running = false;
         opener.running = false;
         archiveJob.running = false;
+        fileJob.running = false;
         driveScan.running = false;
     }
 
@@ -331,6 +429,8 @@ Item {
             listing.running = false;
             search.running = false;
             opener.running = false;
+            archiveJob.running = false;
+            fileJob.running = false;
             driveScan.running = false;
             console.log("[LuminOS] file explorer closed");
         }
@@ -402,8 +502,30 @@ Item {
             if (exitCode === 0) {
                 content.noticeText = content.noticePending;
                 noticeTimer.restart();
-                listing.running = false;
-                listing.exec(content.buildListingCommand(content.currentPath));
+                content.reloadAfterChange();
+            } else {
+                content.noticePending = "";
+            }
+        }
+    }
+
+    Process {
+        id: fileJob
+        environment: ({ "LC_ALL": "C" })
+
+        stdout: StdioCollector { waitForEnd: false }
+        stderr: StdioCollector {
+            waitForEnd: false
+            onDataChanged: {
+                const message = String(this.text || "").trim();
+                content.errorText = message ? message.split("\n")[0] : "";
+            }
+        }
+        onExited: function(exitCode) {
+            if (exitCode === 0) {
+                content.noticeText = content.noticePending;
+                noticeTimer.restart();
+                content.reloadAfterChange();
             } else {
                 content.noticePending = "";
             }
@@ -966,7 +1088,7 @@ Item {
                 if (control && event.key === Qt.Key_C
                     && content.selectedIndex >= 0) {
                     const entry = content.visibleEntries[content.selectedIndex];
-                    if (entry) Quickshell.clipboardText = entry.path;
+                    if (entry) content.copyItem(entry.path);
                     event.accepted = true;
                     return true;
                 }
@@ -976,6 +1098,11 @@ Item {
                     return true;
                 }
                 if (pathInput.activeFocus || searchInput.activeFocus) return false;
+                if (control && event.key === Qt.Key_V) {
+                    content.paste();
+                    event.accepted = true;
+                    return true;
+                }
                 if (event.key === Qt.Key_Up) {
                     content.moveSelection(-1);
                     event.accepted = true;
@@ -988,6 +1115,11 @@ Item {
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Backspace) {
                     content.openPath(content.parentPath(content.currentPath));
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Delete
+                    && content.selectedIndex >= 0) {
+                    const entry = content.visibleEntries[content.selectedIndex];
+                    if (entry) content.remove(entry.path);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_F5) {
                     content.refresh();
