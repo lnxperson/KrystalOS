@@ -278,8 +278,8 @@ instead of launching an external application. One surface handles three modes:
 Recognition is extension-based and covers common code, config, markup, data,
 image and media formats. The ISO includes `qt6-multimedia-ffmpeg` for playback,
 `qt6-imageformats` for TIFF, TGA, MNG and WBMP, and `ffmpeg` as a fallback for
-images Qt cannot decode directly, such as WebP, AVIF and HEIC. Ambiguous `.ts`
-files stay in the text editor as TypeScript; MPEG transport streams use
+images Qt cannot decode directly, such as WebP. Ambiguous `.ts` files stay in
+the text editor as TypeScript; MPEG transport streams use
 `.m2ts`/`.mts`/`.m2t`.
 
 Each session gets its own native KWin window in Normal Mode, with the same
