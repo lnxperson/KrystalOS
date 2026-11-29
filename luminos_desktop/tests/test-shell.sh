@@ -170,10 +170,12 @@ grep -q 'root.startSystemResize(edges)' "${decorated}" \
     || fail "Normal Mode app base cannot start a compositor resize"
 grep -q 'org.quickshell' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
     || fail "KWin bridge does not recognise native LuminOS toplevels"
-grep -q 'title=Lumin Terminal' "${luminos_root}/bin/luminos-session" \
-    || fail "Normal Mode has no initial geometry for Lumin Terminal"
-grep -q 'title=Lumin Files' "${luminos_root}/bin/luminos-session" \
-    || fail "Normal Mode has no initial geometry for Lumin Files"
+grep -q 'Placement=Smart' "${luminos_root}/bin/luminos-session" \
+    || fail "Normal Mode does not spread native apps out with Smart placement"
+! grep -q 'positionrule=' "${luminos_root}/bin/luminos-session" \
+    || fail "a position rule would make native LuminOS apps immovable"
+! grep -q 'sizerule=' "${luminos_root}/bin/luminos-session" \
+    || fail "a size rule would make native LuminOS apps unresizable"
 
 grep -q 'LM.MovableWindow' "${glass_dir}/HelloCardWindow.qml" \
     || fail "hello card does not use the movable window base"

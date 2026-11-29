@@ -177,9 +177,10 @@ which disables the Quickshell overlay path in Normal Mode.
 
 LuminOS's own apps take the same route there: the hello card, Lumin Terminal and
 Lumin Files are `FloatingWindow` toplevels, so KWin supplies their frame and
-window management instead of Quickshell resizing layer-shell surfaces. Their
-initial positions come from title-matched KWin rules written by
-`luminos-session`, and the bridge ignores both `quickshell` and `org.quickshell`
+window management instead of Quickshell resizing layer-shell surfaces. The
+session sets KWin's Smart placement to spread them out at startup and deliberately
+writes no position or size rules — KWin marks a Wayland toplevel immovable when
+either rule is present. The bridge ignores both `quickshell` and `org.quickshell`
 surfaces so no overlay titlebar is ever drawn over them.
 
 GTK applications need one more adjustment in both modes: libadwaita still

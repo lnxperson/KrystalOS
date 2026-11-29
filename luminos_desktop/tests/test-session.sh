@@ -39,16 +39,18 @@ if [[ -n "\${LUMINOS_TEST_HANG:-}" ]]; then
         && printf 'tiling-disabled\n' >"${tmpdir}/tiling-disabled"
     grep -q '^libluminosbottomcornersEnabled=true' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'bottom-corners-enabled\n' >"${tmpdir}/bottom-corners-enabled"
+    grep -q '^Placement=Smart' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && printf 'smart-placement\n' >"${tmpdir}/smart-placement"
     printf '%s\n' "\${QT_PLUGIN_PATH:-}" >"${tmpdir}/qt-plugin-path"
     grep -q '^library=org.kde.kwin.aurorae' "\${XDG_CONFIG_HOME}/kwinrc" \
         && grep -q '^theme=luminos' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'decoration-configured\n' >"${tmpdir}/decoration-configured"
     grep -q '^decorationpolicy=server' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
         && printf 'csd-forced\n' >"${tmpdir}/csd-forced"
-    grep -q '^title=Lumin Terminal$' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
-        && grep -q '^title=Lumin Files$' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
-        && grep -q '^positionrule=2' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
-        && printf 'native-geometry-rules\n' >"${tmpdir}/native-geometry-rules"
+    grep -q '^count=1$' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && ! grep -q '^position=' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && ! grep -q '^size=' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && printf 'native-windows-movable\n' >"${tmpdir}/native-windows-movable"
     printf '%s\n' "\${LUMINOS_NATIVE_TITLEBARS:-}" >"${tmpdir}/native-titlebars"
     printf '%s\n' "\${XDG_DATA_DIRS:-}" >"${tmpdir}/xdg-data-dirs"
     trap '' INT
@@ -171,8 +173,10 @@ grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
     || fail "KWin was not configured to use the LuminOS decoration"
 [[ -f "${tmpdir}/csd-forced" ]] \
     || fail "client-side decorated apps were not forced to server decorations"
-[[ -f "${tmpdir}/native-geometry-rules" ]] \
-    || fail "Normal Mode native apps have no initial geometry rules"
+[[ -f "${tmpdir}/smart-placement" ]] \
+    || fail "KWin was not told to spread native apps out without geometry rules"
+[[ -f "${tmpdir}/native-windows-movable" ]] \
+    || fail "Normal Mode native apps have geometry rules that block moving"
 [[ -f "${tmpdir}/gtk-css-installed" ]] \
     || fail "LuminOS GTK frame CSS was not installed into the session config"
 [[ -f "${tmpdir}/user-gtk-css-preserved" ]] \
