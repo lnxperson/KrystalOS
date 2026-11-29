@@ -107,7 +107,9 @@ with a freely licensed image before shipping the ISO if you do not want to
 redistribute the current test wallpaper. Normal Mode instantiates
 `GlassHelloCardWindow`, which adds real backdrop blur through `BackgroundEffect`
 when the compositor supports `ext-background-effect-v1`; Light Mode uses the flat
-`HelloCardWindow` directly.
+`HelloCardWindow` directly. The glass blur regions follow their surfaces:
+the hello card uses its live card radius, and the overlay titlebar rounds only
+its top corners.
 
 Blur strength is modular: `config/glass.conf` controls KWin's `BlurStrength`.
 Lower is softer. The session applies it through an isolated temporary KWin
@@ -155,8 +157,6 @@ dragging and make windows appear to move in steps.
 
 Known limitations:
 
-- Native KWin decorations cannot use the same Quickshell backdrop blur as the
-  hello card; the frame uses a translucent tint instead.
 - sway has no true minimize; the button moves the window to the scratchpad.
   Drag-to-move from the Light Mode overlay only enables floating mode on sway.
 - Maximize state is driven by the compositor. Some applications ignore a

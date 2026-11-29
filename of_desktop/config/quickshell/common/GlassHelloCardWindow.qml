@@ -15,5 +15,7 @@ HelloCardWindow {
     // colour; this supplies the refraction/blur.
     BackgroundEffect.blurRegion: Region {
         item: root.cardItem
+        // Follow the card itself: 12 px normally, 0 when it fills the screen.
+        radius: root.cardItem.radius
     }
 }

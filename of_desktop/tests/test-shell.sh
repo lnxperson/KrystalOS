@@ -19,6 +19,16 @@ if grep -R -n 'required property var modelData' "${of_root}/config/quickshell"; 
     fail "Variants delegates must not declare modelData as required"
 fi
 
+# Glass blur regions must follow the rounded surfaces they sit behind;
+# a plain Region is square even when the item itself has rounded corners.
+glass_dir="${of_root}/config/quickshell/common"
+grep -q 'radius: root.cardItem.radius' "${glass_dir}/GlassHelloCardWindow.qml" \
+    || fail "hello card blur region is not rounded"
+grep -q 'topLeftRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.qml" \
+    || fail "titlebar blur region does not round its top-left corner"
+grep -q 'topRightRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.qml" \
+    || fail "titlebar blur region does not round its top-right corner"
+
 if command -v qmllint >/dev/null 2>&1; then
     qmllint "${of_root}"/config/quickshell/common/*.qml \
             "${of_root}"/config/quickshell/openflow-*/shell.qml \

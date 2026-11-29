@@ -11,5 +11,9 @@ ForeignTitleBar {
 
     BackgroundEffect.blurRegion: Region {
         item: root.barItem
+        // Match the bar's rounded top; its bottom edge stays square where it
+        // overlaps the window below.
+        topLeftRadius: root.barItem.corner
+        topRightRadius: root.barItem.corner
     }
 }
