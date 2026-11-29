@@ -30,7 +30,8 @@ if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
         && printf 'tiling-cleared\n' >"${tmpdir}/tiling-cleared"
     grep -q '^tileseditorEnabled=false' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'tiling-disabled\n' >"${tmpdir}/tiling-disabled"
-    grep -q '^Plugin=openflow' "\${XDG_CONFIG_HOME}/kwinrc" \
+    grep -q '^library=org.kde.kwin.aurorae' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && grep -q '^theme=openflow' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'decoration-configured\n' >"${tmpdir}/decoration-configured"
     grep -q '^decorationpolicy=server' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
         && printf 'csd-forced\n' >"${tmpdir}/csd-forced"
@@ -140,10 +141,20 @@ grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
     || fail "client-side decorated apps were not forced to server decorations"
 
 decoration_dir="${of_root}/config/kwin/decorations/openflow/contents/ui"
+grep -q 'borders.setBorders(0)' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not clear the side and bottom borders"
+grep -q 'borders.setTitle(barHeight)' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not reserve the title bar height"
+! grep -q 'borders.setLeft' "${decoration_dir}/main.qml" \
+    || fail "decoration theme uses QML-inaccessible border setters"
 grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not show the window icon next to the title"
 grep -q 'left: appIcon.right' "${decoration_dir}/main.qml" \
     || fail "window title is not placed next to the icon"
+grep -q 'width: 84' "${decoration_dir}/main.qml" \
+    || fail "control pill does not have an explicit width"
+! grep -q 'width: pill.width' "${decoration_dir}/main.qml" \
+    || fail "control pill width is a binding loop"
 grep -q 'glyph: "maximize"' "${decoration_dir}/main.qml" \
     || fail "maximize button does not use the square glyph"
 ! grep -q '"restore"' "${decoration_dir}/OfButton.qml" \

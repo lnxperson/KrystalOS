@@ -137,8 +137,10 @@ start_kwin() {
 [Plugins]
 tileseditorEnabled=false
 
-[Style]
-Plugin=openflow
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=openflow
+NoPlugin=false
 
 EOF
 

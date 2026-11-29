@@ -129,9 +129,11 @@ state.
 
 Application windows that OpenFlow does not own get the OpenFlow frame in
 Normal Mode through `config/kwin/decorations/openflow/`. It is a native KWin QML
-decoration theme: the window icon sits immediately before the title, and the
-right-hand glass pill holds three primitive glyphs — underscore for minimize,
-a square for maximize and an X for close. Because the bar is part of the window
+decoration theme: `openflow-session` selects it through the
+`org.kde.kdecoration2` config group with the Aurorae QML engine. The window icon
+sits immediately before the title, and the right-hand glass pill holds three
+primitive glyphs — underscore for minimize, a square for maximize and an X for
+close. Because the bar is part of the window
 frame, KWin owns dragging and stacking — no overlay can float above the wrong
 window and no cross-process pointer grab can vibrate. An isolated KWin window
 rule forces server-side decorations so client-side decorated apps (Firefox,

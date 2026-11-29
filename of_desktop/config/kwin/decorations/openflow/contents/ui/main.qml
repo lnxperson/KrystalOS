@@ -25,9 +25,10 @@ Decoration {
 
     alpha: true
     Component.onCompleted: {
-        borders.setLeft(0);
-        borders.setRight(0);
-        borders.setBottom(0);
+        // setBorders() clears the side and bottom borders while leaving the
+        // title border intact. The setLeft/setRight helpers are not exposed
+        // to QML, so assigning them directly would silently break the theme.
+        borders.setBorders(0);
         borders.setTitle(barHeight);
         maximizedBorders.setAllBorders(0);
         extendedBorders.setAllBorders(0);
@@ -114,8 +115,10 @@ Decoration {
                 rightMargin: 8
                 verticalCenter: parent.verticalCenter
             }
-            width: pill.width
-            height: pill.height
+            // Keep the pill size explicit. Deriving it from its own child
+            // would be a binding loop and collapse the control group to zero.
+            width: 84
+            height: 30
 
             Rectangle {
                 id: pill
