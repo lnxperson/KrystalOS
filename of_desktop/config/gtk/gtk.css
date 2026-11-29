@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
  *
- * OpenFlow owns the window frame in Normal Mode. GTK still gives client-side
- * decorated surfaces rounded top corners, which leaves a visible seam under the
- * OpenFlow titlebar. Square them so the titlebar and application read as one
- * element. KWin clips the two lower frame corners, so no client-side radius is
- * needed there. Popups, tooltips and dialogs keep their own GTK shape.
+ * OpenFlow owns the window frame in Normal Mode and draws an overlay titlebar
+ * in Light Mode. GTK still gives client-side decorated surfaces rounded top
+ * corners, which leaves a visible seam under either OpenFlow titlebar. Square
+ * them so the titlebar and application read as one element in both modes.
+ * Popups, tooltips and dialogs keep their own GTK shape.
  */
 window.csd:not(.popup):not(.tooltip):not(.dialog):not(.message):not(.messagedialog) {
     border-radius: 0;

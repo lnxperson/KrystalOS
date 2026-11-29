@@ -58,6 +58,8 @@ EOF
 cat >"${tmpdir}/fakebin/sway" <<EOF
 #!/usr/bin/env bash
 printf '%s\n' "\${*}" >"${tmpdir}/sway-args"
+# Let the stub Quickshell run before the session tears itself down.
+sleep 0.3
 printf 'sway\n' >"${tmpdir}/compositor"
 EOF
 # Real swaymsg shells out to "sway --get-socketpath", which would overwrite
@@ -118,8 +120,16 @@ grep -q "loadScript ${tmpdir}/config/kwin/openflow-window-bridge.js openflow_win
     "${tmpdir}/qdbus-calls" || fail "KWin window bridge was not loaded"
 grep -q "Script7 org.kde.kwin.Script.run" "${tmpdir}/qdbus-calls" \
     || fail "KWin window bridge was not run"
+rm -f -- "${tmpdir}/gtk-css-installed" "${tmpdir}/user-gtk-css-preserved" \
+    "${tmpdir}/effective-config-home"
 [[ "$(OPENFLOW_MODE=light run_session)" == "sway" ]] \
     || fail "explicit light mode did not select sway"
+[[ -f "${tmpdir}/gtk-css-installed" ]] \
+    || fail "OpenFlow GTK frame CSS was not installed in light mode"
+[[ -f "${tmpdir}/user-gtk-css-preserved" ]] \
+    || fail "the user's GTK CSS was not preserved in light mode"
+[[ "$(cat "${tmpdir}/effective-config-home" 2>/dev/null || true)" != "${tmpdir}/config" ]] \
+    || fail "light mode did not isolate XDG_CONFIG_HOME for GTK CSS"
 grep -q -- "-c ${tmpdir}/sway-config" "${tmpdir}/sway-args" \
     || fail "sway was not given the explicit OpenFlow config"
 [[ "$(OPENFLOW_MODE= run_session)" == "sway" ]] \
