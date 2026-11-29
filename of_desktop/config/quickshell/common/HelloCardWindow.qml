@@ -46,7 +46,9 @@ PanelWindow {
         x: card.x + 2
         y: card.y + 5
         radius: OF.Metrics.radius
-        color: OF.Environment.glass ? "#33000000" : "#22000000"
+        // A shadow under a fully transparent glass card would darken the
+        // artwork, so only the opaque flat card gets one.
+        color: OF.Environment.glass ? "transparent" : "#22000000"
     }
 
     Rectangle {
