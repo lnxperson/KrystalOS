@@ -19,6 +19,12 @@ if grep -R -n 'required property var modelData' "${luminos_root}/config/quickshe
     fail "Variants delegates must not declare modelData as required"
 fi
 
+# Qt Quick's TextInput in LuminOS has neither placeholderText nor
+# placeholderTextColor; use a Text overlay for field placeholders instead.
+if grep -R -n -E 'placeholderText(Color)?' "${luminos_root}/config/quickshell"; then
+    fail "TextInput placeholder properties are unavailable in this Qt build"
+fi
+
 # Glass blur regions must follow the rounded surfaces they sit behind;
 # a plain Region is square even when the item itself has rounded corners.
 glass_dir="${luminos_root}/config/quickshell/common"
@@ -151,8 +157,10 @@ grep -q 'radius: LM.Metrics.radius' <<<"${address_block}" \
 search_block="$(sed -n '/id: searchField/,/^                }/p' "${explorer}")"
 grep -q 'radius: LM.Metrics.radius' <<<"${search_block}" \
     || fail "search bar corner rounding does not match the glass sections"
-grep -q 'placeholderText: "Search"' <<<"${search_block}" \
+grep -q 'text: "Search"' <<<"${search_block}" \
     || fail "file explorer has no search field"
+grep -q 'visible: searchInput.text.length === 0' <<<"${search_block}" \
+    || fail "search placeholder does not clear while typing"
 grep -q 'onTextChanged: content.setSearch' <<<"${search_block}" \
     || fail "search field does not filter the listing"
 grep -q 'property string searchText' "${explorer}" \

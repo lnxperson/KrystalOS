@@ -489,8 +489,6 @@ Item {
                             rightMargin: LM.Metrics.spaceSm
                         }
                         verticalAlignment: TextInput.AlignVCenter
-                        placeholderText: "Search"
-                        placeholderTextColor: LM.Palette.foreground
                         color: LM.Palette.foreground
                         font.pixelSize: 12
                         onActiveFocusChanged: {
@@ -504,6 +502,19 @@ Item {
                             event.accepted = true;
                             return true;
                         }
+                    }
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            leftMargin: LM.Metrics.spaceMd + 2
+                            verticalCenter: parent.verticalCenter
+                        }
+                        visible: searchInput.text.length === 0
+                        text: "Search"
+                        color: LM.Palette.foreground
+                        opacity: 0.45
+                        font.pixelSize: 12
                     }
                 }
             }
