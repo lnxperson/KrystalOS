@@ -34,9 +34,9 @@ Rectangle {
         spacing: 2
 
         WindowControlButton {
-            kind: "close"
+            kind: "minimize"
             foreground: root.foreground
-            onClicked: root.closeRequested()
+            onClicked: root.minimizeRequested()
         }
         WindowControlButton {
             kind: "maximize"
@@ -45,9 +45,9 @@ Rectangle {
             onClicked: root.maximizeRequested()
         }
         WindowControlButton {
-            kind: "minimize"
+            kind: "close"
             foreground: root.foreground
-            onClicked: root.minimizeRequested()
+            onClicked: root.closeRequested()
         }
     }
 }
