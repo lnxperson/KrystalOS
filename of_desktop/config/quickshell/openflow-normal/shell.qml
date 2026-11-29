@@ -12,9 +12,14 @@ Scope {
         console.log(`[OpenFlow] detected ${Quickshell.screens.length} screen(s)`);
     }
 
-    // One small hello card per screen. No panels, dock or launchers yet.
+    // Background first, then the card above it. No panels, dock or launchers.
     Variants {
         model: Quickshell.screens
-        OF.HelloCardWindow {}
+        OF.WallpaperWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        OF.GlassHelloCardWindow {}
     }
 }

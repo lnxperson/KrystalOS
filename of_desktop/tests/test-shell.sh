@@ -39,12 +39,14 @@ for mode in normal light; do
     fi
 
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
-        grep -q 'Scanning qml file .*HelloCardWindow.qml' <<<"${output}" \
-            || fail "${mode} did not discover HelloCardWindow: ${output}"
+        for module in WallpaperWindow HelloCardWindow; do
+            grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
+                || fail "${mode} did not discover ${module}: ${output}"
+        done
         # No other load errors are acceptable.
         unexpected="$(
             grep -E ' ERROR|Required property modelData was not initialized' <<<"${output}" \
-                | grep -v -E 'Failed to load configuration|Type OF\.HelloCardWindow unavailable|No PanelWindow backend loaded' \
+                | grep -v -E 'Failed to load configuration|Type OF\.[A-Za-z]+ unavailable|No PanelWindow backend loaded' \
                 || true
         )"
         [[ -z "${unexpected}" ]] || fail "${mode} had extra errors: ${unexpected}"

@@ -15,6 +15,11 @@ Scope {
     // Same card, flat styling via OF.Palette/OF.Environment in Light Mode.
     Variants {
         model: Quickshell.screens
+        OF.WallpaperWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
         OF.HelloCardWindow {}
     }
 }

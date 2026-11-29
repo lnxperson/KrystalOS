@@ -14,6 +14,8 @@ PanelWindow {
     // be a required property — QML validates required properties too early.
     property var modelData
     screen: modelData
+    // Exposed so GlassHelloCardWindow can blur only the card, not the shadow.
+    readonly property alias cardItem: card
 
     Component.onCompleted: {
         console.log('[OpenFlow] hello card created');

@@ -39,9 +39,11 @@ shell waiting forever.
 
 ## UI base
 
-Both shell entrypoints instantiate one small `HelloCardWindow` per screen — the
-first visible UI element. It is deliberately not a panel system or a dock.
-All shared UI foundations live in `config/quickshell/common/` and are imported
+Both shell entrypoints instantiate a full-screen `WallpaperWindow` and one small
+`HelloCardWindow` per screen. The card is the first interactive-style UI element;
+it is deliberately not a panel system or a dock. The wallpaper gives the glass
+card real artwork to refract against. All shared UI foundations live in
+`config/quickshell/common/` and are imported
 with Quickshell's module syntax:
 
 ```qml
@@ -54,11 +56,17 @@ Quickshell requires module imports to resolve inside the config folder.
 - `OF.Environment` — mode, `glass` flag, compositor name; reads `OPENFLOW_MODE`
 - `OF.Metrics` — spacing/radius/duration values
 - `OF.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
-- `OF.HelloCardWindow` — translucent card with a soft shadow and accent dot
+- `OF.WallpaperWindow` — background layer below normal windows
+- `OF.HelloCardWindow` — flat card with a soft shadow and accent dot
+- `OF.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
 
-Normal Mode gets the tinted/glass card; Light Mode uses the same component with
-flat, opaque colours. New UI components can be added to `common/` and imported
-the same way from either mode.
+The default artwork is `config/quickshell/wallpapers/default.jpg`. Replace it
+with a freely licensed image before shipping the ISO if you do not want to
+redistribute the current test wallpaper. Normal Mode instantiates
+`GlassHelloCardWindow`, which adds real backdrop blur through `BackgroundEffect`
+when the compositor supports `ext-background-effect-v1`; Light Mode uses the flat
+`HelloCardWindow` directly. New UI components
+can be added to `common/` and imported the same way from either mode.
 
 `Variants` assigns `modelData` after constructing each delegate, so the card
 declares `property var modelData` rather than `required property var modelData`.
@@ -100,7 +108,11 @@ of_desktop/
 │   │   │   ├── Environment.qml   # mode / glass / compositor
 │   │   │   ├── Metrics.qml       # spacing, radius, animation values
 │   │   │   ├── Palette.qml       # mode-aware colours
-│   │   │   └── HelloCardWindow.qml # first visible card
+│   │   │   ├── WallpaperWindow.qml # background layer
+│   │   │   ├── HelloCardWindow.qml # flat card base
+│   │   │   └── GlassHelloCardWindow.qml # blurred Normal Mode card
+│   │   ├── wallpapers/
+│   │   │   └── default.jpg       # shipped test wallpaper
 │   │   ├── openflow-normal/
 │   │   │   ├── shell.qml              # glass shell entrypoint
 │   │   │   └── common -> ../common    # module symlink
@@ -159,9 +171,9 @@ DESTDIR=/path/to/rootfs ./of_desktop/install.sh
 ```
 
 This puts only the three session scripts (`openflow-mode`, `openflow-shell`,
-`openflow-session`) in `/usr/local/bin`, both shell entrypoints plus the shared
-`common/` modules under `/etc/xdg/quickshell/`, and the sway config under
-`/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso profile,
+`openflow-session`) in `/usr/local/bin`, both shell entrypoints, the shared
+`common/` modules and the default wallpaper under `/etc/xdg/quickshell/`, and
+the sway config under `/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso profile,
 run install.sh against `build/work/x86_64/airootfs` during a build.
 
 Then start `openflow-session` from a TTY or display-manager session.
@@ -202,7 +214,7 @@ Verify with `qs --version` and by starting a config — the warning should be go
 
 ## Deliberately not done yet
 
-- Full glass effect (backdrop blur/refraction), panels, dock, Start menu, Control Center
+- Richer glass (refraction highlights), panels, dock, Start menu, Control Center
 - Display manager / autologin
 - Installer changes to boot straight into a desktop session
 - Runtime (no-logout) mode switching

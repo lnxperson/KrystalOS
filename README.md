@@ -19,7 +19,7 @@ An open source alternative and clone of FlowOS, the easy-to-use Linux distributi
 | Package extension | ✅ Done | Edit `packages.x86_64`, or use optional `packages.local` |
 | Live shell / tools | ✅ Done | Root shell, no password; `nano`, `less`, `arch-install-scripts` |
 | Installer | ❌ Not started | No guided "install to disk" flow yet |
-| Desktop environment | 🚧 In progress | Base scaffolding + shared QML modules + first glass hello card in [`of_desktop/`](of_desktop/) |
+| Desktop environment | 🚧 In progress | Base scaffolding + shared QML modules + wallpaper + first glass hello card in [`of_desktop/`](of_desktop/) |
 | App compatibility layers | ❌ Not started | Windows/Android/macOS app support is a long-term goal |
 | Branding / themes | ❌ Not started | Only ISO name, label, hostname and boot menus are branded |
 | ARM / 32-bit | ❌ Not started | x86_64 only |

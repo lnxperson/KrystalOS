@@ -19,6 +19,8 @@ for module in "${of_root}"/config/quickshell/common/*.qml; do
     install -Dm644 "${module}" \
         "${destdir}/etc/xdg/quickshell/common/$(basename -- "${module}")"
 done
+install -Dm644 "${of_root}/config/quickshell/wallpapers/default.jpg" \
+    "${destdir}/etc/xdg/quickshell/wallpapers/default.jpg"
 # Quickshell module imports must live inside each config folder. Symlinks let
 # both modes share one canonical copy of the modules.
 for mode in openflow-normal openflow-light; do
