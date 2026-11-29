@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+//
+// Light Mode entrypoint: sway compositor, liquid glass disabled.
+import Quickshell
+import QtQml
+import QtQml.Models
+import qs.common as LM
+
+Scope {
+    Component.onCompleted: {
+        console.log(`[LuminOS] shell ready — mode=${LM.Environment.mode}, glass=${LM.Environment.glass}`);
+        console.log(`[LuminOS] detected ${Quickshell.screens.length} screen(s)`);
+    }
+
+    // Same card, flat styling via LM.Palette/LM.Environment in Light Mode.
+    Variants {
+        model: Quickshell.screens
+        LM.WallpaperWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.HelloCardWindow {}
+    }
+
+    // Light Mode has no backdrop-blur protocol, so Lumin Terminal uses its flat
+    // base directly while keeping the same terminal behaviour and controls.
+    Variants {
+        model: Quickshell.screens
+        LM.LuminTerminalWindow {}
+    }
+
+    // Lumin Files uses the flat base here: sway has no backdrop-blur protocol.
+    Variants {
+        model: Quickshell.screens
+        LM.LuminFilesWindow {}
+    }
+
+    // One flat overlay titlebar per foreign window. Instantiator keeps the
+    // PanelWindow instances alive while their ListModel rows update.
+    Instantiator {
+        model: LM.WindowModel.windows
+        delegate: LM.ForeignTitleBar {
+            windowId: model.winId
+            windowTitle: model.winTitle
+            windowAppId: model.winAppId
+            windowX: model.winX
+            windowY: model.winY
+            windowWidth: model.winWidth
+            windowHeight: model.winHeight
+            windowMaximized: model.winMaximized
+            windowMinimized: model.winMinimized
+            windowFullscreen: model.winFullscreen
+            windowActive: model.winActive
+            windowKind: model.winKind
+        }
+    }
+}

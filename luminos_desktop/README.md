@@ -1,0 +1,424 @@
+# luminos_desktop — LuminOS desktop base
+
+This folder is the foundation for the LuminOS desktop. It decides which
+compositor runs, keeps Quickshell alive in the background, defines the package
+set, and provides a small shared QML module library plus a dev launcher with
+live reload. The first UI element is a small movable hello card with working
+window controls. In Normal Mode foreign windows get a real KWin QML decoration, so
+dragging and stacking are handled by the compositor. Light Mode still uses a
+Quickshell overlay titlebar. Panels, a dock and a launcher are intentionally
+absent.
+
+## Current phase
+
+This folder is the thing being built right now. The **only supported entry
+point for testing** is the repo-only `luminos-dev` launcher:
+
+```bash
+luminos_desktop/bin/luminos-dev session normal   # KWin + glass
+luminos_desktop/bin/luminos-dev session light    # sway + flat
+```
+
+It starts the compositor and Quickshell directly, with no password, display
+manager or login screen. Run it from the TTY you want LuminOS to own. Do not
+spoof `XDG_SESSION_ID` or `XDG_VTNR`: a raw DRM compositor must match the real
+logind session, otherwise switching VTs can freeze the machine.
+
+The LuminOS ISO is still a console-only live image. Once the desktop is
+finished, it will be loaded into the ISO together with basic applications,
+SDDM autologin, the installer and setup. That integration is deliberately not
+part of this phase.
+
+## Architecture
+
+```
+luminos-session (one entry point)
+        │
+        ├── reads mode (normal | light)
+        ├── ensures XDG_RUNTIME_DIR + DBus session
+        ├── starts luminos-shell in the background
+        │       └── waits for the newly created Wayland socket, then
+        │           `qs -c <config>` (or `qs -p <path>` with the dev launcher)
+        └── owns the compositor as a child
+                ├── normal → kwin_wayland   (liquid glass ON)
+                │       ├── uses config/kwin/decorations/luminos/ as the
+                │       │   native window decoration
+                │       ├── loads the LuminOS bottom-corner KWin effect
+                │       └── loads config/kwin/luminos-window-bridge.js
+                └── light  → sway -c <luminos config> (liquid glass OFF)
+```
+
+Window state comes from the compositor through two adapters:
+
+| Mode | Source | Actions |
+| --- | --- | --- |
+| `normal` | KWin script prints JSON snapshots to `$XDG_RUNTIME_DIR/luminos/kwin.log`; Quickshell tails it | `luminos-window-action` generates and runs a short KWin script over D-Bus |
+| `light` | `swaymsg -t get_tree` polled every 350 ms | `luminos-window-action` calls `swaymsg` with a `[con_id=…]` selector |
+
+`LUMINOS_DISABLE_WINDOW_BRIDGE=1` turns off both adapters; the offscreen shell
+test uses it so no compositor helpers are needed.
+
+Quickshell is always launched, in both modes. The difference is the **named
+Quickshell config** it loads:
+
+| Mode | Compositor / WM | Quickshell config | Liquid glass |
+| --- | --- | --- | --- |
+| `normal` | KWin (`kwin_wayland`) | `luminos-normal` | on |
+| `light` | sway | `luminos-light` | off |
+
+The compositor configs deliberately do **not** start Quickshell themselves —
+`luminos-session` owns that process so it behaves identically in both modes.
+Sway is started with an explicit `-c` path because it ignores
+`/etc/xdg/sway/config` by default; the shipped config has no swaybar.
+`luminos-shell` selects the Wayland socket created after launch instead of
+assuming `wayland-0`, so switching modes after a stale socket cannot leave the
+shell waiting forever.
+
+## UI base
+
+Both shell entrypoints instantiate a full-screen `WallpaperWindow` and one small
+`HelloCardWindow` per screen. The card is the first interactive-style UI element;
+it is deliberately not a panel system or a dock. The wallpaper gives the glass
+card real artwork to refract against. All shared UI foundations live in
+`config/quickshell/common/` and are imported
+with Quickshell's module syntax:
+
+```qml
+import qs.common as LM
+```
+
+Each config folder contains a `common` symlink to that shared directory, because
+Quickshell requires module imports to resolve inside the config folder.
+
+- `LM.Environment` — mode, `glass` flag, compositor name; reads `LUMINOS_MODE`
+- `LM.Metrics` — spacing/radius/duration values
+- `LM.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
+- `LM.WallpaperWindow` — background layer below normal windows
+- `LM.MovableWindow` — base for LuminOS-owned windows; drag-to-move updates
+  the layer-shell margins and restores the last free position after maximize.
+  In Normal Mode it follows KWin's compositor cursor instead of mouse events on
+  the moving surface, so the window cannot chase its own position and twitch
+- `LM.HelloCardWindow` — flat movable card with close / maximize / minimize buttons
+- `LM.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
+- `LM.WindowControlButton`, `LM.WindowControls` — the three reusable buttons
+- `LM.TitleBar` — title text on the left, controls on the right
+- `LM.ForeignTitleBar`, `LM.GlassForeignTitleBar` — Light Mode overlay titlebar
+  for non-LuminOS windows (the glass variant blurs only the bar). Normal Mode
+  uses the native KWin decoration instead.
+- `LM.WindowModel` — compositor-neutral window list and action dispatcher
+
+The default artwork is `config/quickshell/wallpapers/default.jpg`. Replace it
+with a freely licensed image before shipping the ISO if you do not want to
+redistribute the current test wallpaper. Normal Mode instantiates
+`GlassHelloCardWindow`, which adds real backdrop blur through `BackgroundEffect`
+when the compositor supports `ext-background-effect-v1`; Light Mode uses the flat
+`HelloCardWindow` directly. The glass blur regions follow their surfaces:
+the hello card uses its live card radius, and the overlay titlebar rounds only
+its top corners.
+
+Blur strength is modular: `config/glass.conf` controls KWin's `BlurStrength`.
+Lower is softer. The session applies it through an isolated temporary KWin
+config, so your normal `kwinrc` is not modified. The card fill itself is fully
+transparent; only the border, text and blur remain. New UI components
+can be added to `common/` and imported the same way from either mode.
+
+`Variants` assigns `modelData` after constructing each delegate, so the card
+declares `property var modelData` rather than `required property var modelData`.
+Making it required makes QML reject the object before `Variants` can assign the
+screen, leaving no window at all.
+
+## Window controls
+
+The hello card keeps its buttons inside the card itself, as native LuminOS
+surfaces will from now on. They close the card, toggle a collapsed 44 px state
+(minimize), or fill the screen (maximize). Clicking again restores the previous
+state.
+
+Drag the card body to move it; the controls stay clickable. Movement is
+disabled while maximized, and restoring returns the card to where it was
+before maximizing. The shared `LM.MovableWindow` base implements this by
+changing the anchored layer-shell margins, so future LuminOS apps get the same
+behaviour.
+
+Application windows that LuminOS does not own get the LuminOS frame in
+Normal Mode through `config/kwin/decorations/luminos/`. It is a native KWin QML
+decoration theme: `luminos-session` selects it through the
+`org.kde.kdecoration2` config group with the Aurorae QML engine. The window icon
+sits immediately before the title, and the right-hand glass pill holds three
+primitive glyphs — underscore for minimize, a square for maximize and an X for
+close. Only the bar's top corners are rounded; its lower half is square. The
+window body does the opposite: its top edge is square where it meets the bar,
+and a KWin effect sets KWin's native per-corner frame radius so only its two
+lower 12 px corners are clipped. That keeps each surface's rounding on the right
+side of the seam. A rounded nine-slice
+`FrameSvg` mask exposes the bar as a KWin decoration blur region, so it gets the
+same real backdrop blur as the hello card with the same 12 px top-corner radius.
+Maximized windows keep the same top border, so
+the title strip stays visible, and the bottom-corner effect leaves them square
+at the screen edge. Because the
+bar is part of the window
+frame, KWin owns dragging and stacking — no overlay can float above the wrong
+window and no cross-process pointer grab can vibrate. An isolated KWin window
+rule forces server-side decorations so client-side decorated apps (Firefox,
+Electron, ...)
+use the same frame. `luminos-session` exports `LUMINOS_NATIVE_TITLEBARS=1`,
+which disables the Quickshell overlay path in Normal Mode.
+
+GTK applications need one more adjustment in both modes: libadwaita still
+paints a 15 px radius on their own surface, which would leave a rounded seam
+directly under the square-bottom LuminOS titlebar. The session creates an
+isolated `XDG_CONFIG_HOME`, imports the user's existing `gtk.css`, and appends
+`config/gtk/gtk.css` to set `border-radius: 0` on normal GTK client windows.
+Popups, tooltips and dialogs keep their own GTK shape, and the user's real GTK
+configuration is never rewritten.
+
+Light Mode still uses the `ForeignTitleBar` overlay because sway has no QML
+decoration API. The bar's bottom edge is square and overlaps the application a
+few pixels so both surfaces look attached. Sway also has no window-shape effect
+API, so the lower body corners stay square there; only Normal Mode gets the KWin
+bottom-corner rounding.
+
+## Lumin Terminal
+
+`config/quickshell/common/LuminTerminalWindow.qml` is LuminOS's native terminal.
+It is a `MovableWindow`, so dragging, maximize and minimize behave like the
+hello card, and it runs `/bin/bash` through `script(1)` to get a real PTY while
+Quickshell moves bytes over pipes. `env(1)` resets the signals that `script`
+leaves ignored, so the PTY's `^C` really interrupts foreground commands.
+Keystrokes go straight to the PTY, so the shell's own line editor handles echo,
+history and shortcuts; Ctrl+C, Ctrl+D, Tab and arrow keys are forwarded as
+terminal control bytes. In Normal Mode
+`GlassLuminTerminalWindow` applies KWin's `BackgroundEffect` to the entire terminal
+surface, so the glass blur follows the same 12 px radius as the frame; Light
+Mode uses the flat base because sway has no backdrop-blur protocol.
+
+The first version strips ANSI colour sequences before rendering text, applies
+backspace and carriage-return edits, and keeps a bounded scrollback. It favours
+readable shell output over full ANSI painting. Rich colours and text selection
+come later.
+
+## Lumin Files
+
+`config/quickshell/common/LuminFilesWindow.qml` is LuminOS's native file
+explorer. It is another `MovableWindow`, with the same controls and the same
+full-surface glass treatment as Lumin Terminal in Normal Mode. `find(1)` supplies one
+directory's entries at a time; directories are listed first, then files sorted
+by name. Double-click (or Enter) opens a directory or hands a file to
+`xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
+⌂ and ↻ provide parent, home and refresh. Up/Down, Enter, Backspace and F5 work
+from the keyboard.
+
+This first version is deliberately read-only: it browses and launches but does
+not yet create, rename, move or delete files. It also splits entries on tabs and
+newlines, so filenames containing either are not handled yet.
+
+LuminOS clears KWin's default three-column tiling layout on startup (and
+disables the tiles editor plugin). Tiling would snap windows to grid zones while
+dragging and make windows appear to move in steps.
+
+Known limitations:
+
+- sway has no true minimize; the button moves the window to the scratchpad.
+  Drag-to-move from the Light Mode overlay only enables floating mode on sway.
+- Maximize state is driven by the compositor. Some applications ignore a
+  maximize request.
+
+## Dev loop
+
+Run Quickshell directly against the repo config — no reinstall to `/etc/xdg`
+needed, and QML edits reload automatically:
+
+```bash
+luminos_desktop/bin/luminos-dev shell normal
+luminos_desktop/bin/luminos-dev shell light
+luminos_desktop/bin/luminos-dev session light   # compositor + shell
+```
+
+With no argument, the persisted mode from `luminos-mode` is used. The launcher
+uses `qs -p` with an explicit path, so a same-named config in `~/.config` cannot
+shadow the checkout. Press `Ctrl+C` in the session TTY to quit:
+`luminos-session` owns the compositor as a child and turns `Ctrl+C` into a
+clean shutdown. `luminos-dev` is a repo-only tool; `install.sh` does not
+install it.
+
+The bottom-corner rounding is a compiled KWin effect, not a QML overlay or a
+custom shader. It uses KWin's own frame corner-radius API, so the whole window
+is clipped consistently. Build it from source and point the session at the
+resulting Qt plugin path:
+
+```bash
+luminos_desktop/build-kwin-effect.sh
+export LUMINOS_KWIN_EFFECT_DIR="$PWD/luminos_desktop/build/kwin-effect/lib/qt6/plugins"
+luminos_desktop/bin/luminos-dev session normal
+```
+
+`install.sh` builds and installs the same effect automatically when `cmake` and
+`ninja` are available, so an installed session finds it in the system plugin
+path without the environment override. The dev helper stays in the repo; the
+source copied into the image can be rebuilt by hand after a KWin upgrade.
+
+## Files
+
+```
+luminos_desktop/
+├── README.md                     # this file
+├── packages.x86_64               # packages needed by the desktop base
+├── bin/
+│   ├── luminos-mode             # get/set/toggle the persisted mode
+│   ├── luminos-shell            # background Quickshell launcher
+│   ├── luminos-session          # session entry point
+│   ├── luminos-window-action    # KWin/sway window action helper
+│   └── luminos-dev              # dev launcher (repo config + live reload)
+├── build-kwin-effect.sh          # compile the KWin bottom-corner effect
+├── config/
+│   ├── glass.conf                 # blur strength for Normal Mode
+│   ├── kwin/
+│   │   ├── luminos-window-bridge.js # window snapshot script for KWin
+│   │   └── decorations/luminos/   # native KWin decoration theme (Normal Mode)
+│   ├── quickshell/
+│   │   ├── common/               # shared QML modules
+│   │   │   ├── Environment.qml   # mode / glass / compositor
+│   │   │   ├── Metrics.qml       # spacing, radius, animation values
+│   │   │   ├── Palette.qml       # mode-aware colours
+│   │   │   ├── WallpaperWindow.qml # background layer
+│   │   │   ├── MovableWindow.qml # draggable base for LuminOS-owned windows
+│   │   │   ├── HelloCardWindow.qml # flat card base with window controls
+│   │   │   ├── GlassHelloCardWindow.qml # blurred Normal Mode card
+│   │   │   ├── WindowControlButton.qml
+│   │   │   ├── WindowControls.qml
+│   │   │   ├── TitleBar.qml
+│   │   │   ├── ForeignTitleBar.qml
+│   │   │   ├── GlassForeignTitleBar.qml
+│   │   │   └── WindowModel.qml
+│   │   ├── wallpapers/
+│   │   │   └── default.jpg       # shipped test wallpaper
+│   │   ├── luminos-normal/
+│   │   │   ├── shell.qml              # glass shell entrypoint
+│   │   │   └── common -> ../common    # module symlink
+│   │   └── luminos-light/
+│   │       ├── shell.qml              # plain shell entrypoint
+│   │       └── common -> ../common    # module symlink
+│   └── sway/config               # minimal sway config (no borders / swaybar)
+├── kwin/
+│   └── luminos-bottom-corners/  # compiled KWin effect source
+│       ├── CMakeLists.txt
+│       ├── metadata.json
+│       └── plugin.cpp            # sets KWin's lower frame corner radii
+├── install-deps.sh               # install manifest packages with pacman
+├── install.sh                    # install scripts + configs into a rootfs
+└── tests/                        # mode, dev, session, window and shell tests
+```
+
+## Mode switching
+
+The mode is stored in `$XDG_CONFIG_HOME/luminos/mode` (usually
+`~/.config/luminos/mode`). Default is `normal`.
+
+```bash
+luminos-mode get          # print current mode
+luminos-mode set light    # switch
+luminos-mode toggle       # flip normal <-> light
+```
+
+The change takes effect on the **next login** — switching compositors at
+runtime is not supported in this base. `luminos-dev session <mode>` overrides
+the persisted value for that one launch, so two VTs can run different modes.
+
+## Packages
+
+`packages.x86_64` lists the shared runtime plus mode-specific packages. All
+names were checked against Arch `extra`/`core` on 2026-11-28.
+
+Install them on an Arch machine with:
+
+```bash
+./luminos_desktop/install-deps.sh
+```
+
+The script strips comments and whitespace from the manifest before calling
+`pacman`, so inline comments cannot become part of a package name.
+
+To put the desktop into an ISO build:
+
+```bash
+cat luminos_desktop/packages.x86_64 >> profiles/luminos/packages.local
+./build.sh
+```
+
+`packages.local` is merged by `build.sh` into a temporary profile copy, so the
+base ISO profile stays untouched.
+
+## Installing into a rootfs / ISO
+
+```
+DESTDIR=/path/to/rootfs ./luminos_desktop/install.sh
+```
+
+This puts the session scripts (`luminos-mode`, `luminos-shell`,
+`luminos-session`, `luminos-window-action`) in `/usr/local/bin`, both shell
+entrypoints, the shared `common/` modules and the default wallpaper under
+`/etc/xdg/quickshell/`, the glass tuning file at `/etc/xdg/luminos/glass.conf`,
+the KWin window bridge under `/etc/xdg/luminos/kwin/`, the native KWin
+decoration under `/usr/share/kwin/decorations/luminos/`, and the sway config
+under `/etc/xdg/sway/`. It also compiles `kwin/luminos-bottom-corners/` into
+`/usr/lib/qt6/plugins/kwin/effects/plugins/` when the build tools are available.
+The dev launcher stays in the repo. For the archiso profile, run install.sh
+against `build/work/x86_64/airootfs` during a build.
+
+Then start `luminos-session` from a TTY or display-manager session.
+
+## Testing without a display
+
+```bash
+bash -n luminos_desktop/bin/* luminos_desktop/build-kwin-effect.sh luminos_desktop/install.sh luminos_desktop/tests/*.sh
+luminos_desktop/tests/test-mode.sh
+luminos_desktop/tests/test-dev.sh
+luminos_desktop/tests/test-session.sh
+luminos_desktop/tests/test-window.sh
+luminos_desktop/tests/test-shell.sh          # needs qs; runs offscreen
+qmllint luminos_desktop/config/quickshell/common/*.qml \
+        luminos_desktop/config/quickshell/luminos-*/shell.qml
+luminos_desktop/bin/luminos-dev --help
+```
+
+The mode tests use a temporary `XDG_CONFIG_HOME` and do not touch your real
+config. A full GUI test needs a running compositor; `luminos-dev session`
+handles that on your own machine, or use QEMU with a desktop-enabled ISO.
+
+## Troubleshooting: broken lock/login screen
+
+KWin's KDE screen-locker greeter needs a full Plasma installation. On an
+LuminOS-only system it can crash into an emergency screen that looks like a
+broken login manager. `luminos-session` runs KWin with an isolated config that
+sets `Autolock=false`, `Lock=false`, `LockOnResume=false` and
+`LockOnStart=false`, so the greeter is never started. If you already have a
+locked logind session from an earlier attempt, unlock it with
+`loginctl unlock-session <id>` before starting LuminOS again.
+
+## Troubleshooting: Qt ABI warning
+
+If Quickshell says it was built against Qt `6.12.0` while the system has
+`6.12.1`, the Arch package is stale relative to Qt. Rebuild the same official
+package against the installed Qt:
+
+```bash
+sudo pacman -S --needed base-devel git
+git clone https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git
+cd quickshell
+makepkg -si
+cd .. && rm -rf quickshell
+```
+
+This keeps the official `quickshell` package name; it only refreshes the build.
+Verify with `qs --version` and by starting a config — the warning should be gone.
+
+## Deliberately not done yet
+
+- sway drag-to-move, true window snap layouts, richer decoration blur
+- Richer glass (refraction highlights), panels, dock, Start menu, Control Center
+- Display manager / autologin
+- Installer changes to boot straight into a desktop session
+- Runtime (no-logout) mode switching
+- Sound, networking UI, portals, screen sharing
+
+See the root [README](../README.md) for overall project status.

@@ -1,0 +1,5 @@
+Welcome to LuminOS.
+
+This is a minimal live image. Add packages to
+profiles/luminos/packages.x86_64 and rebuild to grow it.
+

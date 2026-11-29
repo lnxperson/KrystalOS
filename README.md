@@ -1,13 +1,13 @@
-# OpenFlow
+# LuminOS
 
 An open source alternative and clone of FlowOS, the easy-to-use Linux distribution. All FlowOS has to offer - Open source style
 
 > ## 🚧 WORK IN PROGRESS
 >
-> OpenFlow is in its earliest stage. The bootable ISO currently drops into a
+> LuminOS is in its earliest stage. The bootable ISO currently drops into a
 > root shell; the desktop environment is being built separately in
-> [`of_desktop/`](of_desktop/) and is tested through the repo-only
-> `openflow-dev` entry point. It is **not yet wired into the ISO** with a
+> [`luminos_desktop/`](luminos_desktop/) and is tested through the repo-only
+> `luminos-dev` entry point. It is **not yet wired into the ISO** with a
 > display manager or installer. Expect rough edges, breaking changes, and a lot
 > of TODOs. If you want to follow along or help, see [Roadmap](#roadmap) and
 > [Contributing](#contributing).
@@ -20,14 +20,14 @@ An open source alternative and clone of FlowOS, the easy-to-use Linux distributi
 | Bootable ISO | ✅ Done | BIOS (Syslinux) + UEFI (GRUB), hybrid MBR |
 | Package extension | ✅ Done | Edit `packages.x86_64`, or use optional `packages.local` |
 | Live shell / tools | ✅ Done | Root shell, no password; `nano`, `less`, `arch-install-scripts` |
-| Desktop environment | 🚧 In progress | Built and tested via `openflow-dev`; base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`of_desktop/`](of_desktop/) |
+| Desktop environment | 🚧 In progress | Built and tested via `luminos-dev`; base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`luminos_desktop/`](luminos_desktop/) |
 | ISO desktop integration | ⏸ Deferred | SDDM autologin, basic apps and installer come after the desktop is perfected |
 | Installer | ❌ Not started | No guided "install to disk" flow yet |
 | App compatibility layers | ❌ Not started | Windows/Android/macOS app support is a long-term goal |
 | Branding / themes | ❌ Not started | Only ISO name, label, hostname and boot menus are branded |
 | ARM / 32-bit | ❌ Not started | x86_64 only |
 
-Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
+Last verified build: `2026-11-28` — `luminos-2026.11.28-x86_64.iso` (891 MB).
 
 ## Roadmap
 
@@ -36,13 +36,13 @@ Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
 2. **Desktop environment** ← *we are here*
    Base layer (KWin/sway modes + Quickshell), shared QML modules, a live-reload
    dev launcher, the first glass hello card and basic window controls live in
-   [`of_desktop/`](of_desktop/). Test it with `openflow-dev` — no password, no
+   [`luminos_desktop/`](luminos_desktop/). Test it with `luminos-dev` — no password, no
    display manager. Next: richer glass, panels, settings and core apps. No dock
    yet.
 3. **ISO desktop boot + installer** ⏸ Deferred
    After the desktop is good enough, put it into the ISO with basic apps, SDDM
    autologin, the installer and setup — a normal bootable live ISO.
-4. **OpenFlow identity**
+4. **LuminOS identity**
    Branding, themes, first-party apps and documentation.
 5. **App compatibility**
    Investigate Windows/Android/macOS app support. This is the hardest and
@@ -53,8 +53,8 @@ Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
 ```
 .
 ├── build.sh                       # build wrapper (uses sudo when needed)
-├── of_desktop/                    # desktop base: modes, shell launcher, configs
-├── profiles/openflow/
+├── luminos_desktop/               # desktop base: modes, shell launcher, configs
+├── profiles/luminos/
 │   ├── profiledef.sh              # ISO name/version, boot modes, image format
 │   ├── packages.x86_64            # base packages + place to add more
 │   ├── packages.local             # optional local extras, merged at build time
@@ -77,7 +77,7 @@ via `sudo`, network access, and a few GB of free disk space.
 ./build.sh --help   # all options
 ```
 
-The result is `build/out/openflow-<version>-x86_64.iso`. The image uses an
+The result is `build/out/luminos-<version>-x86_64.iso`. The image uses an
 EROFS compressed root filesystem and boots via Syslinux (BIOS) or GRUB (UEFI).
 
 **Source vs. binaries:** only source code is committed to this repo. The ISO is
@@ -87,11 +87,11 @@ to be attached to a tagged **Release** instead of committed to git.
 ### Adding packages
 
 Append one package name per line to the marked section at the bottom of
-`profiles/openflow/packages.x86_64`, then rebuild.
+`profiles/luminos/packages.x86_64`, then rebuild.
 
-For local experiments, create `profiles/openflow/packages.local` (one package
+For local experiments, create `profiles/luminos/packages.local` (one package
 per line). `build.sh` merges it into a temporary profile copy so the tracked
-profile stays clean. Custom repositories go in `profiles/openflow/pacman.conf`.
+profile stays clean. Custom repositories go in `profiles/luminos/pacman.conf`.
 
 ### Verifying a build
 

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+#
+# LuminOS Light Mode — minimal sway base config.
+# Quickshell is launched by luminos-session, not from here.
+set $mod Mod4
+
+# LuminOS draws its own titlebar overlay, so sway must not add one.
+default_border none
+default_floating_border none
+bindsym $mod+Return exec foot
+bindsym $mod+q kill
