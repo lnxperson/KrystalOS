@@ -423,10 +423,26 @@ grep -Fq 'annotation.loadImage' "${viewer_content}" \
     || fail "Lumin Viewer edit canvas never loads the source image"
 grep -Fq 'exportCanvas.save' "${viewer_content}" \
     || fail "Lumin Viewer image edits cannot be saved"
-grep -Fq 'width: Math.max(1, content.imageWidth)' "${viewer_content}" \
-    || fail "Lumin Viewer export canvas is not sized for the source image"
-grep -Fq 'ctx.drawImage(String(content.imageSource())' "${viewer_content}" \
+grep -Fq 'width: content.croppedSize().width' "${viewer_content}" \
+    || fail "Lumin Viewer export canvas is not sized for the cropped image"
+grep -Fq 'String(content.imageSource())' "${viewer_content}" \
     || fail "Lumin Viewer does not paint the source into edited images"
+grep -q '{ id: "crop", label: "Crop" }' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no crop tool"
+grep -q 'property var cropRect' "${viewer_content}" \
+    || fail "Lumin Viewer image editor has no crop state"
+grep -q 'function applyCrop' "${viewer_content}" \
+    || fail "Lumin Viewer crop selection cannot be applied"
+grep -q 'function resetCrop' "${viewer_content}" \
+    || fail "Lumin Viewer crop cannot be reset"
+grep -q 'function cancelCrop' "${viewer_content}" \
+    || fail "Lumin Viewer crop selection cannot be cancelled"
+grep -q 'id: cropOverlay' "${viewer_content}" \
+    || fail "Lumin Viewer has no crop selection overlay"
+grep -Fq 'content.updatePendingCrop' "${viewer_content}" \
+    || fail "Lumin Viewer crop overlay does not track drag selection"
+grep -Fq 'content.cropRect.x * content.imageWidth' "${viewer_content}" \
+    || fail "Lumin Viewer does not crop from the original source"
 grep -q 'LM.DecoratedWindow' "${glass_dir}/GlassLuminViewerWindow.qml" \
     || fail "Normal Mode Lumin Viewer is not KWin-managed"
 grep -q 'item: root.viewerItem' "${glass_dir}/GlassLuminViewerWindow.qml" \

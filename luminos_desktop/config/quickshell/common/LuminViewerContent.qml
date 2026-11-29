@@ -33,6 +33,12 @@ Item {
     property int imageWidth: 0
     property int imageHeight: 0
 
+    // Crop rectangles are normalized to the original source image. Pending
+    // rectangles are relative to the current (already cropped) view, so crops
+    // can be applied repeatedly without losing earlier stroke coordinates.
+    property var cropRect: ({ x: 0, y: 0, w: 1, h: 1 })
+    property var pendingCrop: ({ x: 0, y: 0, w: 0, h: 0 })
+
     readonly property alias viewerItem: surface
     readonly property alias surfaceItem: surface
     readonly property alias editor: textEditor
@@ -104,6 +110,72 @@ Item {
         return dir + stem + "-edited.png";
     }
 
+    function isFullCrop() {
+        return content.cropRect.x === 0 && content.cropRect.y === 0
+            && content.cropRect.w === 1 && content.cropRect.h === 1;
+    }
+
+    function croppedSize() {
+        return Qt.size(
+            Math.max(1, Math.round(content.imageWidth * content.cropRect.w)),
+            Math.max(1, Math.round(content.imageHeight * content.cropRect.h))
+        );
+    }
+
+    function cropPixels(width, height) {
+        const selection = content.pendingCrop;
+        return Qt.rect(
+            selection.x * width, selection.y * height,
+            Math.max(1, selection.w * width),
+            Math.max(1, selection.h * height)
+        );
+    }
+
+    function updatePendingCrop(x1, y1, x2, y2, width, height) {
+        const left = Math.max(0, Math.min(width, Math.min(x1, x2))) / width;
+        const top = Math.max(0, Math.min(height, Math.min(y1, y2))) / height;
+        const right = Math.max(0, Math.min(width, Math.max(x1, x2))) / width;
+        const bottom = Math.max(0, Math.min(height, Math.max(y1, y2))) / height;
+        content.pendingCrop = {
+            x: left,
+            y: top,
+            w: Math.max(0.02, right - left),
+            h: Math.max(0.02, bottom - top)
+        };
+    }
+
+    function applyCrop() {
+        const selection = content.pendingCrop;
+        if (selection.w <= 0 || selection.h <= 0) return;
+        content.cropRect = {
+            x: content.cropRect.x + selection.x * content.cropRect.w,
+            y: content.cropRect.y + selection.y * content.cropRect.h,
+            w: selection.w * content.cropRect.w,
+            h: selection.h * content.cropRect.h
+        };
+        content.pendingCrop = { x: 0, y: 0, w: 0, h: 0 };
+        content.imageTool = "view";
+        content.dirty = true;
+        annotation.requestPaint();
+        keySink.forceActiveFocus();
+    }
+
+    function resetCrop() {
+        content.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+        content.pendingCrop = { x: 0, y: 0, w: 0, h: 0 };
+        content.imageTool = "view";
+        content.dirty = true;
+        annotation.requestPaint();
+        keySink.forceActiveFocus();
+    }
+
+    function cancelCrop() {
+        content.pendingCrop = { x: 0, y: 0, w: 0, h: 0 };
+        content.imageTool = "view";
+        annotation.requestPaint();
+        keySink.forceActiveFocus();
+    }
+
     function setTool(tool) {
         content.imageTool = tool;
         if (tool !== "view") annotation.requestPaint();
@@ -123,13 +195,23 @@ Item {
         annotation.loadImage(source);
     }
 
+    function sourcePoint(x, y) {
+        return [
+            content.cropRect.x + (x / Math.max(1, annotation.width))
+                * content.cropRect.w,
+            content.cropRect.y + (y / Math.max(1, annotation.height))
+                * content.cropRect.h
+        ];
+    }
+
     function beginStroke(x, y) {
-        if (content.imageTool === "view" || !annotation.width) return;
+        if (content.imageTool === "view" || content.imageTool === "crop"
+            || !annotation.width) return;
         content.strokes.push({
             tool: content.imageTool,
             color: content.brushColor,
             size: content.brushSize,
-            points: [[x / annotation.width, y / annotation.height]]
+            points: [content.sourcePoint(x, y)]
         });
         content.strokeCount = content.strokes.length;
         content.dirty = true;
@@ -139,7 +221,7 @@ Item {
     function extendStroke(x, y) {
         const stroke = content.strokes[content.strokes.length - 1];
         if (!stroke) return;
-        stroke.points.push([x / annotation.width, y / annotation.height]);
+        stroke.points.push(content.sourcePoint(x, y));
         annotation.requestPaint();
     }
 
@@ -159,10 +241,9 @@ Item {
     }
 
     function displayedImageSize() {
-        const iw = Math.max(1, content.imageWidth
-            || preview.sourceSize.width || 1);
-        const ih = Math.max(1, content.imageHeight
-            || preview.sourceSize.height || 1);
+        const cropped = content.croppedSize();
+        const iw = Math.max(1, cropped.width);
+        const ih = Math.max(1, cropped.height);
         const viewportRatio = preview.width / Math.max(1, preview.height);
         const imageRatio = iw / ih;
         return imageRatio > viewportRatio
@@ -187,15 +268,20 @@ Item {
             ctx.lineJoin = "round";
             ctx.beginPath();
             for (let j = 0; j < stroke.points.length; j++) {
-                const px = stroke.points[j][0] * width;
-                const py = stroke.points[j][1] * height;
+                const px = (stroke.points[j][0] - content.cropRect.x)
+                    * width / content.cropRect.w;
+                const py = (stroke.points[j][1] - content.cropRect.y)
+                    * height / content.cropRect.h;
                 if (j === 0) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
             }
             if (stroke.points.length === 1) {
                 const point = stroke.points[0];
-                ctx.arc(point[0] * width, point[1] * height,
-                    lineWidth / 2, 0, Math.PI * 2);
+                ctx.arc(
+                    (point[0] - content.cropRect.x) * width / content.cropRect.w,
+                    (point[1] - content.cropRect.y) * height / content.cropRect.h,
+                    lineWidth / 2, 0, Math.PI * 2
+                );
                 ctx.fill();
             } else {
                 ctx.stroke();
@@ -301,15 +387,13 @@ Item {
     // used by the on-screen annotation layer, exported at source resolution.
     Canvas {
         id: exportCanvas
-        width: Math.max(1, content.imageWidth)
-        height: Math.max(1, content.imageHeight)
+        width: content.croppedSize().width
+        height: content.croppedSize().height
         visible: false
         contextType: "2d"
         renderTarget: Canvas.Image
         renderStrategy: Canvas.Immediate
-        canvasSize: Qt.size(
-            Math.max(1, content.imageWidth), Math.max(1, content.imageHeight)
-        )
+        canvasSize: content.croppedSize()
 
         onImageLoaded: exportCanvas.requestPaint()
 
@@ -319,7 +403,14 @@ Item {
             const h = exportCanvas.canvasSize.height;
             ctx.clearRect(0, 0, w, h);
             if (exportCanvas.isImageLoaded(String(content.imageSource()))) {
-                ctx.drawImage(String(content.imageSource()), 0, 0, w, h);
+                ctx.drawImage(
+                    String(content.imageSource()),
+                    content.cropRect.x * content.imageWidth,
+                    content.cropRect.y * content.imageHeight,
+                    content.cropRect.w * content.imageWidth,
+                    content.cropRect.h * content.imageHeight,
+                    0, 0, w, h
+                );
                 content.paintStrokes(ctx, w, h, 1);
             }
         }
@@ -328,10 +419,7 @@ Item {
             if (!content.exportingImage) return;
             if (!exportCanvas.isImageLoaded(content.imageSource())) return;
             content.exportingImage = false;
-            const saved = exportCanvas.save(
-                content.editedPath(),
-                Qt.size(content.imageWidth, content.imageHeight)
-            );
+            const saved = exportCanvas.save(content.editedPath(), content.croppedSize());
             if (saved) {
                 content.dirty = false;
                 content.noticeText = "Saved " + content.baseName(
@@ -575,7 +663,8 @@ Item {
                         { id: "view", label: "View" },
                         { id: "brush", label: "Brush" },
                         { id: "eraser", label: "Eraser" },
-                        { id: "marker", label: "Marker" }
+                        { id: "marker", label: "Marker" },
+                        { id: "crop", label: "Crop" }
                     ]
 
                     Rectangle {
@@ -609,6 +698,7 @@ Item {
                 }
 
                 Rectangle {
+                    visible: content.imageTool !== "crop"
                     width: 1
                     height: 20
                     color: LM.Palette.pillBorder
@@ -620,6 +710,7 @@ Item {
 
                     Rectangle {
                         visible: content.imageTool !== "eraser"
+                            && content.imageTool !== "crop"
                         width: 18
                         height: 18
                         radius: 9
@@ -638,6 +729,7 @@ Item {
                 }
 
                 Rectangle {
+                    visible: content.imageTool !== "crop"
                     width: 1
                     height: 20
                     color: LM.Palette.pillBorder
@@ -647,6 +739,7 @@ Item {
                     model: [3, 8, 16, 28]
 
                     Rectangle {
+                        visible: content.imageTool !== "crop"
                         width: 24
                         height: 24
                         radius: 6
@@ -673,6 +766,7 @@ Item {
                 }
 
                 Rectangle {
+                    visible: content.imageTool !== "crop"
                     width: 42
                     height: 28
                     radius: 6
@@ -702,6 +796,7 @@ Item {
                 }
 
                 Rectangle {
+                    visible: content.imageTool !== "crop"
                     width: 42
                     height: 28
                     radius: 6
@@ -727,6 +822,90 @@ Item {
                         enabled: parent.enabled
                         hoverEnabled: true
                         onClicked: content.clearStrokes()
+                    }
+                }
+
+                Rectangle {
+                    visible: content.imageTool === "crop"
+                    width: 56
+                    height: 28
+                    radius: 6
+                    enabled: content.pendingCrop.w > 0 && content.pendingCrop.h > 0
+                    opacity: enabled ? 1 : 0.45
+                    color: cropApplyMouse.containsMouse
+                        ? LM.Palette.controlHover : LM.Palette.pillTint
+                    border {
+                        width: 1
+                        color: LM.Palette.pillBorder
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Apply"
+                        color: LM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: cropApplyMouse
+                        anchors.fill: parent
+                        enabled: parent.enabled
+                        hoverEnabled: true
+                        onClicked: content.applyCrop()
+                    }
+                }
+
+                Rectangle {
+                    visible: content.imageTool === "crop"
+                    width: 52
+                    height: 28
+                    radius: 6
+                    color: cropResetMouse.containsMouse
+                        ? LM.Palette.controlHover : LM.Palette.pillTint
+                    border {
+                        width: 1
+                        color: LM.Palette.pillBorder
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Reset"
+                        color: LM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: cropResetMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: content.resetCrop()
+                    }
+                }
+
+                Rectangle {
+                    visible: content.imageTool === "crop"
+                    width: 52
+                    height: 28
+                    radius: 6
+                    color: cropCancelMouse.containsMouse
+                        ? LM.Palette.controlHover : LM.Palette.pillTint
+                    border {
+                        width: 1
+                        color: LM.Palette.pillBorder
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Cancel"
+                        color: LM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: cropCancelMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: content.cancelCrop()
                     }
                 }
 
@@ -862,7 +1041,8 @@ Item {
                 width: content.displayedImageSize().width
                 height: content.displayedImageSize().height
                 visible: content.kind === "image" && content.editImageReady
-                    && (content.imageTool !== "view" || content.strokeCount > 0)
+                    && (content.imageTool !== "view" || content.strokeCount > 0
+                        || !content.isFullCrop())
                 z: 2
                 contextType: "2d"
                 renderTarget: Canvas.Image
@@ -879,11 +1059,19 @@ Item {
                     const ctx = annotation.getContext("2d");
                     ctx.clearRect(0, 0, annotation.width, annotation.height);
                     if (!annotation.isImageLoaded(content.imageSource())) return;
-                    ctx.drawImage(String(content.imageSource()), 0, 0,
-                        annotation.width, annotation.height);
+                    ctx.drawImage(
+                        String(content.imageSource()),
+                        content.cropRect.x * content.imageWidth,
+                        content.cropRect.y * content.imageHeight,
+                        content.cropRect.w * content.imageWidth,
+                        content.cropRect.h * content.imageHeight,
+                        0, 0, annotation.width, annotation.height
+                    );
+                    const sourceHeight = Math.max(1,
+                        content.imageHeight * content.cropRect.h);
                     content.paintStrokes(ctx, annotation.width,
                         annotation.height,
-                        annotation.height / Math.max(1, content.imageHeight));
+                        annotation.height / sourceHeight);
                 }
 
                 MouseArea {
@@ -905,6 +1093,125 @@ Item {
                     onWheel: function(wheel) {
                         content.zoomBy(wheel.angleDelta.y > 0 ? 0.25 : -0.25);
                         wheel.accepted = true;
+                    }
+                }
+            }
+
+            Item {
+                id: cropOverlay
+                anchors.centerIn: viewport
+                width: content.displayedImageSize().width
+                height: content.displayedImageSize().height
+                visible: content.kind === "image" && content.editImageReady
+                    && content.imageTool === "crop"
+                z: 3
+                clip: true
+
+                property real startX: -1
+                property real startY: -1
+                property rect selection: Qt.rect(
+                    content.pendingCrop.x * width,
+                    content.pendingCrop.y * height,
+                    Math.max(1, content.pendingCrop.w * width),
+                    Math.max(1, content.pendingCrop.h * height)
+                )
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton
+
+                    onPressed: function(mouse) {
+                        cropOverlay.startX = mouse.x;
+                        cropOverlay.startY = mouse.y;
+                        content.pendingCrop = { x: 0, y: 0, w: 0, h: 0 };
+                        mouse.accepted = true;
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (cropOverlay.startX < 0) return;
+                        content.updatePendingCrop(cropOverlay.startX,
+                            cropOverlay.startY, mouse.x, mouse.y, width, height);
+                    }
+                    onReleased: function(mouse) {
+                        if (cropOverlay.startX < 0) return;
+                        content.updatePendingCrop(cropOverlay.startX,
+                            cropOverlay.startY, mouse.x, mouse.y, width, height);
+                        cropOverlay.startX = -1;
+                        cropOverlay.startY = -1;
+                    }
+                    onWheel: function(wheel) {
+                        content.zoomBy(wheel.angleDelta.y > 0 ? 0.25 : -0.25);
+                        wheel.accepted = true;
+                    }
+                }
+
+                Rectangle {
+                    x: 0
+                    y: 0
+                    width: parent.width
+                    height: Math.max(0, cropOverlay.selection.y)
+                    color: "#99000000"
+                }
+
+                Rectangle {
+                    x: 0
+                    y: cropOverlay.selection.y + cropOverlay.selection.height
+                    width: parent.width
+                    height: Math.max(0,
+                        parent.height - cropOverlay.selection.y
+                        - cropOverlay.selection.height)
+                    color: "#99000000"
+                }
+
+                Rectangle {
+                    x: 0
+                    y: cropOverlay.selection.y
+                    width: Math.max(0, cropOverlay.selection.x)
+                    height: cropOverlay.selection.height
+                    color: "#99000000"
+                }
+
+                Rectangle {
+                    x: cropOverlay.selection.x + cropOverlay.selection.width
+                    y: cropOverlay.selection.y
+                    width: Math.max(0,
+                        parent.width - cropOverlay.selection.x
+                        - cropOverlay.selection.width)
+                    height: cropOverlay.selection.height
+                    color: "#99000000"
+                }
+
+                Rectangle {
+                    x: cropOverlay.selection.x
+                    y: cropOverlay.selection.y
+                    width: cropOverlay.selection.width
+                    height: cropOverlay.selection.height
+                    color: "transparent"
+                    border {
+                        width: 2
+                        color: LM.Palette.accent
+                    }
+                }
+
+                Repeater {
+                    model: [
+                        { x: 0, y: 0 }, { x: 1, y: 0 },
+                        { x: 0, y: 1 }, { x: 1, y: 1 }
+                    ]
+
+                    Rectangle {
+                        x: cropOverlay.selection.x
+                            + modelData.x * cropOverlay.selection.width - 4
+                        y: cropOverlay.selection.y
+                            + modelData.y * cropOverlay.selection.height - 4
+                        width: 8
+                        height: 8
+                        radius: 2
+                        color: LM.Palette.accent
+                        border {
+                            width: 1
+                            color: LM.Palette.surface
+                        }
                     }
                 }
             }

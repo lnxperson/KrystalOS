@@ -269,10 +269,12 @@ instead of launching an external application. One surface handles three modes:
   loads through Quickshell's `FileView`, edits in a monospace `TextEdit`, and
   saves atomically with the Save button or Ctrl+S.
 - **Image Viewer** for common raster and SVG files, with fit-to-window zoom at
-  100%, +/- buttons and mouse-wheel zoom. An edit bar adds brush, eraser and
-  marker tools, six colors and four sizes, plus Undo, Clear and Save. The brush
-  paints solid strokes, the eraser removes pixels from the edited copy, and the
-  marker paints a translucent highlight. Ctrl+Z undoes a stroke and Ctrl+S
+  100%, +/- buttons and mouse-wheel zoom. An edit bar adds brush, eraser, marker
+  and crop tools, six colors and four sizes, plus Undo, Clear and Save. The
+  brush paints solid strokes, the eraser removes pixels from the edited copy,
+  and the marker paints a translucent highlight. Crop uses a drag-to-select
+  frame with Apply, Reset and Cancel; crops can be repeated and keep earlier
+  strokes aligned to the original source. Ctrl+Z undoes a stroke and Ctrl+S
   saves the result to a `-edited.png` beside the original; the source file is
   never overwritten.
 - **Video/Audio Player** backed by QtMultimedia. Video is centered in the same
