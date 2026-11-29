@@ -3,7 +3,7 @@
     "KPlugin": {
         "Id": "openflow",
         "Name": "OpenFlow",
-        "Description": "OpenFlow titlebar for foreign windows",
+        "Description": "OpenFlow KWin decoration theme",
         "License": "GPL-2.0-only",
         "Authors": [
             {

@@ -129,11 +129,13 @@ state.
 
 Application windows that OpenFlow does not own get the OpenFlow frame in
 Normal Mode through `config/kwin/decorations/openflow/`. It is a native KWin QML
-decoration: the title is on the left and minimize / maximize / close sit in one
-glass pill on the right. Because the bar is part of the window frame, KWin owns
-dragging and stacking — no overlay can float above the wrong window and no
-cross-process pointer grab can vibrate. An isolated KWin window rule forces
-server-side decorations so client-side decorated apps (Firefox, Electron, ...)
+decoration theme: the window icon sits immediately before the title, and the
+right-hand glass pill holds three primitive glyphs — underscore for minimize,
+a square for maximize and an X for close. Because the bar is part of the window
+frame, KWin owns dragging and stacking — no overlay can float above the wrong
+window and no cross-process pointer grab can vibrate. An isolated KWin window
+rule forces server-side decorations so client-side decorated apps (Firefox,
+Electron, ...)
 use the same frame. `openflow-session` exports `OPENFLOW_NATIVE_TITLEBARS=1`,
 which disables the Quickshell overlay path in Normal Mode.
 
@@ -188,7 +190,7 @@ of_desktop/
 │   ├── glass.conf                 # blur strength for Normal Mode
 │   ├── kwin/
 │   │   ├── openflow-window-bridge.js # window snapshot script for KWin
-│   │   └── decorations/openflow/   # native KWin QML titlebar (Normal Mode)
+│   │   └── decorations/openflow/   # native KWin decoration theme (Normal Mode)
 │   ├── quickshell/
 │   │   ├── common/               # shared QML modules
 │   │   │   ├── Environment.qml   # mode / glass / compositor

@@ -6,6 +6,7 @@
 // geometry itself: no overlay layershell surfaces that can float above the
 // wrong window or vibrate while being moved.
 import QtQuick
+import org.kde.kirigami 2.20 as Kirigami
 import org.kde.kwin.decoration
 
 Decoration {
@@ -21,7 +22,6 @@ Decoration {
     readonly property color pressedTint: "#3dffffff"
     readonly property color dangerHover: "#a8342e"
     readonly property color dangerPressed: "#d94a42"
-    readonly property color restoreBack: "#1b222c"
 
     alpha: true
     Component.onCompleted: {
@@ -73,10 +73,23 @@ Decoration {
             color: root.borderTint
         }
 
-        Text {
+        // Application icon, immediately followed by the window title.
+        Kirigami.Icon {
+            id: appIcon
             anchors {
                 left: parent.left
-                leftMargin: 16
+                leftMargin: 12
+                verticalCenter: parent.verticalCenter
+            }
+            width: 16
+            height: 16
+            source: decoration.client.icon
+        }
+
+        Text {
+            anchors {
+                left: appIcon.right
+                leftMargin: 8
                 right: controls.left
                 rightMargin: 8
                 verticalCenter: parent.verticalCenter
@@ -125,17 +138,15 @@ Decoration {
                     pressedTint: root.pressedTint
                     dangerHover: root.dangerHover
                     dangerPressed: root.dangerPressed
-                    restoreBack: root.restoreBack
                 }
                 OfButton {
                     buttonType: DecorationOptions.DecorationButtonMaximizeRestore
-                    glyph: decoration.client.maximized ? "restore" : "maximize"
+                    glyph: "maximize"
                     foreground: root.foreground
                     hoverTint: root.hoverTint
                     pressedTint: root.pressedTint
                     dangerHover: root.dangerHover
                     dangerPressed: root.dangerPressed
-                    restoreBack: root.restoreBack
                 }
                 OfButton {
                     buttonType: DecorationOptions.DecorationButtonClose
@@ -145,7 +156,6 @@ Decoration {
                     pressedTint: root.pressedTint
                     dangerHover: root.dangerHover
                     dangerPressed: root.dangerPressed
-                    restoreBack: root.restoreBack
                 }
             }
         }

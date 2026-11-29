@@ -139,6 +139,16 @@ grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
 [[ -f "${tmpdir}/csd-forced" ]] \
     || fail "client-side decorated apps were not forced to server decorations"
 
+decoration_dir="${of_root}/config/kwin/decorations/openflow/contents/ui"
+grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
+    || fail "decoration theme does not show the window icon next to the title"
+grep -q 'left: appIcon.right' "${decoration_dir}/main.qml" \
+    || fail "window title is not placed next to the icon"
+grep -q 'glyph: "maximize"' "${decoration_dir}/main.qml" \
+    || fail "maximize button does not use the square glyph"
+! grep -q '"restore"' "${decoration_dir}/OfButton.qml" \
+    || fail "restore glyph was reintroduced into the decoration theme"
+
 kill -TERM "${session_pid}"
 for _ in {1..50}; do
     [[ -f "${tmpdir}/compositor" ]] && break

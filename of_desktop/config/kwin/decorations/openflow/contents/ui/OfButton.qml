@@ -12,7 +12,6 @@ DecorationButton {
     property color pressedTint: "#3dffffff"
     property color dangerHover: "#a8342e"
     property color dangerPressed: "#d94a42"
-    property color restoreBack: "#1b222c"
 
     width: 26
     height: 26
@@ -61,32 +60,6 @@ DecorationButton {
             color: "transparent"
             border.width: 1.4
             border.color: button.foreground
-        }
-        Item {
-            visible: button.glyph === "restore"
-            anchors.centerIn: parent
-            width: 10
-            height: 10
-            Rectangle {
-                x: 2
-                y: 0
-                width: 8
-                height: 8
-                radius: 1
-                color: "transparent"
-                border.width: 1.3
-                border.color: button.foreground
-            }
-            Rectangle {
-                x: 0
-                y: 3
-                width: 8
-                height: 8
-                radius: 1
-                color: button.restoreBack
-                border.width: 1.3
-                border.color: button.foreground
-            }
         }
         Rectangle {
             visible: button.glyph === "minimize"
