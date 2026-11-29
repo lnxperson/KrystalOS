@@ -87,13 +87,14 @@ function ofSend(reason) {
 }
 
 function ofDecorate(w) {
-    if (!w || w.resourceClass === "quickshell" || w.normalWindow === false) return;
+    // Decoration is now handled by KWin's native OpenFlow QML decoration.
+    // Quickshell's own full-screen surfaces must stay borderless; application
+    // windows keep whatever decoration KWin selects.
+    if (!w || w.resourceClass !== "quickshell") return;
     var id = String(w.internalId);
     if (ofDecorated[id]) return;
     ofDecorated[id] = true;
     try {
-        // Our overlay titlebar replaces the compositor decoration. Without
-        // this there would be two titlebars stacked on top of each other.
         w.noBorder = true;
     } catch (e) {
         // Some internal windows do not allow changing decorations.

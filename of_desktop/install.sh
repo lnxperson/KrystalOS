@@ -26,6 +26,14 @@ install -Dm644 "${of_root}/config/glass.conf" \
     "${destdir}/etc/xdg/openflow/glass.conf"
 install -Dm644 "${of_root}/config/kwin/openflow-window-bridge.js" \
     "${destdir}/etc/xdg/openflow/kwin/openflow-window-bridge.js"
+# Native KWin decoration used in normal mode. It must be a real window frame
+# so dragging and stacking behave like the rest of the desktop.
+install -Dm644 "${of_root}/config/kwin/decorations/openflow/metadata.json" \
+    "${destdir}/usr/share/kwin/decorations/openflow/metadata.json"
+for qml in "${of_root}"/config/kwin/decorations/openflow/contents/ui/*.qml; do
+    install -Dm644 "${qml}" \
+        "${destdir}/usr/share/kwin/decorations/openflow/contents/ui/$(basename -- "${qml}")"
+done
 # Quickshell module imports must live inside each config folder. Symlinks let
 # both modes share one canonical copy of the modules.
 for mode in openflow-normal openflow-light; do

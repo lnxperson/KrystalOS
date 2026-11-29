@@ -31,6 +31,11 @@ export XDG_CURRENT_DESKTOP="OpenFlow"
 export XDG_SESSION_TYPE="wayland"
 export QT_QPA_PLATFORM="wayland"
 
+# Both compositors must own real DRM output. An inherited WAYLAND_DISPLAY makes
+# KWin choose its nested Wayland backend, which has no outputs and no D-Bus
+# scripting service. Quickshell gets its display from openflow-shell instead.
+unset WAYLAND_DISPLAY
+
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
 export XDG_RUNTIME_DIR
 if [[ ! -d "${XDG_RUNTIME_DIR}" ]]; then
@@ -112,7 +117,7 @@ start_kwin() {
             ln -s "${entry}" "${kwin_config_home}/${base}"
         done
         # KWin 6 tiling snaps windows into zones while they are moved, which
-        # fights the titlebar overlay and makes dragging look grid-like. Give
+        # fights native decoration dragging and makes movement look grid-like. Give
         # every tiling group in our private kwinrc an empty layout so no tiles
         # are created at startup. The bridge also clears any layout KWin
         # creates before it finishes loading.
@@ -131,6 +136,26 @@ start_kwin() {
 
 [Plugins]
 tileseditorEnabled=false
+
+[Style]
+Plugin=openflow
+
+EOF
+
+    # KWin keeps window rules in kwinrulesrc, not kwinrc. Force every normal
+    # window to use server-side decorations so CSD apps (Firefox, Electron,
+    # ...) get the same OpenFlow frame, drag behaviour and stacking.
+    cat >"${kwin_config_home}/kwinrulesrc" <<'EOF'
+[General]
+count=1
+rules=openflow-server-decorations
+
+[openflow-server-decorations]
+Description=OpenFlow server decorations
+Enabled=true
+types=1
+decorationpolicy=server
+decorationpolicyrule=3
 EOF
 
     cat >"${kwin_config_home}/kscreenlockerrc" <<'EOF'
@@ -151,7 +176,11 @@ EOF
         fi
     fi
 
+    # KWin discovers QML decorations under XDG_DATA_DIRS/kwin/decorations.
+    # Point it at the OpenFlow config folder so development edits are picked
+    # up without installing anything system-wide.
     XDG_CONFIG_HOME="${kwin_config_home}" \
+        XDG_DATA_DIRS="${config_dir}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
         QT_FORCE_STDERR_LOGGING=1 kwin_wayland --xwayland 2>"${kwin_log}" &
 }
 
@@ -239,14 +268,19 @@ fi
 
 case "${mode}" in
     normal)
+        # The OpenFlow QML decoration is part of each window frame, so
+        # Quickshell must not draw its own overlay titlebars.
+        export OPENFLOW_NATIVE_TITLEBARS=1
         start_kwin
         compositor_pid=$!
         wait_for_kwin_output \
-            || printf 'WARNING: KWin did not report a real output; overlays may not map\n' >&2
+            || printf 'WARNING: KWin did not report a real output; shell may not map\n' >&2
         load_kwin_bridge &
         bridge_pid=$!
         ;;
     light)
+        # Sway has no native decoration API, so the Quickshell overlay is used.
+        unset OPENFLOW_NATIVE_TITLEBARS
         # Sway ignores /etc/xdg/sway/config unless told to use it explicitly.
         sway_config="${OPENFLOW_SWAY_CONFIG:-/etc/xdg/sway/config}"
         if [[ ! -f "${sway_config}" ]]; then

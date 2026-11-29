@@ -16,11 +16,11 @@ target_y="${4:-}"
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
 
 usage() {
-    printf 'Usage: openflow-window-action <close|minimize|restore|maximize|activate|move|move-to|refresh> [window-id] [x y]\n' >&2
+    printf 'Usage: openflow-window-action <close|minimize|restore|maximize|activate|move-to|refresh> [window-id] [x y]\n' >&2
 }
 
 case "${action}" in
-    close|minimize|restore|maximize|activate|move|move-to|refresh) ;;
+    close|minimize|restore|maximize|activate|move-to|refresh) ;;
     *) usage; exit 2 ;;
 esac
 
@@ -37,11 +37,8 @@ if [[ "${OPENFLOW_MODE:-}" == "light" ]]; then
         restore)  [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} scratchpad show" ;;
         maximize) [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} fullscreen toggle" ;;
         activate) [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} focus" ;;
-        # Drag-to-move needs pointer coordination that swaymsg cannot express;
-        # at least make the window floating so it can be moved with the mouse.
-        move)     [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} floating enable" ;;
-        # sway has no scriptable absolute move either; keep the window
-        # floating so the user can still drag it with the pointer.
+        # Absolute movement needs pointer coordination that swaymsg cannot
+        # express; make the window floating so it can be dragged directly.
         move-to)  [[ -z "${target}" ]] || SWAYSOCK="${sock}" swaymsg -q "${target} floating enable" ;;
         refresh)  ;;
     esac
@@ -58,9 +55,10 @@ case "${action}" in
     restore)  body='target.minimized = false; workspace.activeWindow = target;' ;;
     maximize) body='if (target.maximizeMode === 3) { target.setMaximize(false, false); } else { target.setMaximize(true, true); }' ;;
     activate) body='workspace.activeWindow = target;' ;;
-    move)     body='workspace.activeWindow = target; workspace.slotWindowMove();' ;;
     # KWin's slotWindowMove() starts an interactive grab that vibrates when
-    # called from a script. Setting frameGeometry directly avoids the grab.
+    # called from a script, so it is deliberately not used. Native decorations
+    # let KWin handle drag itself. This direct move is only for the fallback
+    # overlay path.
     move-to)  body='var g = target.frameGeometry; target.frameGeometry = { x: '${target_x}', y: '${target_y}', width: g.width, height: g.height };' ;;
     refresh)  body='' ;;
 esac

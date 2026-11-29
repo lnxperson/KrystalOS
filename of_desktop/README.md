@@ -4,8 +4,10 @@ This folder is the foundation for the OpenFlow desktop. It decides which
 compositor runs, keeps Quickshell alive in the background, defines the package
 set, and provides a small shared QML module library plus a dev launcher with
 live reload. The first UI element is a small hello card with working window
-controls. Foreign application windows get an OpenFlow-drawn titlebar. Panels,
-a dock and a launcher are still intentionally absent.
+controls. In Normal Mode foreign windows get a real KWin QML decoration, so
+dragging and stacking are handled by the compositor. Light Mode still uses a
+Quickshell overlay titlebar. Panels, a dock and a launcher are intentionally
+absent.
 
 ## Current phase
 
@@ -39,6 +41,8 @@ openflow-session (one entry point)
         │           `qs -c <config>` (or `qs -p <path>` with the dev launcher)
         └── owns the compositor as a child
                 ├── normal → kwin_wayland   (liquid glass ON)
+                │       ├── uses config/kwin/decorations/openflow/ as the
+                │       │   native window decoration
                 │       └── loads config/kwin/openflow-window-bridge.js
                 └── light  → sway -c <openflow config> (liquid glass OFF)
 ```
@@ -93,8 +97,9 @@ Quickshell requires module imports to resolve inside the config folder.
 - `OF.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
 - `OF.WindowControlButton`, `OF.WindowControls` — the three reusable buttons
 - `OF.TitleBar` — title text on the left, controls on the right
-- `OF.ForeignTitleBar`, `OF.GlassForeignTitleBar` — overlay titlebar for
-  non-OpenFlow windows (the glass variant blurs only the bar)
+- `OF.ForeignTitleBar`, `OF.GlassForeignTitleBar` — Light Mode overlay titlebar
+  for non-OpenFlow windows (the glass variant blurs only the bar). Normal Mode
+  uses the native KWin decoration instead.
 - `OF.WindowModel` — compositor-neutral window list and action dispatcher
 
 The default artwork is `config/quickshell/wallpapers/default.jpg`. Replace it
@@ -122,27 +127,30 @@ surfaces will from now on. They close the card, toggle a collapsed 44 px state
 (minimize), or fill the screen (maximize). Clicking again restores the previous
 state.
 
-Application windows that OpenFlow does not own cannot host our QML buttons, so
-`ForeignTitleBar` draws a small overlay just above each window. The title sits
-on the left; the three buttons live in their own glass pill on the right. KWin
-decorations and sway borders are disabled so there is only one titlebar. The
-bar's bottom edge is square and overlaps the application by a few pixels, hiding
-its rounded top corners so both surfaces look attached. During a drag the bar
-follows the pointer locally instead of waiting for compositor snapshots, so it
-stays locked to the window.
+Application windows that OpenFlow does not own get the OpenFlow frame in
+Normal Mode through `config/kwin/decorations/openflow/`. It is a native KWin QML
+decoration: the title is on the left and minimize / maximize / close sit in one
+glass pill on the right. Because the bar is part of the window frame, KWin owns
+dragging and stacking — no overlay can float above the wrong window and no
+cross-process pointer grab can vibrate. An isolated KWin window rule forces
+server-side decorations so client-side decorated apps (Firefox, Electron, ...)
+use the same frame. `openflow-session` exports `OPENFLOW_NATIVE_TITLEBARS=1`,
+which disables the Quickshell overlay path in Normal Mode.
+
+Light Mode still uses the `ForeignTitleBar` overlay because sway has no QML
+decoration API. The bar's bottom edge is square and overlaps the application a
+few pixels so both surfaces look attached.
 
 OpenFlow clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while
-dragging and make the overlay appear to move in steps.
+dragging and make windows appear to move in steps.
 
 Known limitations:
 
-- Applications that draw **client-side decorations** (many GTK apps, Firefox)
-  still show their own titlebar underneath. Hiding those requires a per-app
-  protocol the base cannot control yet.
+- Native KWin decorations cannot use the same Quickshell backdrop blur as the
+  hello card; the frame uses a translucent tint instead.
 - sway has no true minimize; the button moves the window to the scratchpad.
-  Drag-to-move from the overlay only enables floating mode on sway; dragging
-  itself is currently implemented for the KWin adapter.
+  Drag-to-move from the Light Mode overlay only enables floating mode on sway.
 - Maximize state is driven by the compositor. Some applications ignore a
   maximize request.
 
@@ -179,7 +187,8 @@ of_desktop/
 ├── config/
 │   ├── glass.conf                 # blur strength for Normal Mode
 │   ├── kwin/
-│   │   └── openflow-window-bridge.js # window snapshot script for KWin
+│   │   ├── openflow-window-bridge.js # window snapshot script for KWin
+│   │   └── decorations/openflow/   # native KWin QML titlebar (Normal Mode)
 │   ├── quickshell/
 │   │   ├── common/               # shared QML modules
 │   │   │   ├── Environment.qml   # mode / glass / compositor
@@ -257,7 +266,8 @@ This puts the session scripts (`openflow-mode`, `openflow-shell`,
 `openflow-session`, `openflow-window-action`) in `/usr/local/bin`, both shell
 entrypoints, the shared `common/` modules and the default wallpaper under
 `/etc/xdg/quickshell/`, the glass tuning file at `/etc/xdg/openflow/glass.conf`,
-the KWin window bridge under `/etc/xdg/openflow/kwin/`, and the sway config
+the KWin window bridge under `/etc/xdg/openflow/kwin/`, the native KWin
+decoration under `/usr/share/kwin/decorations/openflow/`, and the sway config
 under `/etc/xdg/sway/`. The dev launcher stays in the repo. For the archiso
 profile, run install.sh against `build/work/x86_64/airootfs` during a build.
 
@@ -310,7 +320,7 @@ Verify with `qs --version` and by starting a config — the warning should be go
 
 ## Deliberately not done yet
 
-- Client-side-decoration hiding, sway drag-to-move, true window snap layouts
+- sway drag-to-move, true window snap layouts, richer decoration blur
 - Richer glass (refraction highlights), panels, dock, Start menu, Control Center
 - Display manager / autologin
 - Installer changes to boot straight into a desktop session

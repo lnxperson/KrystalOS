@@ -15,6 +15,10 @@ Singleton {
     }
 
     readonly property bool glass: mode === "normal"
+    // Normal mode uses KWin's native QML decoration, so Quickshell overlays
+    // are disabled there. Light mode (sway) still draws its own titlebars.
+    readonly property bool nativeTitlebars:
+        Quickshell.env("OPENFLOW_NATIVE_TITLEBARS") === "1"
     readonly property string compositor: glass ? "kwin" : "sway"
     readonly property string shellConfig: glass ? "openflow-normal" : "openflow-light"
 }

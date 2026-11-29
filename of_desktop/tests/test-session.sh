@@ -30,6 +30,12 @@ if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
         && printf 'tiling-cleared\n' >"${tmpdir}/tiling-cleared"
     grep -q '^tileseditorEnabled=false' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'tiling-disabled\n' >"${tmpdir}/tiling-disabled"
+    grep -q '^Plugin=openflow' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && printf 'decoration-configured\n' >"${tmpdir}/decoration-configured"
+    grep -q '^decorationpolicy=server' "\${XDG_CONFIG_HOME}/kwinrulesrc" \
+        && printf 'csd-forced\n' >"${tmpdir}/csd-forced"
+    printf '%s\n' "\${OPENFLOW_NATIVE_TITLEBARS:-}" >"${tmpdir}/native-titlebars"
+    printf '%s\n' "\${XDG_DATA_DIRS:-}" >"${tmpdir}/xdg-data-dirs"
     trap '' INT
     trap 'printf "terminated\n" >"${tmpdir}/compositor"; exit 0' TERM
     while true; do sleep 0.1; done
@@ -124,6 +130,14 @@ grep -q 'kwin-stderr-marker' "${tmpdir}/runtime/openflow/kwin.log" \
     || fail "KWin tiling layout was not cleared"
 [[ -f "${tmpdir}/tiling-disabled" ]] \
     || fail "KWin tiling editor was not disabled"
+[[ "$(cat "${tmpdir}/native-titlebars" 2>/dev/null || true)" == "1" ]] \
+    || fail "native titlebars were not enabled for normal mode"
+grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
+    || fail "KWin was not pointed at the OpenFlow decoration data directory"
+[[ -f "${tmpdir}/decoration-configured" ]] \
+    || fail "KWin was not configured to use the OpenFlow decoration"
+[[ -f "${tmpdir}/csd-forced" ]] \
+    || fail "client-side decorated apps were not forced to server decorations"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do

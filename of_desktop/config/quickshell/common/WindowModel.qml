@@ -188,7 +188,6 @@ Singleton {
     function restoreWindow(id) { runAction("restore", id); }
     function toggleMaximize(id) { runAction("maximize", id); }
     function activate(id) { runAction("activate", id); }
-    function beginMove(id) { runAction("move", id); }
     function moveWindowTo(id, x, y) {
         if (actionProcess.running) return;
         runAction("move-to", id, Math.round(x), Math.round(y));

@@ -63,7 +63,7 @@ OPENFLOW_MODE=normal "${helper}" close '{abc-123}'
 OPENFLOW_MODE=normal "${helper}" minimize '{abc-123}'
 OPENFLOW_MODE=normal "${helper}" maximize '{abc-123}'
 OPENFLOW_MODE=normal "${helper}" restore '{abc-123}'
-OPENFLOW_MODE=normal "${helper}" move '{abc-123}'
+OPENFLOW_MODE=normal "${helper}" move-to '{abc-123}' 40 -20
 OPENFLOW_MODE=normal "${helper}" refresh '{abc-123}'
 
 grep -q 'target.closeWindow()' "${tmpdir}/kwin-scripts" \
@@ -74,8 +74,10 @@ grep -q 'target.minimized = false' "${tmpdir}/kwin-scripts" \
     || fail "restore action was not generated"
 grep -q 'target.setMaximize(true, true)' "${tmpdir}/kwin-scripts" \
     || fail "maximize action was not generated"
-grep -q 'workspace.slotWindowMove()' "${tmpdir}/kwin-scripts" \
-    || fail "move action was not generated"
+grep -q 'target.frameGeometry = { x: 40, y: -20' "${tmpdir}/kwin-scripts" \
+    || fail "move-to action was not generated"
+! grep -q 'slotWindowMove' "${tmpdir}/kwin-scripts" \
+    || fail "vibrating interactive move was reintroduced"
 grep -q 'id = "{abc-123}"' "${tmpdir}/kwin-scripts" \
     || fail "window id was not passed to the KWin script"
 grep -q 'Script9 org.kde.kwin.Script.run' "${tmpdir}/qdbus-calls" \
@@ -86,6 +88,9 @@ grep -q 'unloadScript openflow_action_' "${tmpdir}/qdbus-calls" \
 # Invalid actions must be rejected without touching either compositor.
 if "${helper}" invalid >/dev/null 2>&1; then
     fail "invalid action was accepted"
+fi
+if "${helper}" move '{abc-123}' >/dev/null 2>&1; then
+    fail "removed interactive move action was accepted"
 fi
 
 printf 'openflow-window-action: all tests passed\n'
