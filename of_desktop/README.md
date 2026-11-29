@@ -113,7 +113,8 @@ openflow-mode toggle       # flip normal <-> light
 ```
 
 The change takes effect on the **next login** — switching compositors at
-runtime is not supported in this base.
+runtime is not supported in this base. `openflow-dev session <mode>` overrides
+the persisted value for that one launch, so two VTs can run different modes.
 
 ## Packages
 
@@ -159,6 +160,7 @@ Then start `openflow-session` from a TTY or display-manager session.
 bash -n of_desktop/bin/* of_desktop/install.sh of_desktop/tests/*.sh
 of_desktop/tests/test-mode.sh
 of_desktop/tests/test-dev.sh
+of_desktop/tests/test-session.sh
 of_desktop/tests/test-shell.sh          # needs qs; runs offscreen
 qmllint of_desktop/config/quickshell/common/*.qml \
         of_desktop/config/quickshell/openflow-*/shell.qml

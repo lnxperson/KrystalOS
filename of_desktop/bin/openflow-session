@@ -11,7 +11,19 @@ if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v dbus-run-session >/dev
 fi
 
 of_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-mode="$("${of_root}/bin/openflow-mode" get)"
+# An explicit mode (exported by openflow-dev) wins; otherwise use the
+# persisted value. This lets two VTs run different modes at the same time.
+mode="${OPENFLOW_MODE:-}"
+if [[ -z "${mode}" ]]; then
+    mode="$("${of_root}/bin/openflow-mode" get)"
+fi
+case "${mode}" in
+    normal|light) ;;
+    *)
+        printf 'ERROR: unknown OpenFlow mode: %s\n' "${mode}" >&2
+        exit 1
+        ;;
+esac
 
 export OPENFLOW_MODE="${mode}"
 export XDG_CURRENT_DESKTOP="OpenFlow"
