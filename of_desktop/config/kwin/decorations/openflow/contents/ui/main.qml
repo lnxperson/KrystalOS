@@ -33,6 +33,8 @@ Decoration {
     property FrameSvg blurMask: FrameSvg {
         id: blurMaskSource
         imagePath: Qt.resolvedUrl("mask.svg").toString()
+        // Rounded top corners, square bottom edge.
+        enabledBorders: FrameSvg.TopBorder | FrameSvg.LeftBorder | FrameSvg.RightBorder
     }
 
     function refreshBlurMask() {

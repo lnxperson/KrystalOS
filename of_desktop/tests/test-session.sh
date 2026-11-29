@@ -169,10 +169,15 @@ grep -q 'supportsMask: true' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not opt into KWin backdrop blur"
 grep -q 'decorationMask = blurMaskSource.mask()' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not expose a QRegion blur mask"
+grep -q 'enabledBorders: FrameSvg.TopBorder | FrameSvg.LeftBorder | FrameSvg.RightBorder' \
+    "${decoration_dir}/main.qml" \
+    || fail "decoration blur mask does not round only the top corners"
 [[ -f "${decoration_dir}/mask.svg" ]] \
     || fail "decoration blur mask SVG is missing"
 grep -q 'id="mask-center"' "${decoration_dir}/mask.svg" \
     || fail "decoration blur mask is not a nine-slice FrameSvg"
+grep -q 'A 12,12' "${decoration_dir}/mask.svg" \
+    || fail "decoration blur mask does not have rounded top corners"
 grep -q 'contents/ui/mask.svg' "${of_root}/install.sh" \
     || fail "decoration blur mask is not installed"
 
