@@ -191,6 +191,23 @@ The mode tests use a temporary `XDG_CONFIG_HOME` and do not touch your real
 config. A full GUI test needs a running compositor; `openflow-dev session`
 handles that on your own machine, or use QEMU with a desktop-enabled ISO.
 
+## Troubleshooting: Qt ABI warning
+
+If Quickshell says it was built against Qt `6.12.0` while the system has
+`6.12.1`, the Arch package is stale relative to Qt. Rebuild the same official
+package against the installed Qt:
+
+```bash
+sudo pacman -S --needed base-devel git
+git clone https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git
+cd quickshell
+makepkg -si
+cd .. && rm -rf quickshell
+```
+
+This keeps the official `quickshell` package name; it only refreshes the build.
+Verify with `qs --version` and by starting a config — the warning should be gone.
+
 ## Deliberately not done yet
 
 - Quickshell UI: panels, dock, glass effect, Start menu, Control Center
