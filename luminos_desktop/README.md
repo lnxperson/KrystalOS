@@ -98,6 +98,10 @@ Quickshell requires module imports to resolve inside the config folder.
   the layer-shell margins and restores the last free position after maximize.
   It also owns the stored free size, eight resize grips, and KWin-style scale,
   fade and eased-geometry animations for open, close, maximize and minimize.
+  Cursor-driven resize updates are coalesced into one geometry commit per frame
+  so a layer-shell surface is not resized for every pointer event. The KWin
+  bridge's cursor lines are frame-throttled in `LM.WindowModel` for the same
+  reason.
   In Normal Mode it follows KWin's compositor cursor instead of mouse events on
   the moving surface, so the window cannot chase its own position and twitch
 - `LM.ResizeHandle` — one edge/corner resize grip, driven by the same cursor

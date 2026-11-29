@@ -489,7 +489,9 @@ LM.MovableWindow {
                 }
             }
 
-            Flickable {
+            // ListView recycles its delegates, so resizing does not relayout
+            // every entry in a large directory.
+            ListView {
                 id: listingFlick
                 anchors {
                     fill: parent
@@ -497,78 +499,69 @@ LM.MovableWindow {
                 }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                contentWidth: width
-                contentHeight: Math.max(height, entriesColumn.implicitHeight)
+                model: root.entries
+                currentIndex: root.selectedIndex
 
-                Column {
-                    id: entriesColumn
+                delegate: Item {
                     width: listingFlick.width
+                    height: 34
 
-                    Repeater {
-                        model: root.entries
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6
+                        color: index === root.selectedIndex
+                            ? LM.Palette.controlHover : "transparent"
+                    }
 
-                        delegate: Item {
-                            width: entriesColumn.width
-                            height: 34
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 6
-                                color: index === root.selectedIndex
-                                    ? LM.Palette.controlHover : "transparent"
-                            }
-
-                            Text {
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: LM.Metrics.spaceSm
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                width: 20
-                                text: modelData.isDir ? "▸" : "•"
-                                color: LM.Palette.foreground
-                                opacity: 0.8
-                                font.pixelSize: 12
-                            }
-
-                            Text {
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: LM.Metrics.spaceMd + 12
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                width: Math.max(100, parent.width - 190)
-                                text: modelData.name
-                                elide: Text.ElideMiddle
-                                color: LM.Palette.foreground
-                                font.pixelSize: 13
-                            }
-
-                            Text {
-                                anchors {
-                                    right: parent.right
-                                    rightMargin: LM.Metrics.spaceSm
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                width: 80
-                                horizontalAlignment: Text.AlignRight
-                                text: modelData.isDir
-                                    ? "" : root.formatSize(modelData.size)
-                                color: LM.Palette.foreground
-                                opacity: 0.65
-                                font.pixelSize: 11
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.LeftButton
-                                onClicked: {
-                                    root.selectedIndex = index;
-                                    keySink.forceActiveFocus();
-                                }
-                                onDoubleClicked: root.activate(index)
-                            }
+                    Text {
+                        anchors {
+                            left: parent.left
+                            leftMargin: LM.Metrics.spaceSm
+                            verticalCenter: parent.verticalCenter
                         }
+                        width: 20
+                        text: modelData.isDir ? "▸" : "•"
+                        color: LM.Palette.foreground
+                        opacity: 0.8
+                        font.pixelSize: 12
+                    }
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            leftMargin: LM.Metrics.spaceMd + 12
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: Math.max(100, parent.width - 190)
+                        text: modelData.name
+                        elide: Text.ElideMiddle
+                        color: LM.Palette.foreground
+                        font.pixelSize: 13
+                    }
+
+                    Text {
+                        anchors {
+                            right: parent.right
+                            rightMargin: LM.Metrics.spaceSm
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: 80
+                        horizontalAlignment: Text.AlignRight
+                        text: modelData.isDir
+                            ? "" : root.formatSize(modelData.size)
+                        color: LM.Palette.foreground
+                        opacity: 0.65
+                        font.pixelSize: 11
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        onClicked: {
+                            root.selectedIndex = index;
+                            keySink.forceActiveFocus();
+                        }
+                        onDoubleClicked: root.activate(index)
                     }
                 }
             }

@@ -38,6 +38,15 @@ PanelWindow {
     property real windowScale: 1
     readonly property int windowAnimationMs: LM.Metrics.animationMs
 
+    // Resize updates arrive from the compositor faster than a layer-shell
+    // surface can be committed. Coalesce them to one geometry change per frame
+    // instead of resizing the surface for every pointer event.
+    property int pendingX: 0
+    property int pendingY: 0
+    property int pendingWidth: 0
+    property int pendingHeight: 0
+    readonly property int resizeFrameMs: 16
+
     // Actual margins/size. They differ from the stored free values only while
     // maximized, which lets Behavior animate maximize and restore smoothly.
     property int currentX: root.maximized ? 0 : root.freeX
@@ -103,6 +112,21 @@ PanelWindow {
         ));
     }
 
+    function queueResize(x, y, width, height) {
+        root.pendingX = x;
+        root.pendingY = y;
+        root.pendingWidth = width;
+        root.pendingHeight = height;
+        if (!resizeTimer.running) resizeTimer.start();
+    }
+
+    function commitResize() {
+        root.freeX = root.pendingX;
+        root.freeY = root.pendingY;
+        root.freeWidth = root.pendingWidth;
+        root.freeHeight = root.pendingHeight;
+    }
+
     function toggleMaximize() {
         root.animateGeometry = true;
         root.maximized = !root.maximized;
@@ -119,6 +143,13 @@ PanelWindow {
         id: geometryTimer
         interval: root.windowAnimationMs + 40
         onTriggered: root.animateGeometry = false
+    }
+
+    Timer {
+        id: resizeTimer
+        interval: root.resizeFrameMs
+        repeat: false
+        onTriggered: root.commitResize()
     }
 
     Behavior on currentX {

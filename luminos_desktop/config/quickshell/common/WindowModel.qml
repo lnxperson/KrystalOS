@@ -24,6 +24,9 @@ Singleton {
     // moving overlay. Drag code can use it without a feedback loop.
     property int cursorX: 0
     property int cursorY: 0
+    property int pendingCursorX: 0
+    property int pendingCursorY: 0
+    readonly property int cursorFrameMs: 16
 
     ListModel { id: windowModel }
 
@@ -68,13 +71,20 @@ Singleton {
         }
     }
 
+    function queueCursor(x, y) {
+        root.pendingCursorX = x;
+        root.pendingCursorY = y;
+        if (!cursorTimer.running) cursorTimer.start();
+    }
+
     function handleKwinLine(line) {
         const cursorMarker = line.indexOf("OFCUR ");
         if (cursorMarker >= 0) {
             try {
                 const cursor = JSON.parse(line.slice(cursorMarker + 6));
-                root.cursorX = Math.round(cursor.x);
-                root.cursorY = Math.round(cursor.y);
+                root.queueCursor(
+                    Math.round(cursor.x), Math.round(cursor.y)
+                );
             } catch (e) {}
             return;
         }
@@ -193,6 +203,16 @@ Singleton {
     function moveWindowTo(id, x, y) {
         if (actionProcess.running) return;
         runAction("move-to", id, Math.round(x), Math.round(y));
+    }
+
+    Timer {
+        id: cursorTimer
+        interval: root.cursorFrameMs
+        repeat: false
+        onTriggered: {
+            root.cursorX = root.pendingCursorX;
+            root.cursorY = root.pendingCursorY;
+        }
     }
 
     Process {

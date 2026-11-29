@@ -86,6 +86,8 @@ grep -q 'LM.FilesSideLink' "${glass_dir}/FilesSidebarSection.qml" \
     || fail "file explorer sidebar sections have no link rows"
 grep -q 'focusable: true' "${explorer}" \
     || fail "file explorer panel cannot take keyboard focus"
+grep -q 'ListView {' "${explorer}" \
+    || fail "file explorer does not recycle its entry delegates"
 grep -q 'item: root.surfaceItem' "${glass_dir}/GlassLuminFilesWindow.qml" \
     || fail "file explorer blur region is not the whole surface"
 grep -q 'radius: root.surfaceItem.radius' \
@@ -116,6 +118,12 @@ grep -q 'LM.ResizeHandle' "${movable}" \
     || fail "movable window has no resize grips"
 grep -q 'property var targetWindow' "${glass_dir}/ResizeHandle.qml" \
     || fail "resize grips cannot reach their window"
+grep -q 'queueResize(' "${movable}" \
+    || fail "resize updates are not coalesced"
+grep -q 'function commitResize()' "${movable}" \
+    || fail "resize updates have no frame commit"
+grep -q 'id: resizeTimer' "${movable}" \
+    || fail "resize updates are not frame-throttled"
 grep -q 'Behavior on currentWidth' "${movable}" \
     || fail "movable window does not animate geometry changes"
 grep -q 'ParallelAnimation' "${movable}" \
@@ -130,6 +138,11 @@ grep -q 'function followCursor()' "${movable}" \
     || fail "movable window has no compositor-cursor drag path"
 grep -q 'function onCursorXChanged() { dragArea.followCursor(); }' "${movable}" \
     || fail "movable window does not follow the compositor cursor"
+grep -q 'function queueCursor(x, y)' \
+    "${glass_dir}/WindowModel.qml" \
+    || fail "compositor cursor updates are not coalesced"
+grep -q 'id: cursorTimer' "${glass_dir}/WindowModel.qml" \
+    || fail "compositor cursor has no frame timer"
 grep -q 'OFCUR ' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
     || fail "KWin bridge does not emit pointer-only cursor updates"
 grep -q 'workspace.cursorPosChanged.connect' \

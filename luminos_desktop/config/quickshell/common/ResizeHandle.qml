@@ -83,10 +83,12 @@ MouseArea {
             }
         }
 
-        targetWindow.freeX = Math.round(Math.max(0, x));
-        targetWindow.freeY = Math.round(Math.max(0, y));
-        targetWindow.freeWidth = Math.round(w);
-        targetWindow.freeHeight = Math.round(h);
+        targetWindow.queueResize(
+            Math.round(Math.max(0, x)),
+            Math.round(Math.max(0, y)),
+            Math.round(w),
+            Math.round(h)
+        );
     }
 
     function followCursor() {
