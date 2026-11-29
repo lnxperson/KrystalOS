@@ -228,8 +228,12 @@ by name. Double-click (or Enter) opens a directory or hands a file to
 `xdg-open(1)`. The path field accepts an absolute or `~`-relative path, and ↑,
 ⌂ and ↻ provide parent, home and refresh. A **Search** field recursively searches
 the filesystem by name, skipping virtual filesystems and showing full paths for
-matches; Ctrl+F focuses it and Escape clears it. Up/Down, Enter,
-Backspace and F5 work from the keyboard. The left side has a **Pinned** section
+matches; Ctrl+F focuses it and Escape clears it. Up/Down and Enter navigate and
+open; Ctrl+L focuses the address bar, Ctrl+R refreshes, Ctrl+H goes home, Alt+↑
+and Backspace go to the parent, and Ctrl+C copies the selected path. A
+right-click on a result or empty list space opens a context menu with Open, Open
+With, Copy Path, Copy Name, Parent Folder, Home and Refresh; Escape or an
+outside click dismisses it. The left side has a **Pinned** section
 with the standard home folders and a **Drives** section discovered under
 `/media`, `/mnt` and
 `/run/media/$USER`; each section is its own rounded glass pill, matching the
@@ -328,6 +332,8 @@ luminos_desktop/
 │   │   │   ├── FilesSideLink.qml  # sidebar row
 │   │   │   ├── FilesSidebarSection.qml # rounded Drives pill
 │   │   │   ├── FilesPinnedSection.qml # scrollable, reorderable Pinned pill
+│   │   │   ├── FilesContextMenu.qml  # right-click command menu
+│   │   │   ├── FilesContextAction.qml # one context-menu row
 │   │   │   └── WindowModel.qml
 │   │   ├── wallpapers/
 │   │   │   └── default.jpg       # shipped test wallpaper

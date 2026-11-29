@@ -191,6 +191,48 @@ grep -q 'event.key === Qt.Key_F' "${explorer}" \
     || fail "file explorer has no Ctrl+F search shortcut"
 grep -q 'event.modifiers & Qt.ControlModifier' "${explorer}" \
     || fail "search shortcut does not require Ctrl"
+grep -q 'id: contextMenu' "${explorer}" \
+    || fail "file explorer has no right-click menu"
+grep -q 'LM.FilesContextMenu' "${explorer}" \
+    || fail "file explorer does not use the shared context menu"
+grep -q 'Qt.RightButton' "${explorer}" \
+    || fail "file list does not accept right clicks"
+grep -q 'contextMenu.showAt' "${explorer}" \
+    || fail "right clicks do not open the context menu"
+grep -q 'mapToItem(surface' "${explorer}" \
+    || fail "context menu does not use surface-local coordinates"
+! grep -q 'mapToGlobal' "${explorer}" \
+    || fail "context menu must not follow the global pointer"
+context_menu="${glass_dir}/FilesContextMenu.qml"
+grep -q 'LM.FilesContextAction' "${context_menu}" \
+    || fail "context menu has no action rows"
+grep -q 'Open Folder' "${context_menu}" \
+    || fail "context menu cannot open a folder"
+grep -q 'Copy Path' "${context_menu}" \
+    || fail "context menu cannot copy a path"
+grep -q 'Quickshell.clipboardText' "${context_menu}" \
+    || fail "context menu does not write to the clipboard"
+grep -q 'Parent Folder' "${context_menu}" \
+    || fail "context menu has no parent navigation"
+grep -q 'Keys.onPressed' "${context_menu}" \
+    || fail "context menu cannot be dismissed with Escape"
+context_action="${glass_dir}/FilesContextAction.qml"
+grep -q 'signal triggered()' "${context_action}" \
+    || fail "context menu rows have no trigger signal"
+grep -q 'hoverEnabled: true' "${context_action}" \
+    || fail "context menu rows do not show hover feedback"
+grep -q 'Qt.Key_L' "${explorer}" \
+    || fail "file explorer has no address bar shortcut"
+grep -q 'Qt.Key_R' "${explorer}" \
+    || fail "file explorer has no refresh shortcut"
+grep -q 'Qt.Key_H' "${explorer}" \
+    || fail "file explorer has no home shortcut"
+grep -q 'Qt.Key_C' "${explorer}" \
+    || fail "file explorer has no copy path shortcut"
+grep -q 'Qt.AltModifier' "${explorer}" \
+    || fail "file explorer has no Alt shortcuts"
+grep -q 'Qt.Key_Escape && contextMenu.visible' "${explorer}" \
+    || fail "Escape does not dismiss the context menu"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the blurred file explorer"
@@ -295,7 +337,7 @@ for mode in normal light; do
                       GlassLuminTerminalWindow \
                       LuminFilesWindow LuminFilesContent \
                       GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
-                      FilesPinnedSection; do
+                      FilesPinnedSection FilesContextMenu FilesContextAction; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

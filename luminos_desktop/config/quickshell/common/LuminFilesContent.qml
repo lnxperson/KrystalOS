@@ -759,6 +759,20 @@ Item {
                     }
                 }
 
+                MouseArea {
+                    anchors.fill: listingFlick
+                    acceptedButtons: Qt.RightButton
+                    z: 2
+                    onClicked: function(mouse) {
+                        const pos = mapToItem(surface, mouse.x, mouse.y);
+                        const row = listingFlick.indexAt(
+                            mouse.x, mouse.y + listingFlick.contentY
+                        );
+                        if (row >= 0) content.selectedIndex = row;
+                        contextMenu.showAt(pos.x, pos.y, row);
+                    }
+                }
+
                 Text {
                     anchors.centerIn: parent
                     visible: content.visibleEntries.length === 0
@@ -784,6 +798,36 @@ Item {
             }
         }
 
+        // The menu layer sits above the file list and dismisses on any click
+        // outside the menu. Coordinates stay surface-local, never global.
+        Item {
+            id: contextLayer
+            anchors.fill: parent
+            visible: contextMenu.visible
+            z: 50
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: contextMenu.close()
+            }
+
+            LM.FilesContextMenu {
+                id: contextMenu
+                explorer: content
+                maxX: surface.width
+                maxY: surface.height
+                z: 1
+            }
+
+            Connections {
+                target: contextMenu
+                function onVisibleChanged() {
+                    if (!contextMenu.visible) keySink.forceActiveFocus();
+                }
+            }
+        }
+
         // Keyboard navigation lives on an invisible item so mouse clicks on
         // rows still work without stealing the compositor drag area.
         Item {
@@ -793,10 +837,45 @@ Item {
             focus: true
             Keys.enabled: true
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_F
-                    && (event.modifiers & Qt.ControlModifier)) {
+                const control = event.modifiers & Qt.ControlModifier;
+                const alt = event.modifiers & Qt.AltModifier;
+
+                if (event.key === Qt.Key_Escape && contextMenu.visible) {
+                    contextMenu.close();
+                    event.accepted = true;
+                    return true;
+                }
+                if (control && event.key === Qt.Key_F) {
                     searchInput.selectAll();
                     searchInput.forceActiveFocus();
+                    event.accepted = true;
+                    return true;
+                }
+                if (control && event.key === Qt.Key_L) {
+                    pathInput.selectAll();
+                    pathInput.forceActiveFocus();
+                    event.accepted = true;
+                    return true;
+                }
+                if (control && event.key === Qt.Key_R) {
+                    content.refresh();
+                    event.accepted = true;
+                    return true;
+                }
+                if (control && event.key === Qt.Key_H) {
+                    content.openPath(content.homePath);
+                    event.accepted = true;
+                    return true;
+                }
+                if (control && event.key === Qt.Key_C
+                    && content.selectedIndex >= 0) {
+                    const entry = content.visibleEntries[content.selectedIndex];
+                    if (entry) Quickshell.clipboardText = entry.path;
+                    event.accepted = true;
+                    return true;
+                }
+                if (alt && event.key === Qt.Key_Up) {
+                    content.openPath(content.parentPath(content.currentPath));
                     event.accepted = true;
                     return true;
                 }
