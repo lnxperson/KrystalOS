@@ -122,8 +122,9 @@ PanelWindow {
         onPressed: mouse => {
             root.dragBaseX = root.windowX;
             root.dragBaseY = root.windowY;
-            root.pressGlobalX = mouse.globalX;
-            root.pressGlobalY = mouse.globalY;
+            const global = mapToGlobal(mouse.x, mouse.y);
+            root.pressGlobalX = global.x;
+            root.pressGlobalY = global.y;
             root.dragOffsetX = 0;
             root.dragOffsetY = 0;
             root.dragging = false;
@@ -135,8 +136,9 @@ PanelWindow {
 
         onPositionChanged: mouse => {
             if (!pressed || !root.followPointer) return;
-            root.dragOffsetX = mouse.globalX - root.pressGlobalX;
-            root.dragOffsetY = mouse.globalY - root.pressGlobalY;
+            const global = mapToGlobal(mouse.x, mouse.y);
+            root.dragOffsetX = global.x - root.pressGlobalX;
+            root.dragOffsetY = global.y - root.pressGlobalY;
             if (!root.dragging
                     && (Math.abs(root.dragOffsetX) > 4
                         || Math.abs(root.dragOffsetY) > 4)) {
