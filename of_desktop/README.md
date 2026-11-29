@@ -148,8 +148,9 @@ sits immediately before the title, and the right-hand glass pill holds three
 primitive glyphs — underscore for minimize, a square for maximize and an X for
 close. Only the bar's top corners are rounded; its lower half is square. The
 window body does the opposite: its top edge is square where it meets the bar,
-and a KWin effect rounds only its two lower 12 px corners. That keeps each
-surface's rounding on the right side of the seam. A rounded nine-slice
+and a KWin effect sets KWin's native per-corner frame radius so only its two
+lower 12 px corners are clipped. That keeps each surface's rounding on the right
+side of the seam. A rounded nine-slice
 `FrameSvg` mask exposes the bar as a KWin decoration blur region, so it gets the
 same real backdrop blur as the hello card with the same 12 px top-corner radius.
 Maximized windows keep the same top border, so
@@ -198,8 +199,10 @@ shadow the checkout. Press `Ctrl+C` in the session TTY to quit:
 clean shutdown. `openflow-dev` is a repo-only tool; `install.sh` does not
 install it.
 
-The bottom-corner rounding is a compiled KWin effect, not a QML overlay. Build
-it from source and point the session at the resulting Qt plugin path:
+The bottom-corner rounding is a compiled KWin effect, not a QML overlay or a
+custom shader. It uses KWin's own frame corner-radius API, so the whole window
+is clipped consistently. Build it from source and point the session at the
+resulting Qt plugin path:
 
 ```bash
 of_desktop/build-kwin-effect.sh
@@ -258,7 +261,7 @@ of_desktop/
 │   └── openflow-bottom-corners/  # compiled KWin effect source
 │       ├── CMakeLists.txt
 │       ├── metadata.json
-│       └── plugin.cpp            # shader clips only the lower window corners
+│       └── plugin.cpp            # sets KWin's lower frame corner radii
 ├── install-deps.sh               # install manifest packages with pacman
 ├── install.sh                    # install scripts + configs into a rootfs
 └── tests/                        # mode, dev, session, window and shell tests

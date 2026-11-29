@@ -202,16 +202,18 @@ grep -q 'contents/ui/mask.svg' "${of_root}/install.sh" \
 effect_src="${of_root}/kwin/openflow-bottom-corners"
 [[ -f "${effect_src}/plugin.cpp" ]] \
     || fail "KWin bottom-corner effect source is missing"
-grep -q 'point.y > windowSize.y - radius' "${effect_src}/plugin.cpp" \
-    || fail "KWin effect does not target the bottom edge"
-! grep -q 'point.y < radius' "${effect_src}/plugin.cpp" \
-    || fail "KWin effect also clips the window top"
-grep -q '!m_maximized.contains(window)' "${effect_src}/plugin.cpp" \
+grep -q 'KWin::BorderRadius(0, 0, cornerRadius, cornerRadius)' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect does not leave the top corners square"
+grep -q 'internal->setBorderRadius(wanted)' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect does not apply KWin's native frame corner radius"
+grep -q 'internal->maximizeMode() == KWin::MaximizeRestore' "${effect_src}/plugin.cpp" \
     || fail "KWin effect does not leave maximized windows square"
-grep -q 'KWin::ShaderBinder binder(m_shader.get())' "${effect_src}/plugin.cpp" \
-    || fail "KWin effect sets its window-size uniform without binding its shader"
-grep -q 'setShader(window, m_shader.get())' "${effect_src}/plugin.cpp" \
-    || fail "KWin effect does not install its shader on redirected windows"
+grep -q 'setBorderRadius(KWin::BorderRadius())' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect does not clear its window shape on unload"
+! grep -q 'OffscreenEffect' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect still uses a custom offscreen shader"
+! grep -q 'fragmentShader' "${effect_src}/plugin.cpp" \
+    || fail "KWin effect still contains a custom fragment shader"
 grep -q '"EnabledByDefault": true' "${effect_src}/metadata.json" \
     || fail "KWin effect is not enabled by default"
 [[ -x "${of_root}/build-kwin-effect.sh" ]] \
