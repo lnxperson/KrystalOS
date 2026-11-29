@@ -230,7 +230,8 @@ by name. Double-click (or Enter) opens a directory or hands a file to
 from the keyboard. The left side has a **Pinned** section with the standard home
 folders and a **Drives** section discovered under `/media`, `/mnt` and
 `/run/media/$USER`; each section is its own rounded glass pill, matching the
-titlebar controls.
+titlebar controls. Pinned scrolls when the rows overflow, and press-and-hold
+drag reorders the folders (for example, moving Downloads to the top).
 
 This first version is deliberately read-only: it browses and launches but does
 not yet create, rename, move or delete files. It also splits entries on tabs and
@@ -319,7 +320,8 @@ luminos_desktop/
 │   │   │   ├── LuminTerminalContent.qml # shared terminal PTY/UI
 │   │   │   ├── LuminFilesContent.qml # shared browser state/UI
 │   │   │   ├── FilesSideLink.qml  # sidebar row
-│   │   │   ├── FilesSidebarSection.qml # rounded Pinned/Drives pill
+│   │   │   ├── FilesSidebarSection.qml # rounded Drives pill
+│   │   │   ├── FilesPinnedSection.qml # scrollable, reorderable Pinned pill
 │   │   │   └── WindowModel.qml
 │   │   ├── wallpapers/
 │   │   │   └── default.jpg       # shipped test wallpaper

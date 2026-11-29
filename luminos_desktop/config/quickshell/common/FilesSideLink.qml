@@ -14,6 +14,8 @@ Item {
     property string iconText: ""
     property string targetPath: ""
     property bool active: explorer && explorer.currentPath === targetPath
+    property bool reorderable: false
+    property bool dragging: false
 
     width: parent.width
     height: 28
@@ -22,7 +24,8 @@ Item {
         anchors.fill: parent
         radius: 6
         color: LM.Palette.controlHover
-        opacity: link.active ? 0.9 : (rowMouse.containsMouse ? 0.45 : 0)
+        opacity: link.dragging || link.active
+            ? 0.9 : (rowMouse.containsMouse ? 0.45 : 0)
     }
 
     Text {
@@ -44,7 +47,7 @@ Item {
             left: linkIcon.right
             leftMargin: LM.Metrics.spaceXs
             right: parent.right
-            rightMargin: LM.Metrics.spaceSm
+            rightMargin: link.reorderable ? 26 : LM.Metrics.spaceSm
             verticalCenter: parent.verticalCenter
         }
         text: label
@@ -53,10 +56,29 @@ Item {
         font.pixelSize: 12
     }
 
+    Text {
+        anchors {
+            right: parent.right
+            rightMargin: LM.Metrics.spaceSm
+            verticalCenter: parent.verticalCenter
+        }
+        visible: link.reorderable
+        text: "≡"
+        color: LM.Palette.foreground
+        opacity: link.dragging ? 0.9 : 0.45
+        font {
+            pixelSize: 14
+            bold: true
+        }
+    }
+
+    // Reorderable rows use the section's drag area so held rows can move over
+    // their neighbours. Drives keep the simple click-to-open behaviour.
     MouseArea {
         id: rowMouse
         anchors.fill: parent
         hoverEnabled: true
+        enabled: !link.reorderable
         onClicked: {
             if (explorer) explorer.openPath(targetPath);
         }

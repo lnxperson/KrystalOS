@@ -103,6 +103,23 @@ grep -q 'height: (parent.height - LM.Metrics.spaceSm) / 2' "${explorer}" \
     || fail "pinned sidebar section does not fill half the left column"
 grep -q 'bottom: parent.bottom' "${explorer}" \
     || fail "drives sidebar section does not fill the rest of the left column"
+grep -q 'LM.FilesPinnedSection' "${explorer}" \
+    || fail "pinned sidebar is not the scrollable section"
+pinned="${glass_dir}/FilesPinnedSection.qml"
+grep -q 'ListView {' "${pinned}" \
+    || fail "pinned sidebar does not scroll when it overflows"
+grep -q 'DelegateModel' "${pinned}" \
+    || fail "pinned sidebar has no reorderable visual model"
+grep -q 'items.move' "${pinned}" \
+    || fail "pinned sidebar cannot change folder positions"
+grep -q 'Drag.active' "${pinned}" \
+    || fail "pinned sidebar rows are not draggable"
+grep -q 'DropArea' "${pinned}" \
+    || fail "pinned sidebar has no drop targets for reordered rows"
+grep -q 'reorderable: true' "${pinned}" \
+    || fail "pinned rows do not use the drag-enabled sidebar link"
+grep -q 'property bool reorderable' "${glass_dir}/FilesSideLink.qml" \
+    || fail "sidebar links cannot opt into drag reordering"
 grep -q 'focusable: true' "${glass_dir}/MovableWindow.qml" \
     || fail "layer-shell file explorer cannot take keyboard focus"
 grep -q 'ListView {' "${explorer}" \
@@ -219,7 +236,8 @@ for mode in normal light; do
                       LuminTerminalWindow LuminTerminalContent \
                       GlassLuminTerminalWindow \
                       LuminFilesWindow LuminFilesContent \
-                      GlassLuminFilesWindow FilesSideLink FilesSidebarSection; do
+                      GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
+                      FilesPinnedSection; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

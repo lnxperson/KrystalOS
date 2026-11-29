@@ -456,7 +456,7 @@ Item {
                 // resizes the surface.
                 width: Math.max(168, Math.min(240, parent.width * 0.24))
 
-                LM.FilesSidebarSection {
+                LM.FilesPinnedSection {
                     id: pinnedSection
                     heading: "Pinned"
                     items: content.pinnedPaths
