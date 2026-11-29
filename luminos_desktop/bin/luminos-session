@@ -171,7 +171,7 @@ start_kwin() {
             local base
             base="$(basename -- "${entry}")"
             case "${base}" in
-                kwinrc|kwinoutputconfig.json|kscreenlockerrc) continue ;;
+                kwinrc|kwinoutputconfig.json|kscreenlockerrc|klaunchrc) continue ;;
             esac
             ln -s "${entry}" "${kwin_config_home}/${base}"
         done
@@ -181,8 +181,15 @@ start_kwin() {
         # are created at startup. The bridge also clears any layout KWin
         # creates before it finishes loading.
         if [[ -f "${user_config}/kwinrc" ]]; then
+            # Strip the user's screen-edge actions before LuminOS writes its own.
+            # Leaving immutable [$i] entries or per-effect BorderActivate values
+            # in place can make a hot corner survive our overrides.
             awk '
+                /^\[(ElectricBorders|TouchEdges)/ { skip = 1; next }
+                /^\[/ { skip = 0 }
+                skip { next }
                 /^tiles=/ { print "tiles={\"layoutDirection\":\"floating\",\"tiles\":[]}"; next }
+                /^(ElectricBorder|BorderActivate|TouchBorderActivate)/ { next }
                 { print }
             ' "${user_config}/kwinrc" >"${kwin_config_home}/kwinrc"
         fi
@@ -199,6 +206,14 @@ start_kwin() {
 # apps out once, then leave their geometry entirely to the user.
 Placement=Smart
 
+# Screen edges are reserved only by explicit actions. LuminOS has no overview,
+# desktop grid or edge snapping UI, so clear both the pointer and touch actions
+# below and keep core edge gestures disabled as well.
+ElectricBorders=0
+ElectricBorderMaximize=false
+ElectricBorderTiling=false
+ElectricBorderAllScreenCorner=false
+
 [Plugins]
 tileseditorEnabled=false
 libluminosbottomcornersEnabled=true
@@ -207,6 +222,63 @@ libluminosbottomcornersEnabled=true
 library=org.kde.kwin.aurorae
 theme=luminos
 NoPlugin=false
+
+[ElectricBorders]
+Bottom=None
+BottomLeft=None
+BottomRight=None
+Left=None
+Right=None
+Top=None
+TopLeft=None
+TopRight=None
+
+[TouchEdges]
+Bottom=None
+Left=None
+Right=None
+Top=None
+
+# 9 means "no screen edge" in KWin's effect activation lists. Cover the old and
+# current overview/window-view effect names so a distribution default cannot
+# put a menu back on the top corners.
+[Effect-overview]
+BorderActivate=9
+TouchBorderActivate=9
+
+[Effect-windowview]
+BorderActivate=9
+BorderActivateAll=9
+BorderActivateClass=9
+TouchBorderActivate=9
+TouchBorderActivateAll=9
+TouchBorderActivateClass=9
+
+[Effect-presentwindows]
+BorderActivate=9
+BorderActivateAll=9
+BorderActivateClass=9
+TouchBorderActivate=9
+TouchBorderActivateAll=9
+TouchBorderActivateClass=9
+
+[Effect-desktopgrid]
+BorderActivate=9
+TouchBorderActivate=9
+
+[Effect-cube]
+BorderActivate=9
+BorderActivateCylinder=9
+BorderActivateSphere=9
+TouchBorderActivate=9
+TouchBorderActivateCylinder=9
+TouchBorderActivateSphere=9
+
+[TabBox]
+BorderActivate=9
+BorderAlternativeActivate=9
+TouchBorderActivate=9
+TouchBorderAlternativeActivate=9
 
 EOF
 
@@ -232,6 +304,19 @@ Autolock=false
 Lock=false
 LockOnResume=false
 LockOnStart=false
+EOF
+
+    # KWin reads launch feedback from klaunchrc with NoGlobals. Give it a clean
+    # file in the private config home so no bouncing app icon follows the
+    # pointer while a startup notification is pending.
+    cat >"${kwin_config_home}/klaunchrc" <<'EOF'
+[FeedbackStyle]
+BusyCursor=false
+TaskbarButton=false
+
+[BusyCursorSettings]
+Blinking=false
+Bouncing=false
 EOF
 
     if [[ -n "${blur_strength}" ]]; then

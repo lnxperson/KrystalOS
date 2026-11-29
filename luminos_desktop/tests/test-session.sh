@@ -33,6 +33,13 @@ if [[ -n "\${LUMINOS_TEST_HANG:-}" ]]; then
     printf 'kwin-stderr-marker\n' >&2
     grep -q '^Autolock=false' "\${XDG_CONFIG_HOME}/kscreenlockerrc" \
         && printf 'lock-disabled\n' >"${tmpdir}/lock-disabled"
+    grep -q '^BusyCursor=false' "\${XDG_CONFIG_HOME}/klaunchrc" \
+        && grep -q '^Bouncing=false' "\${XDG_CONFIG_HOME}/klaunchrc" \
+        && printf 'launch-feedback-disabled\n' >"${tmpdir}/launch-feedback-disabled"
+    grep -q '^ElectricBorders=0' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && grep -q '^TopRight=None' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && grep -q '^BorderActivate=9' "\${XDG_CONFIG_HOME}/kwinrc" \
+        && printf 'hot-corners-disabled\n' >"${tmpdir}/hot-corners-disabled"
     grep -q '^tiles=.*"tiles":\[\]' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'tiling-cleared\n' >"${tmpdir}/tiling-cleared"
     grep -q '^tileseditorEnabled=false' "\${XDG_CONFIG_HOME}/kwinrc" \
@@ -41,6 +48,7 @@ if [[ -n "\${LUMINOS_TEST_HANG:-}" ]]; then
         && printf 'bottom-corners-enabled\n' >"${tmpdir}/bottom-corners-enabled"
     grep -q '^Placement=Smart' "\${XDG_CONFIG_HOME}/kwinrc" \
         && printf 'smart-placement\n' >"${tmpdir}/smart-placement"
+    printf '%s\n' "\${XDG_CONFIG_HOME:-}" >"${tmpdir}/kwin-config-home"
     printf '%s\n' "\${QT_PLUGIN_PATH:-}" >"${tmpdir}/qt-plugin-path"
     grep -q '^library=org.kde.kwin.aurorae' "\${XDG_CONFIG_HOME}/kwinrc" \
         && grep -q '^theme=luminos' "\${XDG_CONFIG_HOME}/kwinrc" \
@@ -90,8 +98,21 @@ cat >"${tmpdir}/config/kwinrc" <<'EOF'
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
+[ElectricBorders]
+TopRight[$i]=ShowDesktop
+
+[Effect-overview]
+BorderActivate=3
+
 [Other]
 keep=1
+EOF
+cat >"${tmpdir}/config/klaunchrc" <<'EOF'
+[FeedbackStyle]
+BusyCursor=true
+
+[BusyCursorSettings]
+Bouncing=true
 EOF
 mkdir -p "${tmpdir}/config/kwin" "${tmpdir}/config/gtk" \
     "${tmpdir}/config/gtk-4.0" "${tmpdir}/plugins"
@@ -157,6 +178,19 @@ grep -q 'kwin-stderr-marker' "${tmpdir}/runtime/luminos/kwin.log" \
     || fail "KWin stderr was not captured to the bridge log"
 [[ -f "${tmpdir}/lock-disabled" ]] \
     || fail "KWin screen locking was not disabled"
+[[ -f "${tmpdir}/launch-feedback-disabled" ]] \
+    || fail "KWin launch feedback was not disabled"
+grep -q '^BusyCursor=true' "${tmpdir}/config/klaunchrc" \
+    || fail "the user's real klaunchrc was modified"
+[[ -f "${tmpdir}/hot-corners-disabled" ]] \
+    || fail "KWin hot corners were not disabled"
+kwin_config_home="$(cat "${tmpdir}/kwin-config-home" 2>/dev/null || true)"
+[[ -n "${kwin_config_home}" ]] \
+    || fail "KWin did not receive an isolated config home"
+! grep -q '^TopRight\[\$i\]' "${kwin_config_home}/kwinrc" \
+    || fail "a user immutable screen-edge action survived into the session"
+grep -q '^BorderActivate=3' "${tmpdir}/config/kwinrc" \
+    || fail "the user's real kwinrc was modified"
 [[ -f "${tmpdir}/tiling-cleared" ]] \
     || fail "KWin tiling layout was not cleared"
 [[ -f "${tmpdir}/tiling-disabled" ]] \

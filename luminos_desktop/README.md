@@ -319,7 +319,12 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
 LuminOS clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while
-dragging and make windows appear to move in steps.
+dragging and make windows appear to move in steps. The same isolated KWin config
+also clears every pointer and touch screen-edge action, including the overview
+effect's top-corner trigger, so moving the cursor to a corner does not open a
+menu. Launch feedback is disabled in a private `klaunchrc`, so starting an app no
+longer bounces an icon beside the pointer. Neither setting changes the user's
+real config.
 
 Known limitations:
 
