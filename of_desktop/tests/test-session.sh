@@ -43,6 +43,13 @@ cat >"${tmpdir}/fakebin/sway" <<EOF
 printf '%s\n' "\${*}" >"${tmpdir}/sway-args"
 printf 'sway\n' >"${tmpdir}/compositor"
 EOF
+# Real swaymsg shells out to "sway --get-socketpath", which would overwrite
+# the captured launch arguments. Stub an output response so output detection
+# completes immediately.
+cat >"${tmpdir}/fakebin/swaymsg" <<'EOF'
+#!/usr/bin/env bash
+printf '[{"name":"test-output"}]\n'
+EOF
 cat >"${tmpdir}/fakebin/qdbus6" <<EOF
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >>"${tmpdir}/qdbus-calls"
