@@ -1,0 +1,38 @@
+{
+  "profile_name": "MOBA & Action RPG",
+  "target_package": "default_moba",
+  "dpad": {
+    "up": "KeyW",
+    "down": "KeyS",
+    "left": "KeyA",
+    "right": "KeyD",
+    "center": {
+      "x": 0.18,
+      "y": 0.72
+    },
+    "radius": 0.10
+  },
+  "buttons": [
+    {
+      "key": "KeyQ",
+      "position": { "x": 0.75, "y": 0.85 },
+      "label": "Skill 1"
+    },
+    {
+      "key": "KeyE",
+      "position": { "x": 0.82, "y": 0.75 },
+      "label": "Skill 2"
+    },
+    {
+      "key": "KeyR",
+      "position": { "x": 0.90, "y": 0.65 },
+      "label": "Ultimate"
+    },
+    {
+      "key": "Space",
+      "position": { "x": 0.88, "y": 0.85 },
+      "label": "Basic Attack"
+    }
+  ],
+  "aim_mode": null
+}

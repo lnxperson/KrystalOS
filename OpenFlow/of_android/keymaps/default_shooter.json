@@ -1,0 +1,42 @@
+{
+  "profile_name": "Standard WASD Shooter",
+  "target_package": "default_shooter",
+  "dpad": {
+    "up": "KeyW",
+    "down": "KeyS",
+    "left": "KeyA",
+    "right": "KeyD",
+    "center": {
+      "x": 0.20,
+      "y": 0.75
+    },
+    "radius": 0.12
+  },
+  "buttons": [
+    {
+      "key": "Space",
+      "position": { "x": 0.88, "y": 0.75 },
+      "label": "Jump"
+    },
+    {
+      "key": "KeyC",
+      "position": { "x": 0.80, "y": 0.88 },
+      "label": "Crouch"
+    },
+    {
+      "key": "KeyR",
+      "position": { "x": 0.75, "y": 0.75 },
+      "label": "Reload"
+    },
+    {
+      "key": "ShiftLeft",
+      "position": { "x": 0.20, "y": 0.55 },
+      "label": "Sprint"
+    }
+  ],
+  "aim_mode": {
+    "toggle_key": "ControlLeft",
+    "center": { "x": 0.70, "y": 0.50 },
+    "sensitivity": 1.0
+  }
+}
