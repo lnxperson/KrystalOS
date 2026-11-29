@@ -67,7 +67,9 @@ of_desktop/bin/openflow-dev session light   # compositor + shell
 
 With no argument, the persisted mode from `openflow-mode` is used. The launcher
 uses `qs -p` with an explicit path, so a same-named config in `~/.config` cannot
-shadow the checkout. `openflow-dev` is a repo-only tool; `install.sh` does not
+shadow the checkout. Press `Ctrl+C` in the session TTY to quit:
+`openflow-session` owns the compositor as a child and turns `Ctrl+C` into a
+clean shutdown. `openflow-dev` is a repo-only tool; `install.sh` does not
 install it.
 
 ## Files

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
-# OpenFlow session entry point: start the shell, then exec the compositor.
+# OpenFlow session entry point: start the shell, own the compositor as a child,
+# and translate Ctrl+C into a clean shutdown.
 set -euo pipefail
 
 # Quickshell and KWin both want a session bus. Create one when missing so
@@ -36,14 +37,51 @@ if [[ ! -d "${XDG_RUNTIME_DIR}" ]]; then
     install -d -m 700 -- "${XDG_RUNTIME_DIR}"
 fi
 
+shell_pid=""
+compositor_pid=""
+cleaned=0
+
+terminate() {
+    local pid="${1:-}"
+    [[ -n "${pid}" ]] || return 0
+    kill -0 "${pid}" 2>/dev/null || return 0
+    kill -TERM "${pid}" 2>/dev/null || true
+    for _ in {1..20}; do
+        kill -0 "${pid}" 2>/dev/null || return 0
+        sleep 0.1
+    done
+    kill -KILL "${pid}" 2>/dev/null || true
+}
+
+cleanup() {
+    (( cleaned == 0 )) || return 0
+    cleaned=1
+    trap - INT TERM EXIT
+    terminate "${compositor_pid}"
+    terminate "${shell_pid}"
+}
+
+on_signal() {
+    cleanup
+    exit 130
+}
+
+trap on_signal INT TERM
+trap cleanup EXIT
+
 # One Quickshell process for the whole session, in either mode.
 "${of_root}/bin/openflow-shell" &
+shell_pid=$!
 
 case "${mode}" in
-    normal) exec kwin_wayland --xwayland ;;
-    light)  exec sway ;;
-    *)
-        printf 'ERROR: unknown OpenFlow mode: %s\n' "${mode}" >&2
-        exit 1
-        ;;
+    normal) kwin_wayland --xwayland & ;;
+    light)  sway & ;;
 esac
+compositor_pid=$!
+
+# Own the compositor so Ctrl+C can be handled here instead of being sent
+# directly to a compositor that ignores SIGINT.
+status=0
+wait "${compositor_pid}" || status=$?
+cleanup
+exit "${status}"

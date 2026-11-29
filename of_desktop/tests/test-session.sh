@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
-# Verify that explicit and persisted modes select the right compositor.
+# Verify mode selection and clean compositor shutdown on a termination signal.
+# Ctrl+C (SIGINT) shares the on_signal path with SIGTERM; a shell script started
+# with & has SIGINT ignored on entry, so this test uses SIGTERM.
 set -euo pipefail
 
 of_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,6 +21,12 @@ exit 0
 EOF
 cat >"${tmpdir}/fakebin/kwin_wayland" <<EOF
 #!/usr/bin/env bash
+if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
+    printf 'started\n' >"${tmpdir}/compositor_started"
+    trap '' INT
+    trap 'printf "terminated\n" >"${tmpdir}/compositor"; exit 0' TERM
+    while true; do sleep 0.1; done
+fi
 printf 'kwin\n' >"${tmpdir}/compositor"
 EOF
 cat >"${tmpdir}/fakebin/sway" <<EOF
@@ -52,4 +60,26 @@ run_session() {
 [[ "$(OPENFLOW_MODE= run_session)" == "sway" ]] \
     || fail "empty explicit mode did not fall back to persisted light"
 
-printf 'openflow-session: mode selection tests passed\n'
+# Ctrl+C must be translated into a clean compositor shutdown.
+rm -f -- "${tmpdir}/compositor" "${tmpdir}/compositor_started"
+OPENFLOW_MODE=normal OPENFLOW_TEST_HANG=1 \
+    "${of_root}/bin/openflow-session" >/dev/null 2>&1 &
+session_pid=$!
+
+for _ in {1..50}; do
+    [[ -f "${tmpdir}/compositor_started" ]] && break
+    sleep 0.1
+done
+[[ -f "${tmpdir}/compositor_started" ]] || fail "hanging compositor never started"
+
+kill -TERM "${session_pid}"
+for _ in {1..50}; do
+    [[ -f "${tmpdir}/compositor" ]] && break
+    sleep 0.1
+done
+wait "${session_pid}" 2>/dev/null || true
+
+[[ "$(cat "${tmpdir}/compositor" 2>/dev/null || true)" == "terminated" ]] \
+    || fail "termination signal did not clean up the compositor"
+
+printf 'openflow-session: mode selection and signal cleanup tests passed\n'
