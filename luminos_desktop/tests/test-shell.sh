@@ -128,11 +128,17 @@ grep -q 'ListView {' "${explorer}" \
     || fail "file explorer toolbar/body/keyboard sink are hidden while restored"
 ! grep -q 'visible: window.collapsed$' "${explorer}" \
     || fail "file explorer hides its content when the window is restored"
-grep -q 'item: root.surfaceItem' "${glass_dir}/GlassLuminFilesWindow.qml" \
-    || fail "file explorer blur region is not the whole surface"
-grep -q 'radius: root.surfaceItem.radius' \
-    "${glass_dir}/GlassLuminFilesWindow.qml" \
-    || fail "file explorer blur region does not follow the frame radius"
+glass_files="${glass_dir}/GlassLuminFilesWindow.qml"
+grep -q 'item: content.pinnedSection' "${glass_files}" \
+    || fail "pinned sidebar has no separate blur region"
+grep -q 'item: content.drivesSection' "${glass_files}" \
+    || fail "drives sidebar has no separate blur region"
+grep -q 'item: content.listingPanel' "${glass_files}" \
+    || fail "right file list has no separate blur region"
+! grep -q 'item: root.surfaceItem' "${glass_files}" \
+    || fail "file explorer still blurs the whole surface as one region"
+grep -q 'readonly property alias listingPanel' "${explorer}" \
+    || fail "right file list is not exposed for its own blur region"
 grep -q 'LM.GlassLuminFilesWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the blurred file explorer"

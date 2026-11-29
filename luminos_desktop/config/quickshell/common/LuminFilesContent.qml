@@ -14,6 +14,9 @@ Item {
 
     property var window: null
     readonly property alias surfaceItem: surface
+    readonly property alias pinnedSection: pinnedSection
+    readonly property alias drivesSection: drivesSection
+    readonly property alias listingPanel: listingPanel
 
     readonly property string homePath: String(Quickshell.env("HOME") || "/")
 
@@ -470,6 +473,7 @@ Item {
                 }
 
                 LM.FilesSidebarSection {
+                    id: drivesSection
                     heading: "Drives"
                     items: content.drives
                     explorer: content
@@ -483,79 +487,99 @@ Item {
                 }
             }
 
-            // ListView recycles its delegates, so resizing does not relayout
-            // every entry in a large directory.
-            ListView {
-                id: listingFlick
+            // The right pane is its own glass pill so Normal Mode can blur it
+            // separately from the pinned and drives pills.
+            Rectangle {
+                id: listingPanel
                 anchors {
-                    fill: parent
-                    leftMargin: sidebar.width + LM.Metrics.spaceMd
+                    top: parent.top
+                    bottom: parent.bottom
+                    left: sidebar.right
+                    right: parent.right
+                    leftMargin: LM.Metrics.spaceMd
+                }
+                radius: LM.Metrics.radius
+                color: LM.Environment.glass ? LM.Palette.pillTint : LM.Palette.surface
+                border {
+                    width: 1
+                    color: LM.Palette.pillBorder
                 }
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: content.entries
-                currentIndex: content.selectedIndex
 
-                delegate: Item {
-                    width: listingFlick.width
-                    height: 34
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 6
-                        color: index === content.selectedIndex
-                            ? LM.Palette.controlHover : "transparent"
+                // ListView recycles its delegates, so resizing does not relayout
+                // every entry in a large directory.
+                ListView {
+                    id: listingFlick
+                    anchors {
+                        fill: parent
+                        margins: LM.Metrics.spaceSm
                     }
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: content.entries
+                    currentIndex: content.selectedIndex
 
-                    Text {
-                        anchors {
-                            left: parent.left
-                            leftMargin: LM.Metrics.spaceSm
-                            verticalCenter: parent.verticalCenter
-                        }
-                        width: 20
-                        text: modelData.isDir ? "▸" : "•"
-                        color: LM.Palette.foreground
-                        opacity: 0.8
-                        font.pixelSize: 12
-                    }
+                    delegate: Item {
+                        width: listingFlick.width
+                        height: 34
 
-                    Text {
-                        anchors {
-                            left: parent.left
-                            leftMargin: LM.Metrics.spaceMd + 12
-                            verticalCenter: parent.verticalCenter
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 6
+                            color: index === content.selectedIndex
+                                ? LM.Palette.controlHover : "transparent"
                         }
-                        width: Math.max(100, parent.width - 190)
-                        text: modelData.name
-                        elide: Text.ElideMiddle
-                        color: LM.Palette.foreground
-                        font.pixelSize: 13
-                    }
 
-                    Text {
-                        anchors {
-                            right: parent.right
-                            rightMargin: LM.Metrics.spaceSm
-                            verticalCenter: parent.verticalCenter
+                        Text {
+                            anchors {
+                                left: parent.left
+                                leftMargin: LM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            width: 20
+                            text: modelData.isDir ? "▸" : "•"
+                            color: LM.Palette.foreground
+                            opacity: 0.8
+                            font.pixelSize: 12
                         }
-                        width: 80
-                        horizontalAlignment: Text.AlignRight
-                        text: modelData.isDir
-                            ? "" : content.formatSize(modelData.size)
-                        color: LM.Palette.foreground
-                        opacity: 0.65
-                        font.pixelSize: 11
-                    }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton
-                        onClicked: {
-                            content.selectedIndex = index;
-                            keySink.forceActiveFocus();
+                        Text {
+                            anchors {
+                                left: parent.left
+                                leftMargin: LM.Metrics.spaceMd + 12
+                                verticalCenter: parent.verticalCenter
+                            }
+                            width: Math.max(100, parent.width - 190)
+                            text: modelData.name
+                            elide: Text.ElideMiddle
+                            color: LM.Palette.foreground
+                            font.pixelSize: 13
                         }
-                        onDoubleClicked: content.activate(index)
+
+                        Text {
+                            anchors {
+                                right: parent.right
+                                rightMargin: LM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            width: 80
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData.isDir
+                                ? "" : content.formatSize(modelData.size)
+                            color: LM.Palette.foreground
+                            opacity: 0.65
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            onClicked: {
+                                content.selectedIndex = index;
+                                keySink.forceActiveFocus();
+                            }
+                            onDoubleClicked: content.activate(index)
+                        }
                     }
                 }
             }
