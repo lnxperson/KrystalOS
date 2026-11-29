@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=OpenFlow
-Comment=The OpenFlow desktop environment
-Exec=/usr/local/bin/openflow-session
-TryExec=/usr/local/bin/openflow-session
-Type=Session
-DesktopNames=OpenFlow

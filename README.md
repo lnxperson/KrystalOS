@@ -18,9 +18,8 @@ An open source alternative and clone of FlowOS, the easy-to-use Linux distributi
 | Bootable ISO | ✅ Done | BIOS (Syslinux) + UEFI (GRUB), hybrid MBR |
 | Package extension | ✅ Done | Edit `packages.x86_64`, or use optional `packages.local` |
 | Live shell / tools | ✅ Done | Root shell, no password; `nano`, `less`, `arch-install-scripts` |
-| Display manager | 🚧 In progress | SDDM autologin + OpenFlow session wired in source; needs an ISO rebuild/boot test |
 | Installer | ❌ Not started | No guided "install to disk" flow yet |
-| Desktop environment | 🚧 In progress | Base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`of_desktop/`](of_desktop/). It is the desktop component of the OpenFlow distribution and is not supported as a standalone session on stock Arch. |
+| Desktop environment | 🚧 In progress | Base scaffolding, shared QML modules, wallpaper, glass hello card and basic window controls in [`of_desktop/`](of_desktop/) |
 | App compatibility layers | ❌ Not started | Windows/Android/macOS app support is a long-term goal |
 | Branding / themes | ❌ Not started | Only ISO name, label, hostname and boot menus are branded |
 | ARM / 32-bit | ❌ Not started | x86_64 only |
@@ -34,9 +33,8 @@ Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
 2. **Desktop environment** ← *we are here*
    Base layer (KWin/sway modes + Quickshell), shared QML modules, a live-reload
    dev launcher, the first glass hello card and basic window controls live in
-   [`of_desktop/`](of_desktop/). The ISO now stages the desktop and boots into
-   SDDM autologin, but this needs a rebuild/boot test. Next: an OpenFlow-owned
-   lock screen, then richer glass, panels, settings and core apps. No dock yet.
+   [`of_desktop/`](of_desktop/). Next: richer glass, panels, settings, core
+   apps. No dock yet.
 3. **Installer**
    A guided path from the live ISO to an installed system.
 4. **OpenFlow identity**
@@ -51,7 +49,6 @@ Last verified build: `2026-11-28` — `openflow-2026.11.28-x86_64.iso` (891 MB).
 .
 ├── build.sh                       # build wrapper (uses sudo when needed)
 ├── of_desktop/                    # desktop base: modes, shell launcher, configs
-├── tests/                         # ISO profile integration checks
 ├── profiles/openflow/
 │   ├── profiledef.sh              # ISO name/version, boot modes, image format
 │   ├── packages.x86_64            # base packages + place to add more
@@ -84,30 +81,14 @@ to be attached to a tagged **Release** instead of committed to git.
 
 ### Adding packages
 
-Append base packages one per line to the marked section at the bottom of
-`profiles/openflow/packages.x86_64`, then rebuild. The desktop packages come
-from `of_desktop/packages.x86_64` and are merged automatically by `build.sh`;
-the same script copies `of_desktop/` into the image and runs its installer from
-`customize_airootfs.sh`. SDDM then autologins into `openflow-session`.
+Append one package name per line to the marked section at the bottom of
+`profiles/openflow/packages.x86_64`, then rebuild.
 
 For local experiments, create `profiles/openflow/packages.local` (one package
 per line). `build.sh` merges it into a temporary profile copy so the tracked
 profile stays clean. Custom repositories go in `profiles/openflow/pacman.conf`.
 
 ### Verifying a build
-
-Source-level checks (no ISO build required):
-
-```bash
-tests/test-profile.sh
-of_desktop/tests/test-mode.sh
-of_desktop/tests/test-dev.sh
-of_desktop/tests/test-session.sh
-of_desktop/tests/test-window.sh
-of_desktop/tests/test-shell.sh
-```
-
-ISO checks:
 
 ```bash
 xorriso -indev build/out/*.iso -report_el_torito as_mkisofs
