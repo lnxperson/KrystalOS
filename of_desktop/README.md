@@ -3,8 +3,8 @@
 This folder is the foundation for the OpenFlow desktop. It decides which
 compositor runs, keeps Quickshell alive in the background, defines the package
 set, and provides a small shared QML module library plus a dev launcher with
-live reload. The first UI element is a small hello card with working window
-controls. In Normal Mode foreign windows get a real KWin QML decoration, so
+live reload. The first UI element is a small movable hello card with working
+window controls. In Normal Mode foreign windows get a real KWin QML decoration, so
 dragging and stacking are handled by the compositor. Light Mode still uses a
 Quickshell overlay titlebar. Panels, a dock and a launcher are intentionally
 absent.
@@ -93,7 +93,9 @@ Quickshell requires module imports to resolve inside the config folder.
 - `OF.Metrics` — spacing/radius/duration values
 - `OF.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
 - `OF.WallpaperWindow` — background layer below normal windows
-- `OF.HelloCardWindow` — flat card with close / maximize / minimize buttons
+- `OF.MovableWindow` — base for OpenFlow-owned windows; drag-to-move updates
+  the layer-shell margins and restores the last free position after maximize
+- `OF.HelloCardWindow` — flat movable card with close / maximize / minimize buttons
 - `OF.GlassHelloCardWindow` — Normal Mode subclass that adds real backdrop blur
 - `OF.WindowControlButton`, `OF.WindowControls` — the three reusable buttons
 - `OF.TitleBar` — title text on the left, controls on the right
@@ -128,6 +130,12 @@ The hello card keeps its buttons inside the card itself, as native OpenFlow
 surfaces will from now on. They close the card, toggle a collapsed 44 px state
 (minimize), or fill the screen (maximize). Clicking again restores the previous
 state.
+
+Drag the card body to move it; the controls stay clickable. Movement is
+disabled while maximized, and restoring returns the card to where it was
+before maximizing. The shared `OF.MovableWindow` base implements this by
+changing the anchored layer-shell margins, so future OpenFlow apps get the same
+behaviour.
 
 Application windows that OpenFlow does not own get the OpenFlow frame in
 Normal Mode through `config/kwin/decorations/openflow/`. It is a native KWin QML
@@ -203,6 +211,7 @@ of_desktop/
 │   │   │   ├── Metrics.qml       # spacing, radius, animation values
 │   │   │   ├── Palette.qml       # mode-aware colours
 │   │   │   ├── WallpaperWindow.qml # background layer
+│   │   │   ├── MovableWindow.qml # draggable base for OpenFlow-owned windows
 │   │   │   ├── HelloCardWindow.qml # flat card base with window controls
 │   │   │   ├── GlassHelloCardWindow.qml # blurred Normal Mode card
 │   │   │   ├── WindowControlButton.qml

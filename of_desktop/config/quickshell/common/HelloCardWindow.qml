@@ -8,7 +8,7 @@ import QtQml
 import QtQuick
 import qs.common as OF
 
-PanelWindow {
+OF.MovableWindow {
     id: root
     // Variants assigns modelData after creating the delegate, so this cannot
     // be a required property — QML validates required properties too early.
@@ -17,8 +17,8 @@ PanelWindow {
     // Exposed so GlassHelloCardWindow can blur only the card, not the shadow.
     readonly property alias cardItem: card
 
-    // Window logic for this first native OpenFlow surface.
-    property bool maximized: false
+    // Window logic for this first native OpenFlow surface. maximized, freeX
+    // and freeY come from OF.MovableWindow.
     property bool collapsed: false
     property bool closed: false
 
@@ -28,15 +28,6 @@ PanelWindow {
 
     // Keep it out of the compositor's reserved screen space for now.
     exclusionMode: ExclusionMode.Ignore
-
-    anchors {
-        top: true
-        left: true
-    }
-    margins {
-        top: root.maximized ? 0 : OF.Metrics.spaceLg * 3
-        left: root.maximized ? 0 : OF.Metrics.spaceLg * 3
-    }
 
     surfaceFormat.opaque: false
     color: "transparent"

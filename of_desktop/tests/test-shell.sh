@@ -29,6 +29,25 @@ grep -q 'topLeftRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.
 grep -q 'topRightRadius: root.barItem.corner' "${glass_dir}/GlassForeignTitleBar.qml" \
     || fail "titlebar blur region does not round its top-right corner"
 
+# OpenFlow-owned surfaces must move by their anchored margins, not by x/y.
+movable="${glass_dir}/MovableWindow.qml"
+grep -q 'property int freeX' "${movable}" \
+    || fail "movable window has no stored free X position"
+grep -q 'property int freeY' "${movable}" \
+    || fail "movable window has no stored free Y position"
+grep -q 'top: root.maximized ? 0 : root.freeY' "${movable}" \
+    || fail "movable window does not use margins for its top position"
+grep -q 'left: root.maximized ? 0 : root.freeX' "${movable}" \
+    || fail "movable window does not use margins for its left position"
+grep -q 'enabled: root.movable && !root.maximized' "${movable}" \
+    || fail "movable window drag area is not disabled while maximized"
+grep -q 'root.moveTo(' "${movable}" \
+    || fail "movable window drag area does not move the window"
+grep -q 'root.freeX + mouse.x - dragArea.pointerX' "${movable}" \
+    || fail "drag does not accumulate pointer movement"
+grep -q 'OF.MovableWindow' "${glass_dir}/HelloCardWindow.qml" \
+    || fail "hello card does not use the movable window base"
+
 if command -v qmllint >/dev/null 2>&1; then
     qmllint "${of_root}"/config/quickshell/common/*.qml \
             "${of_root}"/config/quickshell/openflow-*/shell.qml \
@@ -49,7 +68,7 @@ for mode in normal light; do
     fi
 
     if grep -q 'No PanelWindow backend loaded' <<<"${output}"; then
-        for module in WallpaperWindow HelloCardWindow WindowModel \
+        for module in WallpaperWindow MovableWindow HelloCardWindow WindowModel \
                       WindowControls ForeignTitleBar; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
