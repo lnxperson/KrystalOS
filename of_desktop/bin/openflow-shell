@@ -32,4 +32,8 @@ if ! command -v qs >/dev/null 2>&1; then
 fi
 
 # -n avoids a second instance if a config is already running.
+# A dev launcher can override the config with an explicit QML path.
+if [[ -n "${OPENFLOW_SHELL_PATH:-}" ]]; then
+    exec "${shell_bin}" -n -p "${OPENFLOW_SHELL_PATH}"
+fi
 exec "${shell_bin}" -n -c "${config}"

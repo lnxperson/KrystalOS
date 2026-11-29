@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+# Developer launcher: run the shell straight from the repo, with live reload.
+set -euo pipefail
+
+of_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+mode_bin="${of_root}/bin/openflow-mode"
+session_bin="${of_root}/bin/openflow-session"
+config_dir="${OPENFLOW_CONFIG_DIR:-${of_root}/config}"
+
+usage() {
+    cat <<EOF
+Usage: openflow-dev [shell|session] [normal|light]
+
+  shell     Run only Quickshell against the repo config (default).
+            QML edits reload automatically while it runs.
+  session   Run the full session (compositor + shell) with repo config.
+
+  Mode defaults to the persisted value from openflow-mode.
+
+Environment:
+  OPENFLOW_CONFIG_DIR  Config directory to use. Defaults to the config next
+                       to this script, so an installed copy can point at a
+                       checkout with:
+                         OPENFLOW_CONFIG_DIR=~/Projects/OpenFlow/of_desktop/config
+EOF
+}
+
+action="shell"
+case "${1:-}" in
+    shell|session) action="${1}"; shift ;;
+    -h|--help|help) usage; exit 0 ;;
+esac
+
+mode="${1:-}"
+if [[ -z "${mode}" ]]; then
+    mode="$("${mode_bin}" get)"
+fi
+case "${mode}" in
+    normal|light) ;;
+    *) printf 'ERROR: mode must be "normal" or "light"\n' >&2; usage >&2; exit 2 ;;
+esac
+
+export OPENFLOW_MODE="${mode}"
+# Point openflow-shell at an explicit QML file so a user config with the same
+# name cannot shadow the checkout we are developing against.
+export OPENFLOW_SHELL_PATH="${config_dir}/quickshell/openflow-${mode}/shell.qml"
+
+if [[ ! -f "${OPENFLOW_SHELL_PATH}" ]]; then
+    printf 'ERROR: dev config not found: %s\n' "${OPENFLOW_SHELL_PATH}" >&2
+    exit 2
+fi
+
+if [[ "${action}" == "session" ]]; then
+    printf '==> OpenFlow %s session (dev config: %s)\n' "${mode}" "${config_dir}"
+    exec "${session_bin}"
+fi
+
+shell_bin="qs"
+if ! command -v qs >/dev/null 2>&1; then
+    shell_bin="quickshell"
+fi
+
+printf '==> OpenFlow %s shell (dev, live reload) from %s\n' "${mode}" "${config_dir}"
+exec "${shell_bin}" -n -p "${OPENFLOW_SHELL_PATH}"

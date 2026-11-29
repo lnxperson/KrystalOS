@@ -10,11 +10,21 @@ destdir="${DESTDIR:-}"
 install -Dm755 "${of_root}/bin/openflow-mode"    "${destdir}/usr/local/bin/openflow-mode"
 install -Dm755 "${of_root}/bin/openflow-shell"   "${destdir}/usr/local/bin/openflow-shell"
 install -Dm755 "${of_root}/bin/openflow-session" "${destdir}/usr/local/bin/openflow-session"
+install -Dm755 "${of_root}/bin/openflow-dev"    "${destdir}/usr/local/bin/openflow-dev"
 
 install -Dm644 "${of_root}/config/quickshell/openflow-normal/shell.qml" \
     "${destdir}/etc/xdg/quickshell/openflow-normal/shell.qml"
 install -Dm644 "${of_root}/config/quickshell/openflow-light/shell.qml" \
     "${destdir}/etc/xdg/quickshell/openflow-light/shell.qml"
+for module in "${of_root}"/config/quickshell/common/*.qml; do
+    install -Dm644 "${module}" \
+        "${destdir}/etc/xdg/quickshell/common/$(basename -- "${module}")"
+done
+# Quickshell module imports must live inside each config folder. Symlinks let
+# both modes share one canonical copy of the modules.
+for mode in openflow-normal openflow-light; do
+    ln -sfn ../common "${destdir}/etc/xdg/quickshell/${mode}/common"
+done
 install -Dm644 "${of_root}/config/sway/config" \
     "${destdir}/etc/xdg/sway/config"
 

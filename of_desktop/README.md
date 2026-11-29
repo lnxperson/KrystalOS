@@ -2,7 +2,8 @@
 
 This folder is the foundation for the OpenFlow desktop. **No UI elements exist
 yet**: this is the stable layer that decides which compositor runs, keeps
-Quickshell alive in the background, and defines the package set.
+Quickshell alive in the background, defines the package set, and provides a
+small shared QML module library plus a dev launcher with live reload.
 
 ## Architecture
 
@@ -13,6 +14,7 @@ openflow-session (one entry point)
         ├── ensures XDG_RUNTIME_DIR + DBus session
         ├── starts openflow-shell in the background
         │       └── waits for a Wayland socket, then `qs -c <config>`
+        │           (or `qs -p <path>` with the dev launcher)
         └── execs the compositor
                 ├── normal → kwin_wayland   (liquid glass ON)
                 └── light  → sway           (liquid glass OFF)
@@ -29,6 +31,47 @@ Quickshell config** it loads:
 The compositor configs deliberately do **not** start Quickshell themselves —
 `openflow-session` owns that process so it behaves identically in both modes.
 
+## UI base
+
+Both shell entrypoints are intentionally empty apart from a startup log line.
+All shared UI foundations live in `config/quickshell/common/` and are imported
+with Quickshell's module syntax:
+
+```qml
+import qs.common as OF
+```
+
+Each config folder contains a `common` symlink to that shared directory, because
+Quickshell requires module imports to resolve inside the config folder.
+
+- `OF.Environment` — mode, `glass` flag, compositor name; reads `OPENFLOW_MODE`
+- `OF.Metrics` — spacing/radius/duration values
+- `OF.Palette` — mode-aware colours (flat in Light Mode, tinted in Normal Mode)
+
+New UI components can be added to `common/` and imported the same way from
+either mode. No panels, docks or windows are instantiated yet.
+
+## Dev loop
+
+Run Quickshell directly against the repo config — no reinstall to `/etc/xdg`
+needed, and QML edits reload automatically:
+
+```bash
+of_desktop/bin/openflow-dev shell normal
+of_desktop/bin/openflow-dev shell light
+of_desktop/bin/openflow-dev session light   # compositor + shell
+```
+
+With no argument, the persisted mode from `openflow-mode` is used. The launcher
+uses `qs -p` with an explicit path, so a same-named config in `~/.config` cannot
+shadow the checkout. `install.sh` also installs `openflow-dev`; when running the
+installed copy, point it at your checkout:
+
+```bash
+OPENFLOW_CONFIG_DIR=~/Projects/OpenFlow/of_desktop/config \
+    openflow-dev session normal
+```
+
 ## Files
 
 ```
@@ -38,11 +81,20 @@ of_desktop/
 ├── bin/
 │   ├── openflow-mode             # get/set/toggle the persisted mode
 │   ├── openflow-shell            # background Quickshell launcher
-│   └── openflow-session          # session entry point
+│   ├── openflow-session          # session entry point
+│   └── openflow-dev              # dev launcher (repo config + live reload)
 ├── config/
 │   ├── quickshell/
-│   │   ├── openflow-normal/shell.qml   # glass shell stub (UI later)
-│   │   └── openflow-light/shell.qml    # plain shell stub (UI later)
+│   │   ├── common/               # shared QML modules
+│   │   │   ├── Environment.qml   # mode / glass / compositor
+│   │   │   ├── Metrics.qml       # spacing, radius, animation values
+│   │   │   └── Palette.qml       # mode-aware colours
+│   │   ├── openflow-normal/
+│   │   │   ├── shell.qml              # glass shell entrypoint
+│   │   │   └── common -> ../common    # module symlink
+│   │   └── openflow-light/
+│   │       ├── shell.qml              # plain shell entrypoint
+│   │       └── common -> ../common    # module symlink
 │   └── sway/config               # minimal sway config
 ├── install.sh                    # install scripts + configs into a rootfs
 └── tests/test-mode.sh            # mode-switcher tests (no GUI needed)
@@ -82,23 +134,29 @@ base ISO profile stays untouched.
 DESTDIR=/path/to/rootfs ./of_desktop/install.sh
 ```
 
-This puts the three scripts in `/usr/local/bin`, the Quickshell configs under
+This puts the four scripts (including `openflow-dev`) in `/usr/local/bin`, both
+shell entrypoints plus the shared `common/` modules under
 `/etc/xdg/quickshell/`, and the sway config under `/etc/xdg/sway/`. For the
-archiso profile, add the same commands to `airootfs` (or run install.sh
-against `build/work/x86_64/airootfs` during a build).
+archiso profile, run install.sh against `build/work/x86_64/airootfs` during a
+build.
 
 Then start `openflow-session` from a TTY or display-manager session.
 
 ## Testing without a display
 
 ```bash
-bash -n of_desktop/bin/*.sh of_desktop/install.sh of_desktop/tests/*.sh
+bash -n of_desktop/bin/* of_desktop/install.sh of_desktop/tests/*.sh
 of_desktop/tests/test-mode.sh
+of_desktop/tests/test-dev.sh
+of_desktop/tests/test-shell.sh          # needs qs; runs offscreen
+qmllint of_desktop/config/quickshell/common/*.qml \
+        of_desktop/config/quickshell/openflow-*/shell.qml
+of_desktop/bin/openflow-dev --help
 ```
 
 The mode tests use a temporary `XDG_CONFIG_HOME` and do not touch your real
-config. A full GUI test needs a running compositor (QEMU with the built ISO is
-the simplest route).
+config. A full GUI test needs a running compositor; `openflow-dev session`
+handles that on your own machine, or use QEMU with a desktop-enabled ISO.
 
 ## Deliberately not done yet
 
