@@ -255,6 +255,16 @@ The mode tests use a temporary `XDG_CONFIG_HOME` and do not touch your real
 config. A full GUI test needs a running compositor; `openflow-dev session`
 handles that on your own machine, or use QEMU with a desktop-enabled ISO.
 
+## Troubleshooting: broken lock/login screen
+
+KWin's KDE screen-locker greeter needs a full Plasma installation. On an
+OpenFlow-only system it can crash into an emergency screen that looks like a
+broken login manager. `openflow-session` runs KWin with an isolated config that
+sets `Autolock=false`, `Lock=false`, `LockOnResume=false` and
+`LockOnStart=false`, so the greeter is never started. If you already have a
+locked logind session from an earlier attempt, unlock it with
+`loginctl unlock-session <id>` before starting OpenFlow again.
+
 ## Troubleshooting: Qt ABI warning
 
 If Quickshell says it was built against Qt `6.12.0` while the system has

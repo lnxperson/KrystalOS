@@ -93,11 +93,10 @@ on_signal() {
 }
 
 start_kwin() {
-    if [[ -z "${blur_strength}" ]] || ! command -v kwriteconfig6 >/dev/null 2>&1; then
-        QT_FORCE_STDERR_LOGGING=1 kwin_wayland --xwayland 2>"${kwin_log}" &
-        return
-    fi
-
+    # KWin runs with an isolated XDG_CONFIG_HOME so OpenFlow never changes the
+    # user's real configuration. The same temporary home disables the KDE
+    # screen locker: its greeter needs a full Plasma session and otherwise
+    # crashes into an emergency "login manager is broken" screen.
     kwin_config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/openflow-kwin.XXXXXX")"
     local user_config="${XDG_CONFIG_HOME:-${HOME}/.config}"
     if [[ -d "${user_config}" ]]; then
@@ -106,7 +105,7 @@ start_kwin() {
             local base
             base="$(basename -- "${entry}")"
             case "${base}" in
-                kwinrc|kwinoutputconfig.json) continue ;;
+                kwinrc|kwinoutputconfig.json|kscreenlockerrc) continue ;;
             esac
             ln -s "${entry}" "${kwin_config_home}/${base}"
         done
@@ -117,8 +116,24 @@ start_kwin() {
                 "${kwin_config_home}/kwinoutputconfig.json"
     fi
 
-    kwriteconfig6 --file "${kwin_config_home}/kwinrc" \
-        --group Effect-blur --key BlurStrength "${blur_strength}"
+    cat >"${kwin_config_home}/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=false
+Lock=false
+LockOnResume=false
+LockOnStart=false
+EOF
+
+    if [[ -n "${blur_strength}" ]]; then
+        if command -v kwriteconfig6 >/dev/null 2>&1; then
+            kwriteconfig6 --file "${kwin_config_home}/kwinrc" \
+                --group Effect-blur --key BlurStrength "${blur_strength}"
+        else
+            printf '\n[Effect-blur]\nBlurStrength=%s\n' "${blur_strength}" \
+                >>"${kwin_config_home}/kwinrc"
+        fi
+    fi
+
     XDG_CONFIG_HOME="${kwin_config_home}" \
         QT_FORCE_STDERR_LOGGING=1 kwin_wayland --xwayland 2>"${kwin_log}" &
 }

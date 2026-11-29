@@ -24,6 +24,8 @@ cat >"${tmpdir}/fakebin/kwin_wayland" <<EOF
 if [[ -n "\${OPENFLOW_TEST_HANG:-}" ]]; then
     printf 'started\n' >"${tmpdir}/compositor_started"
     printf 'kwin-stderr-marker\n' >&2
+    grep -q '^Autolock=false' "\${XDG_CONFIG_HOME}/kscreenlockerrc" \
+        && printf 'lock-disabled\n' >"${tmpdir}/lock-disabled"
     trap '' INT
     trap 'printf "terminated\n" >"${tmpdir}/compositor"; exit 0' TERM
     while true; do sleep 0.1; done
@@ -97,6 +99,8 @@ done
 [[ -f "${tmpdir}/compositor_started" ]] || fail "hanging compositor never started"
 grep -q 'kwin-stderr-marker' "${tmpdir}/runtime/openflow/kwin.log" \
     || fail "KWin stderr was not captured to the bridge log"
+[[ -f "${tmpdir}/lock-disabled" ]] \
+    || fail "KWin screen locking was not disabled"
 
 kill -TERM "${session_pid}"
 for _ in {1..50}; do
