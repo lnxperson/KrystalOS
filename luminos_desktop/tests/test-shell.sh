@@ -98,6 +98,10 @@ grep -q 'focusable: true' "${glass_dir}/MovableWindow.qml" \
     || fail "layer-shell file explorer cannot take keyboard focus"
 grep -q 'ListView {' "${explorer}" \
     || fail "file explorer does not recycle its entry delegates"
+[[ "$(grep -c 'visible: !window.collapsed' "${explorer}" || true)" -ge 3 ]] \
+    || fail "file explorer toolbar/body/keyboard sink are hidden while restored"
+! grep -q 'visible: window.collapsed$' "${explorer}" \
+    || fail "file explorer hides its content when the window is restored"
 grep -q 'item: root.surfaceItem' "${glass_dir}/GlassLuminFilesWindow.qml" \
     || fail "file explorer blur region is not the whole surface"
 grep -q 'radius: root.surfaceItem.radius' \

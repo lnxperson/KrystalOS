@@ -319,7 +319,7 @@ Item {
                 top: window.nativeDecorations ? parent.top : titleStrip.bottom
             }
             height: LM.Metrics.barHeight
-            visible: window.collapsed
+            visible: !window.collapsed
 
             Row {
                 anchors {
@@ -441,7 +441,7 @@ Item {
                 leftMargin: LM.Metrics.spaceMd
                 rightMargin: LM.Metrics.spaceMd
             }
-            visible: window.collapsed
+            visible: !window.collapsed
 
             Item {
                 id: sidebar
@@ -572,7 +572,7 @@ Item {
         Item {
             id: keySink
             anchors.fill: body
-            visible: window.collapsed
+            visible: !window.collapsed
             focus: true
             Keys.enabled: true
             Keys.onPressed: event => {
