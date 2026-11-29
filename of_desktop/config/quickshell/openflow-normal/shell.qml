@@ -9,6 +9,7 @@ import qs.common as OF
 Scope {
     Component.onCompleted: {
         console.log(`[OpenFlow] shell ready — mode=${OF.Environment.mode}, glass=${OF.Environment.glass}`);
+        console.log(`[OpenFlow] detected ${Quickshell.screens.length} screen(s)`);
     }
 
     // One small hello card per screen. No panels, dock or launchers yet.

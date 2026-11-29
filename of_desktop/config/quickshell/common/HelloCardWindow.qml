@@ -4,6 +4,7 @@
 // First visible UI element: a small reusable card. It is deliberately not a
 // dock or a panel system — just a modular surface for testing the base.
 import Quickshell
+import QtQml
 import QtQuick
 import qs.common as OF
 
@@ -11,6 +12,10 @@ PanelWindow {
     id: root
     required property var modelData
     screen: modelData
+
+    Component.onCompleted: {
+        console.log('[OpenFlow] hello card created');
+    }
 
     // Keep it out of the compositor's reserved screen space for now.
     exclusionMode: ExclusionMode.Ignore
