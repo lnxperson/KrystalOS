@@ -447,6 +447,7 @@ case "${mode}" in
             printf 'ERROR: sway config not found: %s\n' "${sway_config}" >&2
             exit 1
         fi
+        export LUMINOS_SHELL_PATH="${LUMINOS_SHELL_PATH:-}"
         sway -c "${sway_config}" &
         compositor_pid=$!
         wait_for_sway_output \

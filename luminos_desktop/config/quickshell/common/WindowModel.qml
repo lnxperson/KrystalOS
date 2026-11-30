@@ -89,6 +89,15 @@ Singleton {
             return;
         }
 
+        const keyMarker = line.indexOf("OFKEY ");
+        if (keyMarker >= 0) {
+            try {
+                const key = JSON.parse(line.slice(keyMarker + 6));
+                if (key && key.name) LM.LuminDockState.toggle(key.name);
+            } catch (e) {}
+            return;
+        }
+
         const marker = line.indexOf("OFWIN ");
         if (marker < 0) return;
 

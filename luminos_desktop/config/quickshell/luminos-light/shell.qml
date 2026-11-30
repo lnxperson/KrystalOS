@@ -3,6 +3,7 @@
 //
 // Light Mode entrypoint: sway compositor, liquid glass disabled.
 import Quickshell
+import Quickshell.Io
 import QtQml
 import QtQml.Models
 import qs.common as LM
@@ -11,6 +12,14 @@ Scope {
     Component.onCompleted: {
         console.log(`[LuminOS] shell ready — mode=${LM.Environment.mode}, glass=${LM.Environment.glass}`);
         console.log(`[LuminOS] detected ${Quickshell.screens.length} screen(s)`);
+    }
+
+    IpcHandler {
+        target: "dock"
+
+        function open(menu: string): void { LM.LuminDockState.open(menu); }
+        function toggle(menu: string): void { LM.LuminDockState.toggle(menu); }
+        function close(): void { LM.LuminDockState.close(); }
     }
 
     // Same card, flat styling via LM.Palette/LM.Environment in Light Mode.

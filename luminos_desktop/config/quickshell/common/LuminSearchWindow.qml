@@ -11,8 +11,8 @@ LuminFlyoutWindow {
 
     menuId: "search"
     open: LM.LuminDockState.menu === "search"
-    panelWidth: 680
-    panelHeight: 560
+    panelWidth: 620
+    panelHeight: 520
 
     onCloseRequested: LM.LuminDockState.close()
 

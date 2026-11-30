@@ -723,6 +723,8 @@ grep -q 'function toggle' "${dock_state}" \
     || fail "dock overlays have no shared toggle state"
 grep -q 'previousMenu' "${dock_state}" \
     || fail "dock state cannot distinguish menu switches from open/close"
+grep -q 'function toggleOrOpen' "${dock_state}" \
+    || fail "dock state has no keyboard shortcut helper"
 grep -Fq '"start"' "${dock_apps}" \
     && grep -Fq '"search"' "${dock_apps}" \
     && grep -Fq '"dashboard"' "${dock_apps}" \
@@ -785,6 +787,12 @@ for view in StartMenu Search; do
     ! grep -q 'LuminOverlayWindow' "${glass_dir}/Lumin${view}Window.qml" \
         || fail "Lumin ${view} still uses the dashboard scrim"
 done
+grep -q 'panelWidth: 680' "${glass_dir}/LuminStartMenuWindow.qml" \
+    || fail "Start menu size was unexpectedly changed"
+grep -q 'panelHeight: 600' "${glass_dir}/LuminStartMenuWindow.qml" \
+    || fail "Start menu size was unexpectedly changed"
+grep -q 'panelWidth: 620' "${glass_dir}/LuminSearchWindow.qml" \
+    || fail "Search menu should be smaller than Start menu"
 grep -q 'LuminOverlayWindow' "${glass_dir}/LuminDashboardWindow.qml" \
     || fail "Lumin Dashboard must keep its scrim"
 grep -q 'panelFullscreen: true' "${glass_dir}/LuminDashboardWindow.qml" \
@@ -829,6 +837,28 @@ grep -q 'modelData.label' "${glass_dir}/LuminDashboard.qml" \
 grep -q 'bottomMargin: LM.LuminDockSettings.edge === "bottom"' \
     "${glass_dir}/LuminDashboard.qml" \
     || fail "full-screen dashboard does not reserve space for the dock"
+grep -q 'IpcHandler' "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode has no IPC handler for dock shortcuts"
+grep -q 'IpcHandler' "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "Light Mode has no IPC handler for dock shortcuts"
+grep -q 'target: "dock"' "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode dock IPC target missing"
+grep -q 'registerShortcut("LuminStart", "LuminOS: Open Start Menu", "Meta"' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge missing Super shortcut"
+grep -q 'registerShortcut("LuminSearch", "LuminOS: Open Search", "Meta+S"' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge missing Super+S shortcut"
+grep -q 'registerShortcut("LuminDashboard", "LuminOS: Open Dashboard", "Meta+D"' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge missing Super+D shortcut"
+grep -q 'OFKEY ' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge does not emit shortcut events"
+grep -q 'OFKEY ' "${glass_dir}/WindowModel.qml" \
+    || fail "WindowModel does not handle shortcut events"
+grep -q 'bindsym --release Super_L' "${luminos_root}/config/sway/config" \
+    || fail "sway config missing Super start shortcut"
+grep -q 'bindsym $mod+s' "${luminos_root}/config/sway/config" \
+    || fail "sway config missing Super+S search shortcut"
+grep -q 'bindsym $mod+d' "${luminos_root}/config/sway/config" \
+    || fail "sway config missing Super+D dashboard shortcut"
 ! grep -R -i -q 'openflow\|of_android\|qs.common as OF' \
     "${luminos_root}/config/quickshell" \
     || fail "old OpenFlow naming leaked into the LuminOS shell"

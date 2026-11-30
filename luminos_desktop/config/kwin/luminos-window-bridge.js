@@ -159,3 +159,21 @@ workspace.currentDesktopChanged.connect(function () {
     ofDisableTiling();
     ofSend("desktop");
 });
+
+function ofShortcut(name) {
+    print("OFKEY " + JSON.stringify({ name: name }));
+}
+
+try {
+    registerShortcut("LuminStart", "LuminOS: Open Start Menu", "Meta", function () {
+        ofShortcut("start");
+    });
+    registerShortcut("LuminSearch", "LuminOS: Open Search", "Meta+S", function () {
+        ofShortcut("search");
+    });
+    registerShortcut("LuminDashboard", "LuminOS: Open Dashboard", "Meta+D", function () {
+        ofShortcut("dashboard");
+    });
+} catch (e) {
+    print("OFKEYERR " + e);
+}

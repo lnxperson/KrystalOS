@@ -3,6 +3,7 @@
 //
 // Normal Mode entrypoint: KWin compositor, liquid glass enabled.
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQml
 import QtQml.Models
@@ -12,6 +13,14 @@ Scope {
     Component.onCompleted: {
         console.log(`[LuminOS] shell ready — mode=${LM.Environment.mode}, glass=${LM.Environment.glass}`);
         console.log(`[LuminOS] detected ${Quickshell.screens.length} screen(s)`);
+    }
+
+    IpcHandler {
+        target: "dock"
+
+        function open(menu: string): void { LM.LuminDockState.open(menu); }
+        function toggle(menu: string): void { LM.LuminDockState.toggle(menu); }
+        function close(): void { LM.LuminDockState.close(); }
     }
 
     // Background first, then the card above it. No panels, dock or launchers.

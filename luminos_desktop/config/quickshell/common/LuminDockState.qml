@@ -29,4 +29,9 @@ Singleton {
 
     function isOpen(name) { return menu === name; }
     function isFlyout(name) { return name === "start" || name === "search"; }
+
+    function toggleOrOpen(name) {
+        // For keyboard shortcuts: open if closed/different, close if same.
+        toggle(name);
+    }
 }

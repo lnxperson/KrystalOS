@@ -11,8 +11,8 @@ LuminFlyoutWindow {
 
     menuId: "start"
     open: LM.LuminDockState.menu === "start"
-    panelWidth: 640
-    panelHeight: 580
+    panelWidth: 680
+    panelHeight: 600
 
     onCloseRequested: LM.LuminDockState.close()
 

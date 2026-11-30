@@ -8,5 +8,12 @@ set $mod Mod4
 # LuminOS draws its own titlebar overlay, so sway must not add one.
 default_border none
 default_floating_border none
+# Dock/menu shortcuts. Use the dev shell path when provided; otherwise target
+# the installed luminos-light config name.
+set $qs_ipc sh -c 'qs ipc ${LUMINOS_SHELL_PATH:+-p "$LUMINOS_SHELL_PATH"} ${LUMINOS_SHELL_PATH:+call dock toggle} ${LUMINOS_SHELL_PATH:- -c luminos-light call dock toggle}'
+bindsym --release Super_L exec sh -c 'qs ipc ${LUMINOS_SHELL_PATH:+-p "$LUMINOS_SHELL_PATH"} ${LUMINOS_SHELL_PATH:- -c luminos-light} call dock toggle start'
+bindsym $mod+d exec sh -c 'qs ipc ${LUMINOS_SHELL_PATH:+-p "$LUMINOS_SHELL_PATH"} ${LUMINOS_SHELL_PATH:- -c luminos-light} call dock toggle dashboard'
+bindsym $mod+s exec sh -c 'qs ipc ${LUMINOS_SHELL_PATH:+-p "$LUMINOS_SHELL_PATH"} ${LUMINOS_SHELL_PATH:- -c luminos-light} call dock toggle search'
+
 bindsym $mod+Return exec foot
 bindsym $mod+q kill
