@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Small vector placeholder icons shared by the dock, start menu, search and
-// dashboard. No icon-theme or binary assets are needed yet.
+// Small vector fallback icons for shell controls and file types. Installed
+// applications use AppIcon.qml, which loads their real desktop-entry icon.
 import QtQuick
 import qs.common as LM
 
@@ -96,7 +96,7 @@ Item {
 
     Rectangle {
         visible: root.kind === "terminal" || root.kind === "calculator"
-            || root.kind === "viewer" || root.kind === "store"
+            || root.kind === "viewer" || root.kind === "application"
         anchors.centerIn: parent
         width: root.size * 0.82
         height: root.size * 0.82
@@ -112,7 +112,7 @@ Item {
             anchors.centerIn: parent
             text: root.kind === "terminal" ? ">_"
                 : root.kind === "calculator" ? "="
-                : root.kind === "viewer" ? "▣" : "▰"
+                : root.kind === "viewer" ? "▣" : "▦"
             color: root.iconColor
             font {
                 pixelSize: root.size * 0.44
@@ -122,8 +122,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.kind === "files" || root.kind === "notes"
-            || root.kind === "photos" || root.kind === "doc"
+        visible: root.kind === "files" || root.kind === "doc"
         anchors.centerIn: parent
         width: root.size * 0.82
         height: root.size * 0.68
@@ -137,17 +136,14 @@ Item {
 
         Text {
             anchors.centerIn: parent
-            text: root.kind === "files" ? "▤"
-                : root.kind === "notes" ? "≡"
-                : root.kind === "photos" ? "◇" : "▤"
+            text: "▤"
             color: root.iconColor
             font.pixelSize: root.size * 0.46
         }
     }
 
     Item {
-        visible: root.kind === "settings" || root.kind === "weather"
-            || root.kind === "power" || root.kind === "restart"
+        visible: root.kind === "power" || root.kind === "restart"
             || root.kind === "sleep" || root.kind === "lock"
             || root.kind === "user" || root.kind === "chevron"
         anchors.centerIn: parent
@@ -156,9 +152,7 @@ Item {
 
         Text {
             anchors.centerIn: parent
-            text: root.kind === "settings" ? "⚙"
-                : root.kind === "weather" ? "☀"
-                : root.kind === "power" ? "⏻"
+            text: root.kind === "power" ? "⏻"
                 : root.kind === "restart" ? "⟳"
                 : root.kind === "sleep" ? "☾"
                 : root.kind === "lock" ? "◉"

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
 // Full-screen macOS Dashboard-style app board: one search field at the top and
-// one simple grid of app icons with their names underneath.
+// one scrollable grid of installed desktop applications.
 import QtQuick
 import qs.common as LM
 
@@ -21,8 +21,12 @@ Item {
 
     readonly property var apps: {
         const q = root.query.trim().toLowerCase();
-        return LM.LuminDockApps.dashboardApps.filter(app =>
-            q.length === 0 || app.label.toLowerCase().includes(q)
+        return LM.LuminAppModel.apps.filter(app =>
+            q.length === 0
+            || app.name.toLowerCase().includes(q)
+            || (app.genericName || "").toLowerCase().includes(q)
+            || (app.comment || "").toLowerCase().includes(q)
+            || (app.categories || "").toLowerCase().includes(q)
         );
     }
 
@@ -72,7 +76,7 @@ Item {
                     }
                 }
                 Text {
-                    text: "All your apps, one grid"
+                    text: "All your installed apps, one grid"
                     color: LM.Palette.foreground
                     opacity: 0.5
                     font.pixelSize: 11
@@ -127,7 +131,7 @@ Item {
                         left: searchInput.left
                         verticalCenter: searchInput.verticalCenter
                     }
-                    text: "Search apps"
+                    text: "Search installed apps"
                     color: LM.Palette.foreground
                     opacity: searchInput.text.length === 0 ? 0.5 : 0
                     font.pixelSize: 14
@@ -200,9 +204,13 @@ Item {
             color: LM.Palette.pillBorder
         }
 
-        Item {
+        Flickable {
+            id: gridFlickable
             width: parent.width
-            height: Math.max(root.gridHeight, 60)
+            height: parent.height - header.height - LM.Metrics.spaceMd * 2 - 1
+            clip: true
+            contentWidth: width
+            contentHeight: Math.max(root.gridHeight, 60)
 
             Grid {
                 anchors {
@@ -247,24 +255,44 @@ Item {
                                 color: LM.Palette.pillBorder
                             }
 
-                            LM.DockIcon {
+                            LM.AppIcon {
                                 anchors.centerIn: parent
-                                kind: modelData.icon
+                                icon: modelData.icon
                                 size: 36
                             }
                         }
 
-                        Text {
+                        Column {
                             anchors {
-                                horizontalCenter: parent.horizontalCenter
+                                left: parent.left
+                                right: parent.right
                                 bottom: parent.bottom
                                 bottomMargin: LM.Metrics.spaceSm
                             }
-                            text: modelData.label
-                            color: LM.Palette.foreground
-                            font {
-                                pixelSize: 13
-                                bold: true
+                            spacing: 2
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width - LM.Metrics.spaceMd
+                                text: modelData.name
+                                color: LM.Palette.foreground
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                font {
+                                    pixelSize: 13
+                                    bold: true
+                                }
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width - LM.Metrics.spaceMd
+                                text: modelData.genericName || ""
+                                color: LM.Palette.foreground
+                                opacity: 0.5
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                font.pixelSize: 10
+                                visible: text.length > 0
                             }
                         }
 
@@ -273,7 +301,10 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: LM.LuminDockState.close()
+                            onClicked: {
+                                LM.LuminAppModel.launch(modelData);
+                                LM.LuminDockState.close();
+                            }
                         }
                     }
                 }
@@ -282,7 +313,8 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: root.apps.length === 0
-                text: "No apps found"
+                text: LM.LuminAppModel.ready
+                    ? "No installed applications found" : "Scanning installed applications…"
                 color: LM.Palette.foreground
                 opacity: 0.5
                 font.pixelSize: 14

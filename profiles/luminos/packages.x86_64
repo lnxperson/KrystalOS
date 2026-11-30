@@ -23,4 +23,9 @@ arch-install-scripts
 ## ---------------------------------------------------------------
 ## ADD PACKAGES HERE — e.g. the desktop environment, display manager,
 ## app compatibility layers, fonts, etc. One package name per line.
+
+# Desktop-entry discovery (gio launch) and icon themes for installed apps
+glib2
+hicolor-icon-theme
+adwaita-icon-theme
 ## ---------------------------------------------------------------

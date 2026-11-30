@@ -11,6 +11,7 @@ install -Dm755 "${luminos_root}/bin/luminos-mode"           "${destdir}/usr/loca
 install -Dm755 "${luminos_root}/bin/luminos-shell"          "${destdir}/usr/local/bin/luminos-shell"
 install -Dm755 "${luminos_root}/bin/luminos-session"        "${destdir}/usr/local/bin/luminos-session"
 install -Dm755 "${luminos_root}/bin/luminos-window-action"  "${destdir}/usr/local/bin/luminos-window-action"
+install -Dm755 "${luminos_root}/bin/luminos-app-scan"       "${destdir}/usr/local/bin/luminos-app-scan"
 
 install -Dm644 "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     "${destdir}/etc/xdg/quickshell/luminos-normal/shell.qml"

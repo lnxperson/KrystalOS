@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Windows 11-style Search view. Input state stays local to this component, so
-// reopening Search starts fresh and the overlay window remains a thin shell.
+// Windows 11-style Search view. It searches installed desktop applications and
+// launches them through LuminAppModel. Input state stays local to this
+// component, so reopening Search starts fresh.
 import QtQuick
 import qs.common as LM
 
@@ -20,10 +21,12 @@ Item {
 
     readonly property var results: {
         const q = root.query.trim().toLowerCase();
-        return LM.LuminDockApps.pinnedApps.filter(app =>
+        return LM.LuminAppModel.apps.filter(app =>
             q.length === 0
-            || app.label.toLowerCase().includes(q)
-            || app.hint.toLowerCase().includes(q)
+            || app.name.toLowerCase().includes(q)
+            || (app.genericName || "").toLowerCase().includes(q)
+            || (app.comment || "").toLowerCase().includes(q)
+            || (app.categories || "").toLowerCase().includes(q)
         );
     }
 
@@ -92,7 +95,7 @@ Item {
                     left: input.left
                     verticalCenter: input.verticalCenter
                 }
-                text: "Search apps, files, and settings"
+                text: "Search installed apps"
                 color: LM.Palette.foreground
                 opacity: input.text.length === 0 ? 0.5 : 0
                 font.pixelSize: 15
@@ -131,34 +134,9 @@ Item {
             }
         }
 
-        Row {
-            width: parent.width
-            spacing: LM.Metrics.spaceSm
-
-            Repeater {
-                model: ["Apps", "Documents", "Web", "Settings"]
-
-                Rectangle {
-                    width: 82
-                    height: 30
-                    radius: 15
-                    color: index === 0 ? LM.Palette.accent : "transparent"
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData
-                        color: index === 0
-                            ? LM.Palette.surface : LM.Palette.foreground
-                        font.pixelSize: 11
-                        font.bold: index === 0
-                    }
-                }
-            }
-        }
-
         Flickable {
             width: parent.width
-            height: parent.height - 48 - 30 - LM.Metrics.spaceMd * 2
+            height: parent.height - 48 - LM.Metrics.spaceMd
             clip: true
             contentWidth: width
             contentHeight: resultsColumn.implicitHeight
@@ -169,25 +147,30 @@ Item {
                 spacing: LM.Metrics.spaceSm
 
                 Text {
-                    text: root.query.length > 0 ? "Best match" : "Recent searches"
+                    text: root.query.length > 0 ? "Best match" : "Installed apps"
                     color: LM.Palette.foreground
                     opacity: 0.72
                     font {
                         pixelSize: 12
                         bold: true
                     }
+                    visible: root.results.length > 0
                 }
 
                 Repeater {
                     model: root.query.length > 0
-                        ? results.slice(0, 1) : LM.LuminDockApps.recentSearches
+                        ? root.results.slice(0, 1) : []
 
                     Rectangle {
                         width: parent.width
-                        height: 48
-                        radius: 10
-                        color: searchMouse.containsMouse
-                            ? LM.Palette.controlHover : "transparent"
+                        height: 56
+                        radius: 12
+                        color: bestMouse.containsMouse
+                            ? LM.Palette.controlHover : LM.Palette.pillTint
+                        border {
+                            width: 1
+                            color: LM.Palette.pillBorder
+                        }
 
                         Rectangle {
                             anchors {
@@ -195,41 +178,55 @@ Item {
                                 leftMargin: LM.Metrics.spaceSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            width: 32
-                            height: 32
-                            radius: 8
-                            color: LM.Palette.pillTint
+                            width: 38
+                            height: 38
+                            radius: 10
+                            color: LM.Environment.glass
+                                ? "#1fffffff" : "#ffffff"
 
-                            LM.DockIcon {
+                            LM.AppIcon {
                                 anchors.centerIn: parent
-                                kind: typeof modelData === "string"
-                                    ? "search" : modelData.icon
-                                size: 18
+                                icon: modelData.icon
+                                size: 22
                             }
                         }
 
-                        Text {
+                        Column {
                             anchors {
                                 left: parent.left
                                 leftMargin: LM.Metrics.spaceLg * 2
+                                right: parent.right
+                                rightMargin: LM.Metrics.spaceMd
                                 verticalCenter: parent.verticalCenter
                             }
-                            text: typeof modelData === "string"
-                                ? modelData : modelData.label
-                            color: LM.Palette.foreground
-                            font.pixelSize: 12
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                text: modelData.name
+                                color: LM.Palette.foreground
+                                font.pixelSize: 13
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                width: parent.width
+                                text: modelData.genericName || modelData.comment || ""
+                                color: LM.Palette.foreground
+                                opacity: 0.5
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                                visible: text.length > 0
+                            }
                         }
 
                         MouseArea {
-                            id: searchMouse
+                            id: bestMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (typeof modelData === "string")
-                                    input.text = modelData;
-                                else
-                                    LM.LuminDockState.close();
+                                LM.LuminAppModel.launch(modelData);
+                                LM.LuminDockState.close();
                             }
                         }
                     }
@@ -237,25 +234,29 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: LM.Metrics.spaceSm
+                    height: LM.Metrics.spaceXs
+                    visible: root.query.length > 0 && root.results.length > 1
                 }
 
                 Text {
-                    text: root.query.length > 0 ? "Apps" : "Top apps"
+                    text: root.query.length > 0 ? "Apps" : ""
                     color: LM.Palette.foreground
                     opacity: 0.72
                     font {
                         pixelSize: 12
                         bold: true
                     }
+                    visible: root.query.length > 0 && root.results.length > 1
                 }
 
                 Repeater {
-                    model: results
+                    model: root.query.length > 0
+                        ? root.results.slice(root.results.length > 1 ? 1 : 0)
+                        : root.results
 
                     Rectangle {
                         width: parent.width
-                        height: 44
+                        height: 48
                         radius: 10
                         color: resultMouse.containsMouse
                             ? LM.Palette.controlHover : "transparent"
@@ -266,15 +267,15 @@ Item {
                                 leftMargin: LM.Metrics.spaceSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            width: 30
-                            height: 30
-                            radius: 8
+                            width: 34
+                            height: 34
+                            radius: 9
                             color: LM.Palette.pillTint
 
-                            LM.DockIcon {
+                            LM.AppIcon {
                                 anchors.centerIn: parent
-                                kind: modelData.icon
-                                size: 18
+                                icon: modelData.icon
+                                size: 20
                             }
                         }
 
@@ -282,20 +283,27 @@ Item {
                             anchors {
                                 left: parent.left
                                 leftMargin: LM.Metrics.spaceLg * 2
+                                right: parent.right
+                                rightMargin: LM.Metrics.spaceMd
                                 verticalCenter: parent.verticalCenter
                             }
                             spacing: 1
 
                             Text {
-                                text: modelData.label
+                                width: parent.width
+                                text: modelData.name
                                 color: LM.Palette.foreground
                                 font.pixelSize: 12
+                                elide: Text.ElideRight
                             }
                             Text {
-                                text: modelData.hint
+                                width: parent.width
+                                text: modelData.genericName || ""
                                 color: LM.Palette.foreground
                                 opacity: 0.5
                                 font.pixelSize: 10
+                                elide: Text.ElideRight
+                                visible: text.length > 0
                             }
                         }
 
@@ -304,9 +312,24 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: LM.LuminDockState.close()
+                            onClicked: {
+                                LM.LuminAppModel.launch(modelData);
+                                LM.LuminDockState.close();
+                            }
                         }
                     }
+                }
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: LM.LuminAppModel.ready
+                        ? "No installed applications found"
+                        : "Scanning installed applications…"
+                    color: LM.Palette.foreground
+                    opacity: 0.55
+                    font.pixelSize: 12
+                    visible: root.results.length === 0
                 }
             }
         }

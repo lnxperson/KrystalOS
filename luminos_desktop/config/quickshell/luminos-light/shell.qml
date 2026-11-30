@@ -22,6 +22,9 @@ Scope {
         function close(): void { LM.LuminDockState.close(); }
     }
 
+    // Real installed applications are discovered from XDG desktop entries.
+    LM.LuminAppScanner {}
+
     // Same card, flat styling via LM.Palette/LM.Environment in Light Mode.
     Variants {
         model: Quickshell.screens

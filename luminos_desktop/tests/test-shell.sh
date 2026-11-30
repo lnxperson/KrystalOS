@@ -783,10 +783,139 @@ grep -q 'color: LM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
 grep -q 'LM.LuminStartMenu' "${flyout}" \
     || fail "launcher does not host the Start menu"
 start_menu="${glass_dir}/LuminStartMenu.qml"
-grep -q 'model: LM.LuminDockApps.pinnedApps' "${start_menu}" \
-    || fail "Start menu does not render the app model"
-! grep -q -E '"Account"|"Documents"|"Pictures"' "${start_menu}" \
-    || fail "Start menu still has the old left-side rail"
+app_model="${glass_dir}/LuminAppModel.qml"
+grep -q 'model: LM.LuminAppModel.apps' "${start_menu}" \
+    || fail "Start menu does not render installed applications"
+grep -q 'LM.LuminAppModel.launch(modelData)' "${start_menu}" \
+    || fail "Start menu app tiles do not launch desktop entries"
+! grep -q -E 'Gallery|Weather|Package Store|Notes|"Account"|"Documents"|"Pictures"' \
+    "${start_menu}" "${glass_dir}/LuminSearch.qml" "${glass_dir}/LuminDashboard.qml" \
+    || fail "a fake app name is still hard-coded in a launcher view"
+
+# Installed applications must come from real XDG desktop entries, not a
+# hand-maintained model. Verify the scanner, the QML model and every view that
+# presents or launches applications.
+app_scan="${luminos_root}/bin/luminos-app-scan"
+app_icon="${glass_dir}/AppIcon.qml"
+grep -q 'XDG_DATA_DIRS' "${app_scan}" \
+    || fail "app scanner ignores XDG application directories"
+grep -q 'NoDisplay' "${app_scan}" \
+    && grep -q 'TryExec' "${app_scan}" \
+    || fail "app scanner does not honour desktop-entry visibility"
+grep -q 'desktopFile' "${app_scan}" \
+    || fail "app scanner does not retain the desktop entry path"
+grep -q 'execDetached' "${app_model}" \
+    && grep -q '"gio", "launch"' "${app_model}" \
+    || fail "LuminAppModel does not launch desktop entries with gio"
+grep -q 'LM.LuminAppScanner {}' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    && grep -q 'LM.LuminAppScanner {}' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "shells do not scan installed applications"
+grep -q 'Quickshell.iconPath' "${app_icon}" \
+    || fail "installed app icons do not use the system icon theme"
+grep -q 'LM.LuminAppModel.apps.filter' "${glass_dir}/LuminSearch.qml" \
+    && grep -q 'LM.LuminAppModel.apps.filter' "${glass_dir}/LuminDashboard.qml" \
+    && grep -q 'LM.LuminAppModel.launch(modelData)' "${glass_dir}/LuminSearch.qml" \
+    && grep -q 'LM.LuminAppModel.launch(modelData)' "${glass_dir}/LuminDashboard.qml" \
+    || fail "Search and Dashboard do not use installed applications"
+! grep -R -q -E 'LuminDockApps\.(pinnedApps|dashboardApps|recentSearches)' \
+    "${luminos_root}/config/quickshell" \
+    || fail "placeholder app model references remain"
+grep -q 'luminos-app-scan' "${luminos_root}/install.sh" \
+    || fail "installer does not ship the application scanner"
+grep -q '^glib2$' "${luminos_root}/../profiles/luminos/packages.x86_64" \
+    || fail "ISO does not include gio for launching desktop entries"
+
+app_scan_root="$(mktemp -d)"
+mkdir -p "${app_scan_root}/user/applications" "${app_scan_root}/system/applications"
+cat >"${app_scan_root}/user/applications/sample.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Sample User App
+GenericName=Sample Tool
+Comment=A local desktop entry
+Icon=utilities-terminal
+Exec=/bin/true
+DESKTOP
+cat >"${app_scan_root}/user/applications/hidden.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Hidden App
+Exec=/bin/true
+NoDisplay=true
+DESKTOP
+cat >"${app_scan_root}/system/applications/sample.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=System Copy
+Exec=/bin/false
+DESKTOP
+cat >"${app_scan_root}/system/applications/other.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Other App
+Exec=/bin/false
+DESKTOP
+cat >"${app_scan_root}/system/applications/missing.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Missing App
+Exec=/bin/false
+TryExec=definitely-not-installed-luminos-test
+DESKTOP
+
+app_scan_output="$(
+    env LANG=C XDG_CURRENT_DESKTOP=LuminOS \
+        XDG_DATA_HOME="${app_scan_root}/user" \
+        XDG_DATA_DIRS="${app_scan_root}/system" \
+        "${app_scan}"
+)"
+[[ "$(wc -l <<<"${app_scan_output}")" -eq 2 ]] \
+    || fail "app scanner did not filter and deduplicate desktop entries: ${app_scan_output}"
+grep -Fq '"name":"Sample User App"' <<<"${app_scan_output}" \
+    && grep -Fq "${app_scan_root}/user/applications/sample.desktop" <<<"${app_scan_output}" \
+    || fail "user desktop entry did not override the system entry"
+grep -Fq '"name":"Other App"' <<<"${app_scan_output}" \
+    || fail "visible system application was not discovered"
+! grep -q -E 'Hidden App|System Copy|Missing App' <<<"${app_scan_output}" \
+    || fail "app scanner returned a hidden, duplicate or unavailable application"
+
+app_state_dir="$(mktemp -d)"
+ln -s "${glass_dir}" "${app_state_dir}/common"
+cat >"${app_state_dir}/shell.qml" <<'QML'
+import QtQuick
+import qs.common as LM
+
+Item {
+    LM.LuminAppScanner {}
+
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: {
+            const first = LM.LuminAppModel.apps.length
+                ? LM.LuminAppModel.apps[0].name : "none";
+            console.log("[APPS] ready=" + LM.LuminAppModel.ready
+                + " count=" + LM.LuminAppModel.apps.length
+                + " first=" + first);
+            Qt.quit();
+        }
+    }
+}
+QML
+app_state_output="$(
+    timeout 10 env NO_COLOR=1 QT_QPA_PLATFORM=offscreen \
+        LANG=C XDG_CURRENT_DESKTOP=LuminOS \
+        XDG_DATA_HOME="${app_scan_root}/user" \
+        XDG_DATA_DIRS="${app_scan_root}/system" \
+        LUMINOS_APP_SCAN="${app_scan}" \
+        qs -p "${app_state_dir}/shell.qml" -vv 2>&1 || true
+)"
+rm -rf "${app_state_dir}" "${app_scan_root}"
+grep -Fq '[APPS] ready=true count=2 first=Other App' <<<"${app_state_output}" \
+    || fail "QML application model did not load real desktop entries: ${app_state_output}"
+
 grep -q 'kind: "power"' "${start_menu}" \
     && grep -q 'right: parent.right' "${start_menu}" \
     || fail "Start menu power controls are not in the bottom-right corner"
@@ -869,8 +998,8 @@ grep -q 'Grid' "${glass_dir}/LuminDashboard.qml" \
     || fail "Lumin Dashboard is not a grid"
 grep -q 'TextInput' "${glass_dir}/LuminDashboard.qml" \
     || fail "Lumin Dashboard has no app search bar"
-grep -q 'modelData.label' "${glass_dir}/LuminDashboard.qml" \
-    || fail "Lumin Dashboard tiles have no app names"
+grep -q 'text: modelData.name' "${glass_dir}/LuminDashboard.qml" \
+    || fail "Lumin Dashboard tiles have no installed app names"
 ! grep -q 'modelData.detail' "${glass_dir}/LuminDashboard.qml" \
     || fail "Lumin Dashboard tiles still show secondary details"
 grep -q 'bottomMargin: LM.LuminDockSettings.edge === "bottom"' \
@@ -982,7 +1111,7 @@ for mode in normal light; do
                       GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
                       FilesPinnedSection FilesContextMenu FilesContextAction \
                       FileIcons FileIcon LuminDockSettings LuminDockState \
-                      LuminDockApps DockIcon DockTooltip LuminDock \
+                      LuminDockApps LuminAppModel LuminAppScanner AppIcon DockIcon DockTooltip LuminDock \
                       LuminDockWindow GlassLuminDockWindow LuminLauncherWindow \
                       GlassLuminLauncherWindow \
                       LuminFlyoutCatcherWindow LuminOverlayWindow \

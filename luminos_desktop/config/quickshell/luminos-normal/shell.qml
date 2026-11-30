@@ -23,6 +23,9 @@ Scope {
         function close(): void { LM.LuminDockState.close(); }
     }
 
+    // Real installed applications are discovered from XDG desktop entries.
+    LM.LuminAppScanner {}
+
     // Global KWin shortcuts (Meta, Meta+S, Meta+D) arrive as OFKEY lines in the
     // bridge log. Keep this outside WindowModel so Normal Mode still reacts
     // when KWin draws every titlebar itself.

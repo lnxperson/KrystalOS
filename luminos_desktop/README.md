@@ -322,13 +322,12 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 A bottom-centered glass pill hosts three placeholder launchers: **Start**,
 **Search** and **Dashboard**.
 
-- **Start** mirrors the Windows 11 layout: a search box, a left rail with
-  account/documents/pictures/settings/power, a pinned app grid and a
-  recommended list.
-- **Search** mirrors the Windows 11 search flyout: a focused text field, tab
-  chips, recent searches and a live-filtered app list.
-- **Dashboard** fills the screen with a top app search bar and a simple grid
-  of app icons with their names underneath.
+- **Start** mirrors the Windows 11 layout: a search box, a grid of installed
+  applications and power controls only in the bottom-right corner.
+- **Search** mirrors the Windows 11 search flyout: a focused text field and a
+  live-filtered list of installed applications.
+- **Dashboard** fills the screen with a top app search bar and a scrollable
+  grid of installed app icons with their names underneath.
 
 Start and Search slide up from directly above the dock and leave the rest of
 the desktop untouched. A transparent catcher closes them when you click outside
@@ -343,7 +342,12 @@ The dock is deliberately split into small modules:
   view or window base.
 - `LuminDockState.qml` owns which overlay is open; each button toggles one
   shared value.
-- `LuminDockApps.qml` owns the placeholder app models.
+- `LuminDockApps.qml` owns only the three placeholder shell entries.
+- `luminos-app-scan` reads real `.desktop` files from `$XDG_DATA_HOME/applications`
+  and `$XDG_DATA_DIRS/*/applications`, honouring `NoDisplay`, `Hidden`,
+  `TryExec`, `OnlyShowIn` and desktop-ID overrides. `LuminAppScanner.qml` runs
+  it and publishes the result through `LuminAppModel.qml`; tiles launch entries
+  with `gio launch`, and `AppIcon.qml` resolves their desktop-entry icons.
 - `LuminDock.qml`, `LuminStartMenu.qml`, `LuminSearch.qml` and
   `LuminDashboard.qml` are the shared views.
 - `LuminDockWindow.qml` / `GlassLuminDockWindow.qml` size their layer-shell
