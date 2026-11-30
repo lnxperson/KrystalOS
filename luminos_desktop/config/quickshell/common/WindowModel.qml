@@ -91,10 +91,9 @@ Singleton {
 
         const keyMarker = line.indexOf("OFKEY ");
         if (keyMarker >= 0) {
-            try {
-                const key = JSON.parse(line.slice(keyMarker + 6));
-                if (key && key.name) LM.LuminDockState.toggle(key.name);
-            } catch (e) {}
+            // Shortcuts are handled by LuminShortcutWatcher, which runs even
+            // when Quickshell does not draw titlebars. Ignore them here so a
+            // single key press never toggles twice.
             return;
         }
 

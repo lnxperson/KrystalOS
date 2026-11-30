@@ -9,20 +9,104 @@
 
 #include <QSet>
 
+#include <cstdio>
+#include <memory>
+
 #include <effect/effect.h>
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
+#include <input.h>
+#include <input_event.h>
+#include <input_event_spy.h>
 #include <window.h>
 
 namespace LuminOS
 {
+// KWin's script shortcut API does not deliver Meta-based combinations
+// reliably in a bare session, and it cannot register a modifier-only shortcut
+// such as Meta at all. Observe the real key stream instead and report the three
+// LuminOS shortcuts through the same log bridge Quickshell already tails.
+class MetaTapSpy final : public KWin::InputEventSpy
+{
+public:
+    void keyboardKey(KWin::KeyboardKeyEvent *event) override
+    {
+        if (!event) {
+            return;
+        }
+
+        if (event->key == Qt::Key_Meta) {
+            if (event->state == KWin::KeyboardKeyState::Pressed) {
+                m_metaDown = true;
+                m_used = false;
+            } else if (event->state == KWin::KeyboardKeyState::Released) {
+                const bool tapped = m_metaDown && !m_used;
+                m_metaDown = false;
+                m_used = false;
+                if (tapped) {
+                    emitShortcut("start");
+                }
+            }
+            return;
+        }
+
+        if (m_metaDown && event->state == KWin::KeyboardKeyState::Pressed) {
+            const auto mods = event->modifiers;
+            const bool plainMeta = !(mods & (Qt::ControlModifier
+                                             | Qt::AltModifier
+                                             | Qt::ShiftModifier));
+            if (plainMeta && event->key == Qt::Key_S) {
+                m_used = true;
+                emitShortcut("search");
+                return;
+            }
+            if (plainMeta && event->key == Qt::Key_D) {
+                m_used = true;
+                emitShortcut("dashboard");
+                return;
+            }
+        }
+
+        if (m_metaDown && event->state != KWin::KeyboardKeyState::Released) {
+            m_used = true;
+        }
+    }
+
+    void pointerButton(KWin::PointerButtonEvent *event) override
+    {
+        if (m_metaDown && event && event->state == KWin::PointerButtonState::Pressed) {
+            m_used = true;
+        }
+    }
+
+private:
+    static void emitShortcut(const char *name)
+    {
+        std::fprintf(stderr, "OFKEY {\"name\":\"%s\"}\n", name);
+        std::fflush(stderr);
+    }
+
+    bool m_metaDown = false;
+    bool m_used = false;
+};
+
 class BottomCornersEffect final : public KWin::Effect
 {
     Q_OBJECT
 
 public:
     BottomCornersEffect()
+        : m_metaSpy(std::make_unique<MetaTapSpy>())
     {
+        if (KWin::input()) {
+            KWin::input()->installInputEventSpy(m_metaSpy.get());
+            std::fprintf(stderr, "LUMINOS meta tap spy installed\n");
+            std::fflush(stderr);
+        } else {
+            std::fprintf(stderr, "LUMINOS meta tap spy: input() unavailable\n");
+            std::fflush(stderr);
+        }
+
         connect(KWin::effects, &KWin::EffectsHandler::windowAdded,
                 this, &BottomCornersEffect::windowAdded);
         connect(KWin::effects, &KWin::EffectsHandler::windowDeleted,
@@ -36,6 +120,9 @@ public:
 
     ~BottomCornersEffect() override
     {
+        if (KWin::input()) {
+            KWin::input()->uninstallInputEventSpy(m_metaSpy.get());
+        }
         // An unloaded effect must not leave its window shape behind.
         for (KWin::EffectWindow *window : m_rounded) {
             if (!window || !window->window()) {
@@ -116,6 +203,7 @@ private:
     static constexpr qreal cornerRadius = 12;
     QSet<KWin::EffectWindow *> m_applying;
     QSet<KWin::EffectWindow *> m_rounded;
+    std::unique_ptr<MetaTapSpy> m_metaSpy;
 };
 
 KWIN_EFFECT_FACTORY_SUPPORTED(BottomCornersEffect, "metadata.json", return true;)

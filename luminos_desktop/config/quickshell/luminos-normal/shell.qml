@@ -23,6 +23,11 @@ Scope {
         function close(): void { LM.LuminDockState.close(); }
     }
 
+    // Global KWin shortcuts (Meta, Meta+S, Meta+D) arrive as OFKEY lines in the
+    // bridge log. Keep this outside WindowModel so Normal Mode still reacts
+    // when KWin draws every titlebar itself.
+    LM.LuminShortcutWatcher {}
+
     // Background first, then the card above it. No panels, dock or launchers.
     Variants {
         model: Quickshell.screens

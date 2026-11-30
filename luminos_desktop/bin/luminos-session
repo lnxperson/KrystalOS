@@ -171,7 +171,7 @@ start_kwin() {
             local base
             base="$(basename -- "${entry}")"
             case "${base}" in
-                kwinrc|kwinoutputconfig.json|kscreenlockerrc|klaunchrc) continue ;;
+                kwinrc|kwinoutputconfig.json|kscreenlockerrc|klaunchrc|kglobalshortcutsrc) continue ;;
             esac
             ln -s "${entry}" "${kwin_config_home}/${base}"
         done
@@ -321,8 +321,8 @@ EOF
 
     # Override default KWin shortcuts that conflict with LuminOS dock menus.
     # Show Desktop (Meta+D) makes the whole desktop slide away; LuminOS uses
-    # Meta+D for Dashboard. The bridge also registers its own shortcuts, but
-    # we set defaults here so first-run state is clean.
+    # Meta+D for Dashboard. The native KWin effect handles LuminOS shortcuts,
+    # but the default has to be neutralised before KWin grabs it.
     cat >"${kwin_config_home}/kglobalshortcutsrc" <<'EOF'
 [kwin]
 Show Desktop=none,Meta+D,Peek at Desktop

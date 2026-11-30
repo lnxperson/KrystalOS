@@ -160,20 +160,7 @@ workspace.currentDesktopChanged.connect(function () {
     ofSend("desktop");
 });
 
-function ofShortcut(name) {
-    print("OFKEY " + JSON.stringify({ name: name }));
-}
-
-try {
-    registerShortcut("LuminStart", "LuminOS: Open Start Menu", "Meta", function () {
-        ofShortcut("start");
-    });
-    registerShortcut("LuminSearch", "LuminOS: Open Search", "Meta+S", function () {
-        ofShortcut("search");
-    });
-    registerShortcut("LuminDashboard", "LuminOS: Open Dashboard", "Meta+D", function () {
-        ofShortcut("dashboard");
-    });
-} catch (e) {
-    print("OFKEYERR " + e);
-}
+// Shortcut reporting lives in the native LuminOS KWin effect. KWin's script
+// shortcut API did not deliver Meta-only or Meta+letter combinations reliably
+// in a bare session, so the effect observes the key stream and writes OFKEY
+// lines for Quickshell's LuminShortcutWatcher.

@@ -843,16 +843,26 @@ grep -q 'IpcHandler' "${luminos_root}/config/quickshell/luminos-light/shell.qml"
     || fail "Light Mode has no IPC handler for dock shortcuts"
 grep -q 'target: "dock"' "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode dock IPC target missing"
-grep -q 'registerShortcut("LuminStart", "LuminOS: Open Start Menu", "Meta"' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
-    || fail "KWin bridge missing Super shortcut"
-grep -q 'registerShortcut("LuminSearch", "LuminOS: Open Search", "Meta+S"' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
-    || fail "KWin bridge missing Super+S shortcut"
-grep -q 'registerShortcut("LuminDashboard", "LuminOS: Open Dashboard", "Meta+D"' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
-    || fail "KWin bridge missing Super+D shortcut"
-grep -q 'OFKEY ' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
-    || fail "KWin bridge does not emit shortcut events"
-grep -q 'OFKEY ' "${glass_dir}/WindowModel.qml" \
-    || fail "WindowModel does not handle shortcut events"
+grep -q 'class MetaTapSpy' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin plugin has no Meta-only input spy"
+grep -q 'emitShortcut("start")' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin Meta tap does not report the start menu"
+grep -q 'Qt::Key_S' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin Meta spy does not handle Super+S"
+grep -q 'emitShortcut("search")' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin Super+S does not report search"
+grep -q 'Qt::Key_D' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin Meta spy does not handle Super+D"
+grep -q 'emitShortcut("dashboard")' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin Super+D does not report the dashboard"
+grep -q 'installInputEventSpy' "${luminos_root}/kwin/luminos-bottom-corners/plugin.cpp" \
+    || fail "KWin Meta tap spy is not installed"
+! grep -q 'registerShortcut' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge must not duplicate the native shortcut handling"
+grep -q 'OFKEY ' "${glass_dir}/LuminShortcutWatcher.qml" \
+    || fail "shortcut watcher does not handle KWin shortcut events"
+grep -q 'LuminShortcutWatcher {}' "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode does not run the shortcut watcher"
 grep -q 'bindsym --release Super_L' "${luminos_root}/config/sway/config" \
     || fail "sway config missing Super start shortcut"
 grep -q 'bindsym $mod+s' "${luminos_root}/config/sway/config" \
