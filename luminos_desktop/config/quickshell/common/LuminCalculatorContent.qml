@@ -23,6 +23,14 @@ Item {
     property real lastOperand: 0
     property bool hasError: false
 
+    // One-shot 9 + 10 joke. Phases: 0 armed, 1 showed 21, 2 showed the insult,
+    // 3 locked on the correct answer, 4 finished/cancelled for this window.
+    // A new window (or a closed window reopened) starts back at phase 0.
+    property int easterEggPhase: 0
+    property real easterEggCorrectResult: 0
+    property string easterEggOperator: ""
+    property real easterEggOperand: 0
+
     readonly property var buttons: [
         { label: "AC", kind: "clear", style: "special" },
         { label: "±", kind: "sign", style: "special" },
@@ -80,6 +88,7 @@ Item {
     }
 
     function clearAll() {
+        content.finishEasterEggSequence();
         content.displayValue = "0";
         content.expressionText = "";
         content.pendingOperator = "";
@@ -110,6 +119,22 @@ Item {
         content.lastOperator = "";
         content.lastOperand = 0;
         content.hasError = true;
+        content.finishEasterEggSequence();
+    }
+
+    // Any new entry cancels the scripted equals-press sequence. The phase moves
+    // to 4 rather than 0 so the joke cannot fire again until the window reopens.
+    function finishEasterEggSequence() {
+        if (content.easterEggPhase > 0 && content.easterEggPhase < 4)
+            content.easterEggPhase = 4;
+    }
+
+    function resetForNewSession() {
+        content.clearAll();
+        content.easterEggPhase = 0;
+        content.easterEggCorrectResult = 0;
+        content.easterEggOperator = "";
+        content.easterEggOperand = 0;
     }
 
     function setResult(value) {
@@ -122,6 +147,7 @@ Item {
     }
 
     function digitPressed(digit) {
+        content.finishEasterEggSequence();
         if (content.hasError) content.clearAll();
         if (content.waitingForOperand || content.displayValue === "0"
             || content.displayValue === "Error") {
@@ -136,6 +162,7 @@ Item {
     }
 
     function decimalPressed() {
+        content.finishEasterEggSequence();
         if (content.hasError) content.clearAll();
         if (content.waitingForOperand) {
             content.displayValue = "0.";
@@ -149,6 +176,7 @@ Item {
     }
 
     function toggleSign() {
+        content.finishEasterEggSequence();
         if (content.hasError) return;
         if (content.displayValue === "0") {
             content.displayValue = "-0";
@@ -162,6 +190,7 @@ Item {
     }
 
     function percentPressed() {
+        content.finishEasterEggSequence();
         if (content.hasError) return;
         content.displayValue = content.formatNumber(Number(content.displayValue) / 100);
         content.waitingForOperand = false;
@@ -169,6 +198,7 @@ Item {
     }
 
     function backspace() {
+        content.finishEasterEggSequence();
         if (content.hasError) {
             content.clearAll();
             return;
@@ -186,6 +216,7 @@ Item {
     }
 
     function chooseOperator(op) {
+        content.finishEasterEggSequence();
         if (content.hasError) content.clearAll();
 
         const current = Number(content.displayValue);
@@ -225,6 +256,56 @@ Item {
             operand = content.lastOperand;
         }
         if (!op) return;
+
+        // First equals on an explicit 9 + 10 gets the joke answer.
+        if (content.easterEggPhase === 0
+            && content.pendingOperator === "+"
+            && !content.waitingForOperand
+            && content.expressionText === "9 +"
+            && content.accumulator === 9
+            && operand === 10) {
+            content.easterEggCorrectResult = content.applyOperator(9, 10, "+");
+            content.easterEggOperator = op;
+            content.easterEggOperand = operand;
+            content.easterEggPhase = 1;
+            content.expressionText = "9 + 10 =";
+            content.displayValue = "21";
+            content.lastOperator = op;
+            content.lastOperand = operand;
+            content.accumulator = Number(content.displayValue);
+            content.pendingOperator = "";
+            content.waitingForOperand = true;
+            keySink.forceActiveFocus();
+            return;
+        }
+
+        // Second equals delivers the punchline.
+        if (content.easterEggPhase === 1) {
+            content.easterEggPhase = 2;
+            content.expressionText = "9 + 10 =";
+            content.displayValue = "You stupid";
+            content.lastOperator = content.easterEggOperator;
+            content.lastOperand = content.easterEggOperand;
+            content.accumulator = content.easterEggCorrectResult;
+            content.pendingOperator = "";
+            content.waitingForOperand = true;
+            keySink.forceActiveFocus();
+            return;
+        }
+
+        // Third and later equals stay on the real answer for this window.
+        if (content.easterEggPhase === 2 || content.easterEggPhase === 3) {
+            content.easterEggPhase = 3;
+            content.expressionText = "9 + 10 =";
+            if (!content.setResult(content.easterEggCorrectResult)) return;
+            content.lastOperator = content.easterEggOperator;
+            content.lastOperand = content.easterEggOperand;
+            content.accumulator = content.easterEggCorrectResult;
+            content.pendingOperator = "";
+            content.waitingForOperand = true;
+            keySink.forceActiveFocus();
+            return;
+        }
 
         const result = content.applyOperator(base, operand, op);
         content.expressionText = content.formatNumber(base)
@@ -344,7 +425,16 @@ Item {
     Connections {
         target: window
         function onIsClosedChanged() {
-            if (window.isClosed) console.log("[LuminOS] Lumin Calculator closed");
+            if (window.isClosed) {
+                console.log("[LuminOS] Lumin Calculator closed");
+            } else {
+                // Reopened windows get a fresh calculator and a fresh joke.
+                content.resetForNewSession();
+            }
+        }
+        function onVisibleChanged() {
+            if (window.visible && !window.isClosed)
+                content.resetForNewSession();
         }
     }
 

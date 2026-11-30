@@ -401,6 +401,102 @@ grep -q 'LM.LuminCalculatorWindow' \
     "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
     || fail "Light Mode does not start Lumin Calculator"
 
+# Drive the one-shot 9 + 10 easter egg through a stub window so both the
+# arithmetic and the per-window reset are checked without a compositor.
+egg_dir="$(mktemp -d)"
+ln -s "${glass_dir}" "${egg_dir}/common"
+cat >"${egg_dir}/shell.qml" <<'QML'
+import QtQuick
+import QtQml
+import qs.common as LM
+
+Item {
+    width: 360
+    height: 460
+
+    property Item calcWindow: Item {
+        property bool nativeDecorations: false
+        property bool maximized: false
+        property bool collapsed: false
+        property bool isClosed: false
+        property real windowScale: 1
+        property real windowOpacity: 1
+        visible: true
+        function requestClose() {}
+        function toggleMinimize() {}
+        function toggleMaximize() {}
+    }
+
+    LM.LuminCalculatorContent {
+        id: calc
+        anchors.fill: parent
+        window: parent.calcWindow
+    }
+
+    function logState(label) {
+        console.log("[EGG] " + label + " display=" + calc.displayValue
+            + " expression=" + calc.expressionText
+            + " phase=" + calc.easterEggPhase);
+    }
+
+    Component.onCompleted: {
+        calc.clearAll();
+        calc.digitPressed("9");
+        calc.chooseOperator("+");
+        calc.digitPressed("1");
+        calc.digitPressed("0");
+        logState("before-first-equals");
+        calc.equals();
+        logState("first-equals");
+        calc.equals();
+        logState("second-equals");
+        calc.equals();
+        logState("third-equals");
+        calc.equals();
+        logState("fourth-equals");
+
+        calc.clearAll();
+        logState("after-clear");
+        calc.digitPressed("9");
+        calc.chooseOperator("+");
+        calc.digitPressed("1");
+        calc.digitPressed("0");
+        calc.equals();
+        logState("retry-first-equals");
+
+        calc.clearAll();
+        calcWindow.isClosed = true;
+        calcWindow.isClosed = false;
+        logState("after-reopen");
+        calc.digitPressed("9");
+        calc.chooseOperator("+");
+        calc.digitPressed("1");
+        calc.digitPressed("0");
+        calc.equals();
+        logState("reopened-first-equals");
+        Qt.quit();
+    }
+}
+QML
+egg_output="$(
+    timeout 10 env NO_COLOR=1 QT_QPA_PLATFORM=offscreen \
+        qs -p "${egg_dir}/shell.qml" -vv 2>&1 || true
+)"
+rm -rf "${egg_dir}"
+for expected in \
+    'before-first-equals display=10 expression=9 + phase=0' \
+    'first-equals display=21 expression=9 + 10 = phase=1' \
+    'second-equals display=You stupid expression=9 + 10 = phase=2' \
+    'third-equals display=19 expression=9 + 10 = phase=3' \
+    'fourth-equals display=19 expression=9 + 10 = phase=3' \
+    'after-clear display=0 expression= phase=4' \
+    'retry-first-equals display=19 expression=9 + 10 = phase=4' \
+    'after-reopen display=0 expression= phase=0' \
+    'reopened-first-equals display=21 expression=9 + 10 = phase=1'; do
+    grep -Fq "[EGG] ${expected}" <<<"${egg_output}" \
+        || fail "Lumin Calculator easter egg mismatch (${expected}): ${egg_output}"
+done
+
 # Lumin Viewer is the single app behind supported text, image and media files.
 viewer="${glass_dir}/Viewer.qml"
 viewer_content="${glass_dir}/LuminViewerContent.qml"
