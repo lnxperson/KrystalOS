@@ -11,14 +11,22 @@ import Quickshell
 Singleton {
     // none | start | search | dashboard
     property string menu: "none"
+    property string previousMenu: "none"
 
-    function open(name) { menu = name; }
-
-    function toggle(name) {
-        menu = menu === name ? "none" : name;
+    function setMenu(name) {
+        if (menu === name) return;
+        previousMenu = menu;
+        menu = name;
     }
 
-    function close() { menu = "none"; }
+    function open(name) { setMenu(name); }
+
+    function toggle(name) {
+        setMenu(menu === name ? "none" : name);
+    }
+
+    function close() { setMenu("none"); }
 
     function isOpen(name) { return menu === name; }
+    function isFlyout(name) { return name === "start" || name === "search"; }
 }

@@ -9,6 +9,7 @@ import qs.common as LM
 LuminFlyoutWindow {
     id: root
 
+    menuId: "search"
     open: LM.LuminDockState.menu === "search"
     panelWidth: 680
     panelHeight: 560

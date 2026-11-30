@@ -721,6 +721,8 @@ grep -q 'property real edgeMargin' "${dock_settings}" \
     || fail "dock edge margin is not configurable"
 grep -q 'function toggle' "${dock_state}" \
     || fail "dock overlays have no shared toggle state"
+grep -q 'previousMenu' "${dock_state}" \
+    || fail "dock state cannot distinguish menu switches from open/close"
 grep -Fq '"start"' "${dock_apps}" \
     && grep -Fq '"search"' "${dock_apps}" \
     && grep -Fq '"dashboard"' "${dock_apps}" \
@@ -745,8 +747,14 @@ grep -q 'default property alias contentData' "${overlay}" \
     || fail "overlay windows cannot host shared views"
 grep -q 'default property alias contentData' "${flyout}" \
     || fail "flyout windows cannot host shared views"
-grep -q 'Behavior on slideOffset' "${flyout}" \
-    || fail "start/search flyouts do not slide"
+grep -q 'Behavior on panelY' "${flyout}" \
+    || fail "start/search flyouts do not slide vertically"
+grep -q 'Behavior on panelX' "${flyout}" \
+    || fail "start/search flyout switch has no horizontal animation"
+grep -q 'horizontalSwitch()' "${flyout}" \
+    || fail "start/search flyout has no direct-switch animation"
+grep -q 'Behavior on implicitWidth' "${flyout}" \
+    || fail "start/search flyout width does not animate"
 ! grep -q 'anchors.horizontalCenter' "${flyout}" \
     || fail "flyout uses an anchor PanelWindow does not support"
 ! grep -q -E '#990b0f14|#77000000' "${flyout}" \

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Small bottom-anchored layer-shell window for menus that sit directly above
-// the dock. Unlike LuminOverlayWindow it has no full-screen scrim, so it never
-// dims the desktop or blocks windows outside the panel. The panel slides up
-// from below the dock when opened and back down when closed.
+// Bottom-anchored flyout for Start and Search. Opening from closed slides up
+// from the dock; closing to nothing slides back down. Switching directly
+// between Start and Search slides content horizontally and animates the panel
+// size, so the transition feels like moving within one launcher surface.
 import QtQuick
 import Quickshell
 import qs.common as LM
@@ -16,6 +16,8 @@ PanelWindow {
     screen: modelData
 
     property bool open: false
+    // start | search — used to decide horizontal switch direction.
+    property string menuId: ""
     property int panelWidth: 680
     property int panelHeight: 600
     property real panelBottomMargin: LM.LuminDockSettings.edgeMargin
@@ -28,8 +30,9 @@ PanelWindow {
     signal closeRequested()
 
     property bool surfaceVisible: false
-    property real hiddenOffset: panel.height + LM.Metrics.spaceLg
-    property real slideOffset: hiddenOffset
+    property real hiddenY: panel.height + LM.Metrics.spaceLg
+    property real panelX: 0
+    property real panelY: hiddenY
     readonly property int slideDuration: LM.Metrics.animationMs * 2
 
     visible: root.surfaceVisible
@@ -47,6 +50,19 @@ PanelWindow {
             - LM.Metrics.spaceLg)
         : root.panelHeight
 
+    Behavior on implicitWidth {
+        NumberAnimation {
+            duration: root.slideDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on implicitHeight {
+        NumberAnimation {
+            duration: root.slideDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+
     readonly property real leftMargin: screen && screen.width > implicitWidth
         ? (screen.width - implicitWidth) / 2 : 0
 
@@ -55,7 +71,36 @@ PanelWindow {
     margins.left: root.leftMargin
     margins.bottom: root.panelBottomMargin
 
-    Behavior on slideOffset {
+    Behavior on margins.left {
+        NumberAnimation {
+            duration: root.slideDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    function menuOrder(name) {
+        if (name === "start") return 0;
+        if (name === "search") return 1;
+        return -1;
+    }
+
+    function isFlyoutMenu(name) {
+        return name === "start" || name === "search";
+    }
+
+    function horizontalSwitch() {
+        return isFlyoutMenu(LM.LuminDockState.menu)
+            && isFlyoutMenu(LM.LuminDockState.previousMenu)
+            && LM.LuminDockState.menu !== LM.LuminDockState.previousMenu;
+    }
+
+    Behavior on panelX {
+        NumberAnimation {
+            duration: root.slideDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on panelY {
         NumberAnimation {
             duration: root.slideDuration
             easing.type: Easing.OutCubic
@@ -64,14 +109,39 @@ PanelWindow {
 
     onOpenChanged: {
         if (root.open) {
-            slideOffset = hiddenOffset;
-            surfaceVisible = true;
-            Qt.callLater(() => {
-                if (root.open) slideOffset = 0;
-            });
+            hideTimer.stop();
+            const switching = root.horizontalSwitch();
+            if (switching) {
+                const from = root.menuOrder(LM.LuminDockState.previousMenu);
+                const to = root.menuOrder(LM.LuminDockState.menu);
+                const fromRight = to > from;
+                panelY = 0;
+                panelX = fromRight ? root.width * 0.18 : -root.width * 0.18;
+                surfaceVisible = true;
+                Qt.callLater(() => {
+                    if (root.open) panelX = 0;
+                });
+            } else {
+                panelX = 0;
+                panelY = hiddenY;
+                surfaceVisible = true;
+                Qt.callLater(() => {
+                    if (root.open) panelY = 0;
+                });
+            }
             keySink.forceActiveFocus();
         } else {
-            slideOffset = hiddenOffset;
+            const switching = root.horizontalSwitch();
+            if (switching) {
+                const from = root.menuOrder(LM.LuminDockState.previousMenu);
+                const to = root.menuOrder(LM.LuminDockState.menu);
+                const toRight = to > from;
+                panelY = 0;
+                panelX = toRight ? -root.width * 0.18 : root.width * 0.18;
+            } else {
+                panelX = 0;
+                panelY = hiddenY;
+            }
             hideTimer.start();
         }
     }
@@ -79,7 +149,8 @@ PanelWindow {
     Component.onCompleted: {
         if (root.open) {
             surfaceVisible = true;
-            slideOffset = 0;
+            panelX = 0;
+            panelY = 0;
             keySink.forceActiveFocus();
         }
     }
@@ -88,7 +159,11 @@ PanelWindow {
         id: hideTimer
         interval: root.slideDuration + 50
         onTriggered: {
-            if (!root.open) root.surfaceVisible = false;
+            if (!root.open) {
+                root.surfaceVisible = false;
+                root.panelX = 0;
+                root.panelY = root.hiddenY;
+            }
         }
     }
 
@@ -109,13 +184,15 @@ PanelWindow {
         id: panel
         width: parent.width
         height: parent.height
-        y: root.slideOffset
+        x: root.panelX
+        y: root.panelY
         radius: 18
         color: LM.Environment.glass ? LM.Palette.glassTint : LM.Palette.surface
         border {
             width: 1
             color: LM.Palette.pillBorder
         }
+        clip: true
 
         Item {
             id: slot

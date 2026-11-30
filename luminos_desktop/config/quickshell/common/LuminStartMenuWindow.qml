@@ -9,9 +9,10 @@ import qs.common as LM
 LuminFlyoutWindow {
     id: root
 
+    menuId: "start"
     open: LM.LuminDockState.menu === "start"
-    panelWidth: 680
-    panelHeight: 600
+    panelWidth: 640
+    panelHeight: 580
 
     onCloseRequested: LM.LuminDockState.close()
 
