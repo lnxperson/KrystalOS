@@ -52,7 +52,13 @@ Scope {
     }
 
     // Overlays first, dock last so the flat dock stays above the scrim and
-    // can switch menus. Light Mode uses the flat bases but identical views.
+    // can switch menus. The transparent catcher closes Start/Search on outside
+    // clicks; the flyouts and dock stay above it.
+    Variants {
+        model: Quickshell.screens
+        LM.LuminFlyoutCatcherWindow {}
+    }
+
     Variants {
         model: Quickshell.screens
         LM.LuminStartMenuWindow {}

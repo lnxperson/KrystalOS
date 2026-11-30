@@ -331,7 +331,8 @@ A bottom-centered glass pill hosts three placeholder launchers: **Start**,
   of app icons with their names underneath.
 
 Start and Search slide up from directly above the dock and leave the rest of
-the desktop untouched. Only Dashboard uses a full-screen scrim; its panel now
+the desktop untouched. A transparent catcher closes them when you click outside
+the flyout or dock. Only Dashboard uses a full-screen scrim; its panel now
 covers the whole screen and reserves space for the dock. Escape or the close
 button closes whichever menu is open.
 

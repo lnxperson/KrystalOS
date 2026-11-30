@@ -54,8 +54,14 @@ Scope {
     }
 
     // Overlays first, dock last: the dock stays above the scrim so switching
-    // menus works, while each panel still sits above ordinary windows. Each
-    // view is a separate component and shares one state singleton.
+    // menus works, while each panel still sits above ordinary windows. The
+    // transparent catcher sits below the flyouts and dock so outside clicks
+    // close Start/Search without dimming the desktop.
+    Variants {
+        model: Quickshell.screens
+        LM.LuminFlyoutCatcherWindow {}
+    }
+
     Variants {
         model: Quickshell.screens
         LM.GlassLuminStartMenuWindow {}

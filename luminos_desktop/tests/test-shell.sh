@@ -711,6 +711,7 @@ dock_apps="${glass_dir}/LuminDockApps.qml"
 dock="${glass_dir}/LuminDock.qml"
 dock_window="${glass_dir}/LuminDockWindow.qml"
 flyout="${glass_dir}/LuminFlyoutWindow.qml"
+flyout_catcher="${glass_dir}/LuminFlyoutCatcherWindow.qml"
 overlay="${glass_dir}/LuminOverlayWindow.qml"
 grep -q 'property string edge' "${dock_settings}" \
     || fail "dock position is not configurable"
@@ -750,6 +751,11 @@ grep -q 'Behavior on slideOffset' "${flyout}" \
     || fail "flyout uses an anchor PanelWindow does not support"
 ! grep -q -E '#990b0f14|#77000000' "${flyout}" \
     || fail "start/search flyouts dim the desktop"
+grep -q 'LM.LuminDockState.close()' "${flyout_catcher}" \
+    || fail "start/search flyout has no outside-click catcher"
+grep -q 'LM.LuminDockState.menu === "start"' "${flyout_catcher}" \
+    && grep -q 'LM.LuminDockState.menu === "search"' "${flyout_catcher}" \
+    || fail "flyout catcher is not limited to start/search"
 grep -q 'color: LM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
     || fail "dashboard scrim was removed"
 for view in StartMenu Search Dashboard; do
@@ -796,8 +802,11 @@ for mode in normal light; do
     shell_file="${luminos_root}/config/quickshell/luminos-${mode}/shell.qml"
     dock_line="$(grep -n -F "LM.${dock_type} {}" "${shell_file}" | tail -1 | cut -d: -f1)"
     start_line="$(grep -n -F "LM.$( [[ "${mode}" == "normal" ]] && printf Glass )LuminStartMenuWindow {}" "${shell_file}" | tail -1 | cut -d: -f1)"
+    catcher_line="$(grep -n -F "LM.LuminFlyoutCatcherWindow {}" "${shell_file}" | tail -1 | cut -d: -f1)"
     [[ -n "${dock_line}" && -n "${start_line}" && "${dock_line}" -gt "${start_line}" ]] \
         || fail "${mode} dock is below the overlay scrim"
+    [[ -n "${catcher_line}" && -n "${start_line}" && "${catcher_line}" -lt "${start_line}" ]] \
+        || fail "${mode} start menu is not above the outside-click catcher"
 done
 grep -q 'TextInput' "${glass_dir}/LuminSearch.qml" \
     || fail "Lumin Search has no text input"
@@ -888,7 +897,7 @@ for mode in normal light; do
                       FileIcons FileIcon LuminDockSettings LuminDockState \
                       LuminDockApps DockIcon DockTooltip LuminDock \
                       LuminDockWindow GlassLuminDockWindow LuminFlyoutWindow \
-                      LuminOverlayWindow \
+                      LuminFlyoutCatcherWindow LuminOverlayWindow \
                       LuminStartMenu LuminStartMenuWindow \
                       GlassLuminStartMenuWindow LuminSearch LuminSearchWindow \
                       GlassLuminSearchWindow LuminDashboard \
