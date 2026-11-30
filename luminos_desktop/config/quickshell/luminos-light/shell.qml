@@ -51,6 +51,28 @@ Scope {
         delegate: LM.LuminViewerWindow {}
     }
 
+    // Overlays first, dock last so the flat dock stays above the scrim and
+    // can switch menus. Light Mode uses the flat bases but identical views.
+    Variants {
+        model: Quickshell.screens
+        LM.LuminStartMenuWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.LuminSearchWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.LuminDashboardWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.LuminDockWindow {}
+    }
+
     // One flat overlay titlebar per foreign window. Instantiator keeps the
     // PanelWindow instances alive while their ListModel rows update.
     Instantiator {

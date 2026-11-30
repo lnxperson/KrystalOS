@@ -28,6 +28,24 @@ fi
 # Glass blur regions must follow the rounded surfaces they sit behind;
 # a plain Region is square even when the item itself has rounded corners.
 glass_dir="${luminos_root}/config/quickshell/common"
+
+# Quickshell resolves `qs.common` imports from QML filenames at runtime. A typo
+# such as LM.DockSettings for LuminDockSettings.qml only appears as an
+# `undefined` TypeError in a real session, so check every reference statically.
+while read -r module; do
+    [[ -f "${glass_dir}/${module}.qml" ]] \
+        || fail "QML references missing common module: LM.${module}"
+done < <(
+    grep -R -h -o -E 'LM\.[A-Za-z][A-Za-z0-9]*' \
+        "${luminos_root}/config/quickshell" \
+        | sed 's/^LM\.//' | sort -u
+)
+
+if grep -R -n -E 'anchors\.(horizontalCenter|verticalCenter)Margin' \
+    "${luminos_root}/config/quickshell"; then
+    fail "QML uses non-existent center anchor margin properties"
+fi
+
 grep -q 'item: root.cardItem' "${glass_dir}/GlassHelloCardWindow.qml" \
     || fail "hello card blur region is not the card surface"
 grep -q 'bottomLeftRadius: LM.Metrics.radius' "${glass_dir}/GlassHelloCardWindow.qml" \
@@ -684,6 +702,118 @@ grep -q 'Placement=Smart' "${luminos_root}/bin/luminos-session" \
 grep -q 'LM.MovableWindow' "${glass_dir}/HelloCardWindow.qml" \
     || fail "hello card does not use the movable window base"
 
+# The dock is split into a settings model, a state singleton, one shared view
+# per overlay and thin window bases. Settings can later move/resize the pill
+# without any overlay or view knowing about it.
+dock_settings="${glass_dir}/LuminDockSettings.qml"
+dock_state="${glass_dir}/LuminDockState.qml"
+dock_apps="${glass_dir}/LuminDockApps.qml"
+dock="${glass_dir}/LuminDock.qml"
+overlay="${glass_dir}/LuminOverlayWindow.qml"
+grep -q 'property string edge' "${dock_settings}" \
+    || fail "dock position is not configurable"
+grep -q 'property real height' "${dock_settings}" \
+    || fail "dock height is not configurable"
+grep -q 'property real edgeMargin' "${dock_settings}" \
+    || fail "dock edge margin is not configurable"
+grep -q 'function toggle' "${dock_state}" \
+    || fail "dock overlays have no shared toggle state"
+grep -Fq '"start"' "${dock_apps}" \
+    && grep -Fq '"search"' "${dock_apps}" \
+    && grep -Fq '"dashboard"' "${dock_apps}" \
+    || fail "dock is missing its three placeholder entries"
+grep -Fq 'readonly property alias dockItem' "${dock}" \
+    || fail "dock does not expose its blur surface"
+grep -q 'AnchorChanges' "${dock}" \
+    || fail "dock edge changes are not declarative"
+grep -q 'hoverScale' "${dock}" \
+    || fail "dock icons have no hover magnification"
+grep -q 'LM.DockTooltip' "${dock}" \
+    || fail "dock buttons have no tooltips"
+grep -q 'BackgroundEffect.blurRegion' "${glass_dir}/GlassLuminDockWindow.qml" \
+    || fail "Normal Mode dock has no backdrop blur"
+grep -q 'default property alias contentData' "${overlay}" \
+    || fail "overlay windows cannot host shared views"
+for view in StartMenu Search Dashboard; do
+    grep -q "LM.Lumin${view}" "${glass_dir}/Lumin${view}Window.qml" \
+        || fail "Lumin ${view} has no shared view"
+    grep -q 'BackgroundEffect.blurRegion' \
+        "${glass_dir}/GlassLumin${view}Window.qml" \
+        || fail "Normal Mode ${view} has no backdrop blur"
+    grep -q "LM.GlassLumin${view}Window" \
+        "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+        || fail "Normal Mode does not start Lumin ${view}"
+    grep -q "LM.Lumin${view}Window" \
+        "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+        || fail "Light Mode does not start Lumin ${view}"
+done
+grep -q 'LM.GlassLuminDockWindow' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode does not start the glass dock"
+grep -q 'LM.LuminDockWindow' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "Light Mode does not start the flat dock"
+# The overlay scrim is full-screen, so the dock must be created last to stay
+# above it. Otherwise switching from one overlay to another closes the menu.
+for mode in normal light; do
+    if [[ "${mode}" == "normal" ]]; then
+        dock_type="GlassLuminDockWindow"
+    else
+        dock_type="LuminDockWindow"
+    fi
+    shell_file="${luminos_root}/config/quickshell/luminos-${mode}/shell.qml"
+    dock_line="$(grep -n -F "LM.${dock_type} {}" "${shell_file}" | tail -1 | cut -d: -f1)"
+    start_line="$(grep -n -F "LM.$( [[ "${mode}" == "normal" ]] && printf Glass )LuminStartMenuWindow {}" "${shell_file}" | tail -1 | cut -d: -f1)"
+    [[ -n "${dock_line}" && -n "${start_line}" && "${dock_line}" -gt "${start_line}" ]] \
+        || fail "${mode} dock is below the overlay scrim"
+done
+grep -q 'TextInput' "${glass_dir}/LuminSearch.qml" \
+    || fail "Lumin Search has no text input"
+grep -q 'Grid' "${glass_dir}/LuminDashboard.qml" \
+    || fail "Lumin Dashboard is not a grid"
+! grep -R -i -q 'openflow\|of_android\|qs.common as OF' \
+    "${luminos_root}/config/quickshell" \
+    || fail "old OpenFlow naming leaked into the LuminOS shell"
+
+dock_state_dir="$(mktemp -d)"
+ln -s "${glass_dir}" "${dock_state_dir}/common"
+cat >"${dock_state_dir}/shell.qml" <<'QML'
+import QtQuick
+import qs.common as LM
+
+Item {
+    Component.onCompleted: {
+        console.log("[DOCK] initial=" + LM.LuminDockState.menu);
+        LM.LuminDockState.toggle("start");
+        console.log("[DOCK] toggle-start=" + LM.LuminDockState.menu);
+        LM.LuminDockState.toggle("start");
+        console.log("[DOCK] toggle-start-again=" + LM.LuminDockState.menu);
+        LM.LuminDockState.open("search");
+        console.log("[DOCK] open-search=" + LM.LuminDockState.menu);
+        LM.LuminDockState.close();
+        console.log("[DOCK] close=" + LM.LuminDockState.menu);
+        console.log("[DOCK] edge=" + LM.LuminDockSettings.edge
+            + " height=" + LM.LuminDockSettings.height);
+        Qt.quit();
+    }
+}
+QML
+dock_state_output="$(
+    timeout 10 env NO_COLOR=1 QT_QPA_PLATFORM=offscreen \
+        qs -p "${dock_state_dir}/shell.qml" -vv 2>&1 || true
+)"
+rm -rf "${dock_state_dir}"
+for expected in \
+    'initial=none' \
+    'toggle-start=start' \
+    'toggle-start-again=none' \
+    'open-search=search' \
+    'close=none' \
+    'edge=bottom height=64'; do
+    grep -Fq "[DOCK] ${expected}" <<<"${dock_state_output}" \
+        || fail "dock state mismatch (${expected}): ${dock_state_output}"
+done
+
 if command -v qmllint >/dev/null 2>&1; then
     qmllint "${luminos_root}"/config/quickshell/common/*.qml \
             "${luminos_root}"/config/quickshell/luminos-*/shell.qml \
@@ -714,7 +844,13 @@ for mode in normal light; do
                       LuminFilesWindow LuminFilesContent \
                       GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
                       FilesPinnedSection FilesContextMenu FilesContextAction \
-                      FileIcons FileIcon; do
+                      FileIcons FileIcon LuminDockSettings LuminDockState \
+                      LuminDockApps DockIcon DockTooltip LuminDock \
+                      LuminDockWindow GlassLuminDockWindow LuminOverlayWindow \
+                      LuminStartMenu LuminStartMenuWindow \
+                      GlassLuminStartMenuWindow LuminSearch LuminSearchWindow \
+                      GlassLuminSearchWindow LuminDashboard \
+                      LuminDashboardWindow GlassLuminDashboardWindow; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"
         done

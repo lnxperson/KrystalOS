@@ -317,6 +317,35 @@ whole-surface backdrop blur as Lumin Terminal and Lumin Files. Light Mode uses
 the flat movable window base because sway cannot provide backdrop blur.
 Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
+## Dock and overlays
+
+A bottom-centered glass pill hosts three placeholder launchers: **Start**,
+**Search** and **Dashboard**. Clicking one opens a separate full-screen overlay
+with a rounded panel above the dock:
+
+- **Start** mirrors the Windows 11 layout: a search box, a left rail with
+  account/documents/pictures/settings/power, a pinned app grid and a
+  recommended list.
+- **Search** mirrors the Windows 11 search flyout: a focused text field, tab
+  chips, recent searches and a live-filtered app list.
+- **Dashboard** is a macOS Dashboard-style single-page grid of app tiles.
+
+The dock is deliberately split into small modules:
+
+- `LuminDockSettings.qml` owns edge, margin, height, icon size, spacing and
+  hover scale. The future Settings app can change these without touching any
+  view or window base.
+- `LuminDockState.qml` owns which overlay is open; each button toggles one
+  shared value, and Escape/outside-click closes it.
+- `LuminDockApps.qml` owns the placeholder app models.
+- `LuminDock.qml`, `LuminStartMenu.qml`, `LuminSearch.qml` and
+  `LuminDashboard.qml` are the shared views.
+- `LuminDockWindow.qml` / `GlassLuminDockWindow.qml` and the three
+  `Lumin*Window.qml` / `GlassLumin*Window.qml` pairs only supply the layer-shell
+  surface and, in Normal Mode, the backdrop blur region.
+
+The panel is intentionally not part of this pass.
+
 LuminOS clears KWin's default three-column tiling layout on startup (and
 disables the tiles editor plugin). Tiling would snap windows to grid zones while
 dragging and make windows appear to move in steps. The same isolated KWin config

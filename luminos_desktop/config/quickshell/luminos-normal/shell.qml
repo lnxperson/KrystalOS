@@ -53,6 +53,29 @@ Scope {
         delegate: LM.GlassLuminViewerWindow {}
     }
 
+    // Overlays first, dock last: the dock stays above the scrim so switching
+    // menus works, while each panel still sits above ordinary windows. Each
+    // view is a separate component and shares one state singleton.
+    Variants {
+        model: Quickshell.screens
+        LM.GlassLuminStartMenuWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.GlassLuminSearchWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.GlassLuminDashboardWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        LM.GlassLuminDockWindow {}
+    }
+
     // KWin's native decoration draws the titlebar in normal mode. Keep this
     // overlay path only as a fallback for configurations without it.
     Loader {
