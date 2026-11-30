@@ -60,76 +60,227 @@ Item {
             }
         }
 
-        Row {
+        Flickable {
+            id: appFlickable
             width: parent.width
-            height: parent.height - 44 - LM.Metrics.spaceMd
-            spacing: LM.Metrics.spaceMd
+            height: parent.height - 44 - LM.Metrics.spaceMd * 2 - 48
+            clip: true
+            contentWidth: width
+            contentHeight: contentColumn.implicitHeight
 
-            Rectangle {
-                width: 56
-                height: parent.height
-                radius: LM.Metrics.radius
-                color: LM.Environment.glass ? "#14ffffff" : "#08000000"
+            Column {
+                id: contentColumn
+                width: parent.width
+                spacing: LM.Metrics.spaceSm
 
-                Column {
-                    anchors {
-                        fill: parent
-                        margins: LM.Metrics.spaceSm
+                Item {
+                    width: parent.width
+                    height: 26
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: "Pinned"
+                        color: LM.Palette.foreground
+                        font {
+                            pixelSize: 13
+                            bold: true
+                        }
                     }
+
+                    Rectangle {
+                        anchors {
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: 82
+                        height: 26
+                        radius: 13
+                        color: allMouse.containsMouse
+                            ? LM.Palette.controlHover : "transparent"
+
+                        Text {
+                            anchors {
+                                left: parent.left
+                                leftMargin: LM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            text: "All apps"
+                            color: LM.Palette.foreground
+                            font.pixelSize: 11
+                        }
+
+                        LM.DockIcon {
+                            anchors {
+                                right: parent.right
+                                rightMargin: LM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            kind: "chevron"
+                            size: 14
+                        }
+
+                        MouseArea {
+                            id: allMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                    }
+                }
+
+                Grid {
+                    id: appGrid
+                    width: parent.width
+                    columns: 4
                     spacing: LM.Metrics.spaceSm
 
                     Repeater {
-                        model: [
-                            { icon: "user", label: "Account" },
-                            { icon: "doc", label: "Documents" },
-                            { icon: "picture", label: "Pictures" },
-                            { icon: "settings", label: "Settings" }
-                        ]
+                        model: LM.LuminDockApps.pinnedApps
 
                         Rectangle {
-                            width: 40
-                            height: 40
-                            radius: 10
-                            color: railMouse.containsMouse
-                                ? LM.Palette.controlHover : "transparent"
+                            width: (appGrid.width - appGrid.spacing * 3) / 4
+                            height: 86
+                            radius: 12
+                            color: appMouse.containsMouse
+                                ? LM.Palette.controlHover
+                                : (LM.Environment.glass ? "#24ffffff" : "#eceff3")
+                            border {
+                                width: 1
+                                color: LM.Palette.pillBorder
+                            }
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: LM.Metrics.spaceSm
+
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 40
+                                    height: 40
+                                    radius: 10
+                                    color: LM.Palette.pillTint
+                                    border {
+                                        width: 1
+                                        color: LM.Palette.pillBorder
+                                    }
+
+                                    LM.DockIcon {
+                                        anchors.centerIn: parent
+                                        kind: modelData.icon
+                                        size: 22
+                                    }
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: Math.min(120, appGrid.width / 4 - 12)
+                                    text: modelData.label
+                                    color: LM.Palette.foreground
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: appMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: LM.LuminDockState.close()
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: LM.Metrics.spaceSm
+                }
+
+                Item {
+                    width: parent.width
+                    height: 26
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: "Recommended"
+                        color: LM.Palette.foreground
+                        font {
+                            pixelSize: 13
+                            bold: true
+                        }
+                    }
+
+                    Text {
+                        anchors {
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: "More"
+                        color: LM.Palette.accent
+                        font.pixelSize: 11
+                    }
+                }
+
+                Repeater {
+                    model: LM.LuminDockApps.recommended
+
+                    Rectangle {
+                        width: parent.width
+                        height: 52
+                        radius: 10
+                        color: recMouse.containsMouse
+                            ? LM.Palette.controlHover : "transparent"
+
+                        Rectangle {
+                            anchors {
+                                left: parent.left
+                                leftMargin: LM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            width: 34
+                            height: 34
+                            radius: 8
+                            color: LM.Palette.pillTint
 
                             LM.DockIcon {
                                 anchors.centerIn: parent
                                 kind: modelData.icon
-                                size: 22
-                            }
-
-                            MouseArea {
-                                id: railMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                                size: 20
                             }
                         }
-                    }
 
-                    Item {
-                        width: 1
-                        height: parent.height - 40 * 4
-                            - LM.Metrics.spaceSm * 3 - 40
-                    }
+                        Column {
+                            anchors {
+                                left: parent.left
+                                leftMargin: LM.Metrics.spaceLg * 2
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 2
 
-                    Rectangle {
-                        width: 40
-                        height: 40
-                        radius: 10
-                        color: powerMouse.containsMouse
-                            ? LM.Palette.controlHover : "transparent"
-
-                        LM.DockIcon {
-                            anchors.centerIn: parent
-                            kind: "power"
-                            size: 22
-                            iconColor: LM.Palette.dangerHover
+                            Text {
+                                text: modelData.label
+                                color: LM.Palette.foreground
+                                font.pixelSize: 12
+                            }
+                            Text {
+                                text: modelData.meta
+                                color: LM.Palette.foreground
+                                opacity: 0.55
+                                font.pixelSize: 10
+                            }
                         }
 
                         MouseArea {
-                            id: powerMouse
+                            id: recMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
@@ -137,226 +288,66 @@ Item {
                     }
                 }
             }
+        }
 
-            Flickable {
-                width: parent.width - 56 - LM.Metrics.spaceMd
-                height: parent.height
-                clip: true
-                contentWidth: width
-                contentHeight: mainColumn.implicitHeight
+        // Power controls are the only persistent footer actions. They sit in
+        // the bottom-right corner instead of the old left-hand rail.
+        Item {
+            width: parent.width
+            height: 48
 
-                Column {
-                    id: mainColumn
-                    width: parent.width
-                    spacing: LM.Metrics.spaceSm
+            Row {
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: LM.Metrics.spaceSm
 
-                    Item {
-                        width: parent.width
-                        height: 26
+                Repeater {
+                    model: [
+                        { kind: "sleep", label: "Sleep" },
+                        { kind: "restart", label: "Restart" },
+                        { kind: "power", label: "Shut down" }
+                    ]
+
+                    Rectangle {
+                        width: 44
+                        height: 44
+                        radius: 12
+                        color: powerMouse.containsMouse
+                            ? LM.Palette.controlHover
+                            : (LM.Environment.glass ? "#14ffffff" : "#eceff3")
+                        border {
+                            width: 1
+                            color: LM.Palette.pillBorder
+                        }
+
+                        LM.DockIcon {
+                            anchors.centerIn: parent
+                            kind: modelData.kind
+                            size: 20
+                            iconColor: modelData.kind === "power"
+                                ? LM.Palette.dangerHover : LM.Palette.foreground
+                        }
 
                         Text {
                             anchors {
-                                left: parent.left
-                                verticalCenter: parent.verticalCenter
+                                bottom: parent.top
+                                bottomMargin: 4
+                                horizontalCenter: parent.horizontalCenter
                             }
-                            text: "Pinned"
+                            text: modelData.label
                             color: LM.Palette.foreground
-                            font {
-                                pixelSize: 13
-                                bold: true
-                            }
+                            font.pixelSize: 10
+                            visible: powerMouse.containsMouse
                         }
 
-                        Rectangle {
-                            anchors {
-                                right: parent.right
-                                verticalCenter: parent.verticalCenter
-                            }
-                            width: 82
-                            height: 26
-                            radius: 13
-                            color: allMouse.containsMouse
-                                ? LM.Palette.controlHover : "transparent"
-
-                            Text {
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: LM.Metrics.spaceSm
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                text: "All apps"
-                                color: LM.Palette.foreground
-                                font.pixelSize: 11
-                            }
-
-                            LM.DockIcon {
-                                anchors {
-                                    right: parent.right
-                                    rightMargin: LM.Metrics.spaceSm
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                kind: "chevron"
-                                size: 14
-                            }
-
-                            MouseArea {
-                                id: allMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                            }
-                        }
-                    }
-
-                    Grid {
-                        width: parent.width
-                        columns: 4
-                        rows: 2
-                        spacing: LM.Metrics.spaceSm
-
-                        Repeater {
-                            model: LM.LuminDockApps.pinnedApps
-
-                            Rectangle {
-                                width: (parent.width - parent.spacing * 3) / 4
-                                height: 88
-                                radius: 10
-                                color: tileMouse.containsMouse
-                                    ? LM.Palette.controlHover : "transparent"
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: LM.Metrics.spaceSm
-
-                                    Rectangle {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 38
-                                        height: 38
-                                        radius: 10
-                                        color: LM.Palette.pillTint
-                                        border {
-                                            width: 1
-                                            color: LM.Palette.pillBorder
-                                        }
-
-                                        LM.DockIcon {
-                                            anchors.centerIn: parent
-                                            kind: modelData.icon
-                                            size: 24
-                                        }
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: modelData.label
-                                        color: LM.Palette.foreground
-                                        font.pixelSize: 10
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
-                                        width: Math.min(96, parent.width)
-                                        horizontalAlignment: Text.AlignHCenter
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: tileMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: LM.LuminDockState.close()
-                                }
-                            }
-                        }
-                    }
-
-                    Item {
-                        width: parent.width
-                        height: LM.Metrics.spaceSm
-                    }
-
-                    Item {
-                        width: parent.width
-                        height: 26
-
-                        Text {
-                            anchors {
-                                left: parent.left
-                                verticalCenter: parent.verticalCenter
-                            }
-                            text: "Recommended"
-                            color: LM.Palette.foreground
-                            font {
-                                pixelSize: 13
-                                bold: true
-                            }
-                        }
-
-                        Text {
-                            anchors {
-                                right: parent.right
-                                verticalCenter: parent.verticalCenter
-                            }
-                            text: "More"
-                            color: LM.Palette.accent
-                            font.pixelSize: 11
-                        }
-                    }
-
-                    Repeater {
-                        model: LM.LuminDockApps.recommended
-
-                        Rectangle {
-                            width: parent.width
-                            height: 52
-                            radius: 10
-                            color: recMouse.containsMouse
-                                ? LM.Palette.controlHover : "transparent"
-
-                            Rectangle {
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: LM.Metrics.spaceSm
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                width: 34
-                                height: 34
-                                radius: 8
-                                color: LM.Palette.pillTint
-
-                                LM.DockIcon {
-                                    anchors.centerIn: parent
-                                    kind: modelData.icon
-                                    size: 20
-                                }
-                            }
-
-                            Column {
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: LM.Metrics.spaceLg * 2
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                spacing: 2
-
-                                Text {
-                                    text: modelData.label
-                                    color: LM.Palette.foreground
-                                    font.pixelSize: 12
-                                }
-                                Text {
-                                    text: modelData.meta
-                                    color: LM.Palette.foreground
-                                    opacity: 0.55
-                                    font.pixelSize: 10
-                                }
-                            }
-
-                            MouseArea {
-                                id: recMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                            }
+                        MouseArea {
+                            id: powerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: LM.LuminDockState.close()
                         }
                     }
                 }

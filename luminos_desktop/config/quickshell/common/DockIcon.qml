@@ -147,8 +147,9 @@ Item {
 
     Item {
         visible: root.kind === "settings" || root.kind === "weather"
-            || root.kind === "power" || root.kind === "user"
-            || root.kind === "chevron"
+            || root.kind === "power" || root.kind === "restart"
+            || root.kind === "sleep" || root.kind === "lock"
+            || root.kind === "user" || root.kind === "chevron"
         anchors.centerIn: parent
         width: root.size
         height: root.size
@@ -158,6 +159,9 @@ Item {
             text: root.kind === "settings" ? "⚙"
                 : root.kind === "weather" ? "☀"
                 : root.kind === "power" ? "⏻"
+                : root.kind === "restart" ? "⟳"
+                : root.kind === "sleep" ? "☾"
+                : root.kind === "lock" ? "◉"
                 : root.kind === "user" ? "●" : "›"
             color: root.iconColor
             font.pixelSize: root.size * 0.72

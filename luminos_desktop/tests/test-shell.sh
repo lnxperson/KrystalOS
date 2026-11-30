@@ -782,6 +782,14 @@ grep -q 'color: LM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
     || fail "dashboard scrim was removed"
 grep -q 'LM.LuminStartMenu' "${flyout}" \
     || fail "launcher does not host the Start menu"
+start_menu="${glass_dir}/LuminStartMenu.qml"
+grep -q 'model: LM.LuminDockApps.pinnedApps' "${start_menu}" \
+    || fail "Start menu does not render the app model"
+! grep -q -E '"Account"|"Documents"|"Pictures"' "${start_menu}" \
+    || fail "Start menu still has the old left-side rail"
+grep -q 'kind: "power"' "${start_menu}" \
+    && grep -q 'right: parent.right' "${start_menu}" \
+    || fail "Start menu power controls are not in the bottom-right corner"
 grep -q 'LM.LuminSearch' "${flyout}" \
     || fail "launcher does not host Search"
 grep -q 'active: root.launcherOpen && root.shownMenu === "search"' "${flyout}" \
