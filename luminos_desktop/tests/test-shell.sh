@@ -709,6 +709,8 @@ dock_settings="${glass_dir}/LuminDockSettings.qml"
 dock_state="${glass_dir}/LuminDockState.qml"
 dock_apps="${glass_dir}/LuminDockApps.qml"
 dock="${glass_dir}/LuminDock.qml"
+dock_window="${glass_dir}/LuminDockWindow.qml"
+flyout="${glass_dir}/LuminFlyoutWindow.qml"
 overlay="${glass_dir}/LuminOverlayWindow.qml"
 grep -q 'property string edge' "${dock_settings}" \
     || fail "dock position is not configurable"
@@ -724,16 +726,32 @@ grep -Fq '"start"' "${dock_apps}" \
     || fail "dock is missing its three placeholder entries"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
-grep -q 'AnchorChanges' "${dock}" \
-    || fail "dock edge changes are not declarative"
+! grep -q 'AnchorChanges' "${dock}" \
+    || fail "dock view still positions its own surface"
 grep -q 'hoverScale' "${dock}" \
     || fail "dock icons have no hover magnification"
 grep -q 'LM.DockTooltip' "${dock}" \
     || fail "dock buttons have no tooltips"
+grep -q 'implicitWidth' "${dock_window}" \
+    || fail "dock window surface is not sized to the pill"
+grep -q 'margins.left: horizontalEdge ? centeredLeft' "${dock_window}" \
+    || fail "dock window does not center itself on horizontal edges"
+! grep -q -E 'anchors\.(left|right|top|bottom): true$' "${dock_window}" \
+    || fail "dock window anchors itself to every screen edge"
 grep -q 'BackgroundEffect.blurRegion' "${glass_dir}/GlassLuminDockWindow.qml" \
     || fail "Normal Mode dock has no backdrop blur"
 grep -q 'default property alias contentData' "${overlay}" \
     || fail "overlay windows cannot host shared views"
+grep -q 'default property alias contentData' "${flyout}" \
+    || fail "flyout windows cannot host shared views"
+grep -q 'Behavior on slideOffset' "${flyout}" \
+    || fail "start/search flyouts do not slide"
+! grep -q 'anchors.horizontalCenter' "${flyout}" \
+    || fail "flyout uses an anchor PanelWindow does not support"
+! grep -q -E '#990b0f14|#77000000' "${flyout}" \
+    || fail "start/search flyouts dim the desktop"
+grep -q 'color: LM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
+    || fail "dashboard scrim was removed"
 for view in StartMenu Search Dashboard; do
     grep -q "LM.Lumin${view}" "${glass_dir}/Lumin${view}Window.qml" \
         || fail "Lumin ${view} has no shared view"
@@ -747,6 +765,16 @@ for view in StartMenu Search Dashboard; do
         "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
         || fail "Light Mode does not start Lumin ${view}"
 done
+for view in StartMenu Search; do
+    grep -q 'LuminFlyoutWindow' "${glass_dir}/Lumin${view}Window.qml" \
+        || fail "Lumin ${view} must use the non-scrim flyout base"
+    ! grep -q 'LuminOverlayWindow' "${glass_dir}/Lumin${view}Window.qml" \
+        || fail "Lumin ${view} still uses the dashboard scrim"
+done
+grep -q 'LuminOverlayWindow' "${glass_dir}/LuminDashboardWindow.qml" \
+    || fail "Lumin Dashboard must keep its scrim"
+grep -q 'panelCenteredVertically: true' "${glass_dir}/LuminDashboardWindow.qml" \
+    || fail "Lumin Dashboard is no longer centered"
 grep -q 'LM.GlassLuminDockWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the glass dock"
@@ -846,7 +874,8 @@ for mode in normal light; do
                       FilesPinnedSection FilesContextMenu FilesContextAction \
                       FileIcons FileIcon LuminDockSettings LuminDockState \
                       LuminDockApps DockIcon DockTooltip LuminDock \
-                      LuminDockWindow GlassLuminDockWindow LuminOverlayWindow \
+                      LuminDockWindow GlassLuminDockWindow LuminFlyoutWindow \
+                      LuminOverlayWindow \
                       LuminStartMenu LuminStartMenuWindow \
                       GlassLuminStartMenuWindow LuminSearch LuminSearchWindow \
                       GlassLuminSearchWindow LuminDashboard \

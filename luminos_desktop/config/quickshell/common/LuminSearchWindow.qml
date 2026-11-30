@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Flat Search window base for Light Mode.
+// Search flyout base. Slides up above the dock without a desktop scrim.
 import Quickshell
 import QtQuick
 import qs.common as LM
 
-LuminOverlayWindow {
+LuminFlyoutWindow {
     id: root
 
     open: LM.LuminDockState.menu === "search"

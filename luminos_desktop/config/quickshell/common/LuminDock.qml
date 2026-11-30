@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Shared LuminOS dock content. A window base only supplies the layer-shell
-// surface; all layout, state and visuals live here so Light and Normal modes
-// stay identical and the future Settings app has one place to reconfigure.
+// Shared LuminOS dock content. The window base owns the layer-shell surface and
+// its placement, so this component is only the visible pill. Keeping the
+// surface no larger than the pill also stops it from swallowing input meant
+// for ordinary windows.
 import QtQuick
 import qs.common as LM
 
@@ -11,19 +12,18 @@ Item {
     id: root
 
     readonly property alias dockItem: dockFrame
-    readonly property bool vertical: LM.LuminDockSettings.edge === "left"
-        || LM.LuminDockSettings.edge === "right"
+    readonly property real contentWidth: row.implicitWidth + dockFrame.padding * 2
+    readonly property real contentHeight: row.implicitHeight + dockFrame.padding * 2
 
     visible: LM.LuminDockSettings.enabled
 
     Rectangle {
         id: dockFrame
         readonly property real padding: LM.Metrics.spaceSm
+        readonly property bool vertical: LM.LuminDockSettings.edge === "left"
+            || LM.LuminDockSettings.edge === "right"
 
-        width: root.vertical ? LM.LuminDockSettings.height
-            : row.implicitWidth + padding * 2
-        height: root.vertical ? row.implicitHeight + padding * 2
-            : LM.LuminDockSettings.height
+        anchors.fill: parent
         radius: width < height ? width / 2 : height / 2
         color: LM.Environment.glass ? LM.Palette.glassTint : LM.Palette.pillTint
         border {
@@ -31,82 +31,11 @@ Item {
             color: LM.Palette.pillBorder
         }
 
-        states: [
-            State {
-                name: "bottom"
-                when: LM.LuminDockSettings.edge === "bottom"
-                AnchorChanges {
-                    target: dockFrame
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: undefined
-                    anchors.left: undefined
-                    anchors.right: undefined
-                    anchors.top: undefined
-                    anchors.bottom: parent.bottom
-                }
-                PropertyChanges {
-                    target: dockFrame
-                    anchors.bottomMargin: LM.LuminDockSettings.edgeMargin
-                }
-            },
-            State {
-                name: "top"
-                when: LM.LuminDockSettings.edge === "top"
-                AnchorChanges {
-                    target: dockFrame
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: undefined
-                    anchors.left: undefined
-                    anchors.right: undefined
-                    anchors.top: parent.top
-                    anchors.bottom: undefined
-                }
-                PropertyChanges {
-                    target: dockFrame
-                    anchors.topMargin: LM.LuminDockSettings.edgeMargin
-                }
-            },
-            State {
-                name: "left"
-                when: LM.LuminDockSettings.edge === "left"
-                AnchorChanges {
-                    target: dockFrame
-                    anchors.horizontalCenter: undefined
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.right: undefined
-                    anchors.top: undefined
-                    anchors.bottom: undefined
-                }
-                PropertyChanges {
-                    target: dockFrame
-                    anchors.leftMargin: LM.LuminDockSettings.edgeMargin
-                }
-            },
-            State {
-                name: "right"
-                when: LM.LuminDockSettings.edge === "right"
-                AnchorChanges {
-                    target: dockFrame
-                    anchors.horizontalCenter: undefined
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: undefined
-                    anchors.right: parent.right
-                    anchors.top: undefined
-                    anchors.bottom: undefined
-                }
-                PropertyChanges {
-                    target: dockFrame
-                    anchors.rightMargin: LM.LuminDockSettings.edgeMargin
-                }
-            }
-        ]
-
         Grid {
             id: row
             anchors.centerIn: parent
-            columns: root.vertical ? 1 : LM.LuminDockApps.dockEntries.length
-            rows: root.vertical ? LM.LuminDockApps.dockEntries.length : 1
+            columns: dockFrame.vertical ? 1 : LM.LuminDockApps.dockEntries.length
+            rows: dockFrame.vertical ? LM.LuminDockApps.dockEntries.length : 1
             spacing: LM.LuminDockSettings.spacing
 
             Repeater {

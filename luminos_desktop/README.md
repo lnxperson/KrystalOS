@@ -320,8 +320,7 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 ## Dock and overlays
 
 A bottom-centered glass pill hosts three placeholder launchers: **Start**,
-**Search** and **Dashboard**. Clicking one opens a separate full-screen overlay
-with a rounded panel above the dock:
+**Search** and **Dashboard**.
 
 - **Start** mirrors the Windows 11 layout: a search box, a left rail with
   account/documents/pictures/settings/power, a pinned app grid and a
@@ -330,19 +329,26 @@ with a rounded panel above the dock:
   chips, recent searches and a live-filtered app list.
 - **Dashboard** is a macOS Dashboard-style single-page grid of app tiles.
 
+Start and Search slide up from directly above the dock and leave the rest of
+the desktop untouched. Only Dashboard uses a full-screen scrim that dims the
+desktop behind its centered panel. Escape closes whichever menu is open; the
+Dashboard scrim also closes on outside click.
+
 The dock is deliberately split into small modules:
 
 - `LuminDockSettings.qml` owns edge, margin, height, icon size, spacing and
   hover scale. The future Settings app can change these without touching any
   view or window base.
 - `LuminDockState.qml` owns which overlay is open; each button toggles one
-  shared value, and Escape/outside-click closes it.
+  shared value.
 - `LuminDockApps.qml` owns the placeholder app models.
 - `LuminDock.qml`, `LuminStartMenu.qml`, `LuminSearch.qml` and
   `LuminDashboard.qml` are the shared views.
-- `LuminDockWindow.qml` / `GlassLuminDockWindow.qml` and the three
-  `Lumin*Window.qml` / `GlassLumin*Window.qml` pairs only supply the layer-shell
-  surface and, in Normal Mode, the backdrop blur region.
+- `LuminDockWindow.qml` / `GlassLuminDockWindow.qml` size their layer-shell
+  surface to the pill, so clicks and drags outside the dock still reach normal
+  windows. `LuminFlyoutWindow.qml` owns the Start/Search slide animation, while
+  `LuminOverlayWindow.qml` is the Dashboard scrim. The `Glass*` variants add
+  backdrop blur in Normal Mode.
 
 The panel is intentionally not part of this pass.
 

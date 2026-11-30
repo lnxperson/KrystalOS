@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Full-screen transparent layer-shell used by dock-owned overlays. The scrim
-// catches outside clicks and Escape, while the inner panel keeps its own
-// rounded blur region in Normal Mode.
+// Full-screen scrim used only by the Dashboard. Start and Search use
+// LuminFlyoutWindow instead, so they do not dim the desktop or cover windows
+// outside their panel.
 import QtQuick
 import Quickshell
 import qs.common as LM
