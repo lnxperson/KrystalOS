@@ -319,6 +319,15 @@ Blinking=false
 Bouncing=false
 EOF
 
+    # Override default KWin shortcuts that conflict with LuminOS dock menus.
+    # Show Desktop (Meta+D) makes the whole desktop slide away; LuminOS uses
+    # Meta+D for Dashboard. The bridge also registers its own shortcuts, but
+    # we set defaults here so first-run state is clean.
+    cat >"${kwin_config_home}/kglobalshortcutsrc" <<'EOF'
+[kwin]
+Show Desktop=none,Meta+D,Peek at Desktop
+EOF
+
     if [[ -n "${blur_strength}" ]]; then
         if command -v kwriteconfig6 >/dev/null 2>&1; then
             kwriteconfig6 --file "${kwin_config_home}/kwinrc" \
