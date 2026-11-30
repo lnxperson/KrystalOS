@@ -773,8 +773,12 @@ for view in StartMenu Search; do
 done
 grep -q 'LuminOverlayWindow' "${glass_dir}/LuminDashboardWindow.qml" \
     || fail "Lumin Dashboard must keep its scrim"
-grep -q 'panelCenteredVertically: true' "${glass_dir}/LuminDashboardWindow.qml" \
-    || fail "Lumin Dashboard is no longer centered"
+grep -q 'panelFullscreen: true' "${glass_dir}/LuminDashboardWindow.qml" \
+    || fail "Lumin Dashboard is no longer full-screen"
+grep -q 'property bool panelFullscreen' "${overlay}" \
+    || fail "overlay windows cannot go full-screen"
+grep -q 'x: root.panelFullscreen ? 0' "${overlay}" \
+    || fail "full-screen dashboard panel is not pinned to the screen origin"
 grep -q 'LM.GlassLuminDockWindow' \
     "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
     || fail "Normal Mode does not start the glass dock"
@@ -799,6 +803,15 @@ grep -q 'TextInput' "${glass_dir}/LuminSearch.qml" \
     || fail "Lumin Search has no text input"
 grep -q 'Grid' "${glass_dir}/LuminDashboard.qml" \
     || fail "Lumin Dashboard is not a grid"
+grep -q 'TextInput' "${glass_dir}/LuminDashboard.qml" \
+    || fail "Lumin Dashboard has no app search bar"
+grep -q 'modelData.label' "${glass_dir}/LuminDashboard.qml" \
+    || fail "Lumin Dashboard tiles have no app names"
+! grep -q 'modelData.detail' "${glass_dir}/LuminDashboard.qml" \
+    || fail "Lumin Dashboard tiles still show secondary details"
+grep -q 'bottomMargin: LM.LuminDockSettings.edge === "bottom"' \
+    "${glass_dir}/LuminDashboard.qml" \
+    || fail "full-screen dashboard does not reserve space for the dock"
 ! grep -R -i -q 'openflow\|of_android\|qs.common as OF' \
     "${luminos_root}/config/quickshell" \
     || fail "old OpenFlow naming leaked into the LuminOS shell"

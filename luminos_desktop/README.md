@@ -327,12 +327,13 @@ A bottom-centered glass pill hosts three placeholder launchers: **Start**,
   recommended list.
 - **Search** mirrors the Windows 11 search flyout: a focused text field, tab
   chips, recent searches and a live-filtered app list.
-- **Dashboard** is a macOS Dashboard-style single-page grid of app tiles.
+- **Dashboard** fills the screen with a top app search bar and a simple grid
+  of app icons with their names underneath.
 
 Start and Search slide up from directly above the dock and leave the rest of
-the desktop untouched. Only Dashboard uses a full-screen scrim that dims the
-desktop behind its centered panel. Escape closes whichever menu is open; the
-Dashboard scrim also closes on outside click.
+the desktop untouched. Only Dashboard uses a full-screen scrim; its panel now
+covers the whole screen and reserves space for the dock. Escape or the close
+button closes whichever menu is open.
 
 The dock is deliberately split into small modules:
 

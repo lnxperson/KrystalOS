@@ -18,6 +18,7 @@ PanelWindow {
     property int panelWidth: 680
     property int panelHeight: 580
     property bool panelCenteredVertically: false
+    property bool panelFullscreen: false
     property real panelBottomMargin: LM.LuminDockSettings.edgeMargin
         + LM.LuminDockSettings.height + LM.Metrics.spaceSm
 
@@ -70,22 +71,21 @@ PanelWindow {
 
     Rectangle {
         id: panel
-        width: Math.min(root.panelWidth, parent.width - LM.Metrics.spaceLg * 2)
-        height: Math.min(root.panelHeight, parent.height - LM.Metrics.spaceLg * 2)
-        radius: 18
+        width: root.panelFullscreen ? parent.width
+            : Math.min(root.panelWidth, parent.width - LM.Metrics.spaceLg * 2)
+        height: root.panelFullscreen ? parent.height
+            : Math.min(root.panelHeight, parent.height - LM.Metrics.spaceLg * 2)
+        radius: root.panelFullscreen ? 0 : 18
         color: LM.Environment.glass ? LM.Palette.glassTint : LM.Palette.surface
         border {
-            width: 1
+            width: root.panelFullscreen ? 0 : 1
             color: LM.Palette.pillBorder
         }
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: root.panelCenteredVertically
-            ? parent.verticalCenter : undefined
-        anchors.bottom: root.panelCenteredVertically
-            ? undefined : parent.bottom
-        anchors.bottomMargin: root.panelCenteredVertically
-            ? 0 : root.panelBottomMargin
+        x: root.panelFullscreen ? 0 : (parent.width - width) / 2
+        y: root.panelFullscreen ? 0
+            : root.panelCenteredVertically ? (parent.height - height) / 2
+            : parent.height - height - root.panelBottomMargin
 
         Item {
             id: slot

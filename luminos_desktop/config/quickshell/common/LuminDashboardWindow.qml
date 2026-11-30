@@ -10,9 +10,7 @@ LuminOverlayWindow {
     id: root
 
     open: LM.LuminDockState.menu === "dashboard"
-    panelCenteredVertically: true
-    panelWidth: 760
-    panelHeight: 620
+    panelFullscreen: true
 
     onCloseRequested: LM.LuminDockState.close()
 
