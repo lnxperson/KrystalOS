@@ -78,12 +78,7 @@ Scope {
 
     Variants {
         model: Quickshell.screens
-        LM.GlassLuminStartMenuWindow {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-        LM.GlassLuminSearchWindow {}
+        LM.GlassLuminLauncherWindow {}
     }
 
     Variants {

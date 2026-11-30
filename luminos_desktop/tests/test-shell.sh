@@ -710,7 +710,7 @@ dock_state="${glass_dir}/LuminDockState.qml"
 dock_apps="${glass_dir}/LuminDockApps.qml"
 dock="${glass_dir}/LuminDock.qml"
 dock_window="${glass_dir}/LuminDockWindow.qml"
-flyout="${glass_dir}/LuminFlyoutWindow.qml"
+flyout="${glass_dir}/LuminLauncherWindow.qml"
 flyout_catcher="${glass_dir}/LuminFlyoutCatcherWindow.qml"
 overlay="${glass_dir}/LuminOverlayWindow.qml"
 grep -q 'property string edge' "${dock_settings}" \
@@ -747,16 +747,19 @@ grep -q 'BackgroundEffect.blurRegion' "${glass_dir}/GlassLuminDockWindow.qml" \
     || fail "Normal Mode dock has no backdrop blur"
 grep -q 'default property alias contentData' "${overlay}" \
     || fail "overlay windows cannot host shared views"
-grep -q 'default property alias contentData' "${flyout}" \
-    || fail "flyout windows cannot host shared views"
+grep -q 'property alias panelItem' "${flyout}" \
+    || fail "launcher does not expose its panel for blur"
 grep -q 'Behavior on panelY' "${flyout}" \
-    || fail "start/search flyouts do not slide vertically"
-grep -q 'Behavior on panelX' "${flyout}" \
-    || fail "start/search flyout switch has no horizontal animation"
-grep -q 'horizontalSwitch()' "${flyout}" \
-    || fail "start/search flyout has no direct-switch animation"
-grep -q 'Behavior on implicitWidth' "${flyout}" \
-    || fail "start/search flyout width does not animate"
+    || fail "launcher does not slide vertically"
+grep -q 'Behavior on switchProgress' "${flyout}" \
+    || fail "launcher switch has no horizontal animation"
+grep -q 'readonly property real startX' "${flyout}" \
+    && grep -q 'readonly property real searchX' "${flyout}" \
+    || fail "launcher pages do not slide with the switch"
+grep -q 'function applyMenu' "${flyout}" \
+    || fail "launcher has no menu transition state machine"
+grep -q 'panelWidth: Math.round' "${flyout}" \
+    || fail "launcher width does not morph with the switch"
 ! grep -q 'anchors.horizontalCenter' "${flyout}" \
     || fail "flyout uses an anchor PanelWindow does not support"
 ! grep -q -E '#990b0f14|#77000000' "${flyout}" \
@@ -768,31 +771,50 @@ grep -q 'LM.LuminDockState.menu === "start"' "${flyout_catcher}" \
     || fail "flyout catcher is not limited to start/search"
 grep -q 'color: LM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
     || fail "dashboard scrim was removed"
-for view in StartMenu Search Dashboard; do
-    grep -q "LM.Lumin${view}" "${glass_dir}/Lumin${view}Window.qml" \
-        || fail "Lumin ${view} has no shared view"
-    grep -q 'BackgroundEffect.blurRegion' \
-        "${glass_dir}/GlassLumin${view}Window.qml" \
-        || fail "Normal Mode ${view} has no backdrop blur"
-    grep -q "LM.GlassLumin${view}Window" \
-        "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
-        || fail "Normal Mode does not start Lumin ${view}"
-    grep -q "LM.Lumin${view}Window" \
-        "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
-        || fail "Light Mode does not start Lumin ${view}"
+grep -q 'LM.LuminStartMenu' "${flyout}" \
+    || fail "launcher does not host the Start menu"
+grep -q 'LM.LuminSearch' "${flyout}" \
+    || fail "launcher does not host Search"
+grep -q 'active: root.launcherOpen && root.shownMenu === "search"' "${flyout}" \
+    || fail "launcher does not hand focus to the active page"
+grep -q 'property bool active' "${glass_dir}/LuminSearch.qml" \
+    && grep -q 'focus: root.active' "${glass_dir}/LuminSearch.qml" \
+    || fail "Search can steal focus while inactive"
+grep -q 'sequence: "Escape"' "${flyout}" \
+    || fail "launcher cannot be closed with Escape"
+grep -q 'BackgroundEffect.blurRegion' \
+    "${glass_dir}/GlassLuminLauncherWindow.qml" \
+    || fail "Normal Mode launcher has no backdrop blur"
+grep -q 'LM.GlassLuminLauncherWindow' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode does not start the glass launcher"
+grep -q 'LM.LuminLauncherWindow' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "Light Mode does not start the flat launcher"
+for old in LuminFlyoutWindow LuminStartMenuWindow LuminSearchWindow \
+           GlassLuminStartMenuWindow GlassLuminSearchWindow; do
+    [[ ! -e "${glass_dir}/${old}.qml" ]] \
+        || fail "obsolete launcher window ${old} still exists"
 done
-for view in StartMenu Search; do
-    grep -q 'LuminFlyoutWindow' "${glass_dir}/Lumin${view}Window.qml" \
-        || fail "Lumin ${view} must use the non-scrim flyout base"
-    ! grep -q 'LuminOverlayWindow' "${glass_dir}/Lumin${view}Window.qml" \
-        || fail "Lumin ${view} still uses the dashboard scrim"
-done
-grep -q 'panelWidth: 680' "${glass_dir}/LuminStartMenuWindow.qml" \
-    || fail "Start menu size was unexpectedly changed"
-grep -q 'panelHeight: 600' "${glass_dir}/LuminStartMenuWindow.qml" \
-    || fail "Start menu size was unexpectedly changed"
-grep -q 'panelWidth: 620' "${glass_dir}/LuminSearchWindow.qml" \
+grep -q 'startWidth: 680' "${flyout}" \
+    || fail "Start menu width was unexpectedly changed"
+grep -q 'startHeight: 600' "${flyout}" \
+    || fail "Start menu height was unexpectedly changed"
+grep -q 'searchWidth: 620' "${flyout}" \
     || fail "Search menu should be smaller than Start menu"
+grep -q 'searchHeight: 520' "${flyout}" \
+    || fail "Search menu should be shorter than Start menu"
+grep -q 'LM.LuminDashboard' "${glass_dir}/LuminDashboardWindow.qml" \
+    || fail "Lumin Dashboard has no shared view"
+grep -q 'BackgroundEffect.blurRegion' \
+    "${glass_dir}/GlassLuminDashboardWindow.qml" \
+    || fail "Normal Mode Dashboard has no backdrop blur"
+grep -q 'LM.GlassLuminDashboardWindow' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    || fail "Normal Mode does not start Lumin Dashboard"
+grep -q 'LM.LuminDashboardWindow' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "Light Mode does not start Lumin Dashboard"
 grep -q 'LuminOverlayWindow' "${glass_dir}/LuminDashboardWindow.qml" \
     || fail "Lumin Dashboard must keep its scrim"
 grep -q 'panelFullscreen: true' "${glass_dir}/LuminDashboardWindow.qml" \
@@ -817,7 +839,7 @@ for mode in normal light; do
     fi
     shell_file="${luminos_root}/config/quickshell/luminos-${mode}/shell.qml"
     dock_line="$(grep -n -F "LM.${dock_type} {}" "${shell_file}" | tail -1 | cut -d: -f1)"
-    start_line="$(grep -n -F "LM.$( [[ "${mode}" == "normal" ]] && printf Glass )LuminStartMenuWindow {}" "${shell_file}" | tail -1 | cut -d: -f1)"
+    start_line="$(grep -n -F "LM.$( [[ "${mode}" == "normal" ]] && printf Glass )LuminLauncherWindow {}" "${shell_file}" | tail -1 | cut -d: -f1)"
     catcher_line="$(grep -n -F "LM.LuminFlyoutCatcherWindow {}" "${shell_file}" | tail -1 | cut -d: -f1)"
     [[ -n "${dock_line}" && -n "${start_line}" && "${dock_line}" -gt "${start_line}" ]] \
         || fail "${mode} dock is below the overlay scrim"
@@ -944,11 +966,10 @@ for mode in normal light; do
                       FilesPinnedSection FilesContextMenu FilesContextAction \
                       FileIcons FileIcon LuminDockSettings LuminDockState \
                       LuminDockApps DockIcon DockTooltip LuminDock \
-                      LuminDockWindow GlassLuminDockWindow LuminFlyoutWindow \
+                      LuminDockWindow GlassLuminDockWindow LuminLauncherWindow \
+                      GlassLuminLauncherWindow \
                       LuminFlyoutCatcherWindow LuminOverlayWindow \
-                      LuminStartMenu LuminStartMenuWindow \
-                      GlassLuminStartMenuWindow LuminSearch LuminSearchWindow \
-                      GlassLuminSearchWindow LuminDashboard \
+                      LuminStartMenu LuminSearch LuminDashboard \
                       LuminDashboardWindow GlassLuminDashboardWindow; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"

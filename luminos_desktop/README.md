@@ -348,7 +348,8 @@ The dock is deliberately split into small modules:
   `LuminDashboard.qml` are the shared views.
 - `LuminDockWindow.qml` / `GlassLuminDockWindow.qml` size their layer-shell
   surface to the pill, so clicks and drags outside the dock still reach normal
-  windows. `LuminFlyoutWindow.qml` owns the Start/Search slide animation, while
+  windows. `LuminLauncherWindow.qml` is one morphing Start/Search surface: the
+  views slide past each other while the panel resizes, and
   `LuminOverlayWindow.qml` is the Dashboard scrim. The `Glass*` variants add
   backdrop blur in Normal Mode.
 

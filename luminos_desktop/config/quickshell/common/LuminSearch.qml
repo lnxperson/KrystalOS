@@ -9,7 +9,14 @@ import qs.common as LM
 Item {
     id: root
 
+    // Owned by the launcher: only the visible page may hold keyboard focus.
+    property bool active: true
+
     property alias query: input.text
+
+    function takeFocus() {
+        input.forceActiveFocus();
+    }
 
     readonly property var results: {
         const q = root.query.trim().toLowerCase();
@@ -76,7 +83,7 @@ Item {
                 }
                 color: LM.Palette.foreground
                 font.pixelSize: 15
-                focus: true
+                focus: root.active
                 selectByMouse: true
             }
 
@@ -305,5 +312,15 @@ Item {
         }
     }
 
-    Component.onCompleted: input.forceActiveFocus()
+    onActiveChanged: {
+        if (root.active) {
+            Qt.callLater(() => input.forceActiveFocus());
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.active) {
+            input.forceActiveFocus();
+        }
+    }
 }

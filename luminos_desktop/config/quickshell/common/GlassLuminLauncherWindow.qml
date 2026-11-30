@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Normal Mode Search: same view, plus backdrop blur behind the panel.
+// Normal Mode Start/Search launcher: one surface, with backdrop blur behind
+// the whole morphing panel.
 import Quickshell
 import Quickshell.Wayland
 
-LuminSearchWindow {
+LuminLauncherWindow {
     id: root
 
     BackgroundEffect.blurRegion: Region {

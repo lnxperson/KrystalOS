@@ -70,12 +70,7 @@ Scope {
 
     Variants {
         model: Quickshell.screens
-        LM.LuminStartMenuWindow {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-        LM.LuminSearchWindow {}
+        LM.LuminLauncherWindow {}
     }
 
     Variants {

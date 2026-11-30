@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Full-screen scrim used only by the Dashboard. Start and Search use
-// LuminFlyoutWindow instead, so they do not dim the desktop or cover windows
-// outside their panel.
+// Full-screen scrim used only by the Dashboard. Start and Search use the
+// shared LuminLauncherWindow surface instead, so they do not dim the desktop or
+// cover windows outside their panel.
 import QtQuick
 import Quickshell
 import qs.common as LM
