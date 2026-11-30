@@ -5,6 +5,10 @@
 // single window is what makes the switch feel like one panel: the surface
 // morphs between the two sizes while the views slide past each other. Two
 // separate windows used to overlap during the switch and showed two panels.
+//
+// The layer-shell surface is deliberately kept at the largest panel size. Only
+// the panel item inside it changes size during the switch, so the compositor
+// never has to reallocate the surface buffer 60 times a second.
 import QtQuick
 import Quickshell
 import qs.common as LM
@@ -20,6 +24,19 @@ PanelWindow {
     readonly property int searchWidth: 620
     readonly property int searchHeight: 520
 
+    readonly property real bottomMargin: LM.LuminDockSettings.edgeMargin
+        + LM.LuminDockSettings.height + LM.Metrics.spaceSm
+
+    // Fixed surface geometry: large enough for Start, transparent anywhere the
+    // smaller Search panel does not paint.
+    readonly property int surfaceWidth: screen && screen.width > 0
+        ? Math.min(root.startWidth, screen.width - LM.Metrics.spaceLg * 2)
+        : root.startWidth
+    readonly property int surfaceHeight: screen && screen.height > 0
+        ? Math.min(root.startHeight, screen.height - root.bottomMargin
+            - LM.Metrics.spaceLg)
+        : root.startHeight
+
     // The menu currently painted by this surface. It intentionally survives a
     // close so the panel keeps its last size while it slides down.
     property string shownMenu: "start"
@@ -29,10 +46,12 @@ PanelWindow {
     // touching exactly and lets the panel size follow the same curve.
     property real switchProgress: 0
 
-    readonly property int panelWidth: Math.round(
-        startWidth + (searchWidth - startWidth) * switchProgress)
-    readonly property int panelHeight: Math.round(
-        startHeight + (searchHeight - startHeight) * switchProgress)
+    readonly property int panelWidth: Math.min(
+        Math.round(startWidth + (searchWidth - startWidth) * switchProgress),
+        root.surfaceWidth)
+    readonly property int panelHeight: Math.min(
+        Math.round(startHeight + (searchHeight - startHeight) * switchProgress),
+        root.surfaceHeight)
 
     readonly property real startX: -startWidth * switchProgress
     readonly property real searchX: startWidth * (1 - switchProgress)
@@ -41,7 +60,9 @@ PanelWindow {
     readonly property int slideDuration: LM.Metrics.animationMs * 2
 
     property bool surfaceVisible: false
-    property real hiddenY: panel.height + LM.Metrics.spaceLg
+    property real hiddenY: root.panelHeight + LM.Metrics.spaceLg
+    // Vertical slide offset. 0 means the panel sits at the bottom of the
+    // surface; hiddenY moves it fully below the surface.
     property real panelY: hiddenY
 
     visible: root.surfaceVisible
@@ -51,18 +72,11 @@ PanelWindow {
     surfaceFormat.opaque: false
     color: "transparent"
 
-    implicitWidth: screen && screen.width > 0
-        ? Math.min(root.panelWidth, screen.width - LM.Metrics.spaceLg * 2)
-        : root.panelWidth
-    implicitHeight: screen && screen.height > 0
-        ? Math.min(root.panelHeight, screen.height - root.bottomMargin
-            - LM.Metrics.spaceLg)
-        : root.panelHeight
+    implicitWidth: root.surfaceWidth
+    implicitHeight: root.surfaceHeight
 
-    readonly property real bottomMargin: LM.LuminDockSettings.edgeMargin
-        + LM.LuminDockSettings.height + LM.Metrics.spaceSm
-    readonly property real leftMargin: screen && screen.width > implicitWidth
-        ? (screen.width - implicitWidth) / 2 : 0
+    readonly property real leftMargin: screen && screen.width > root.surfaceWidth
+        ? (screen.width - root.surfaceWidth) / 2 : 0
 
     anchors.left: true
     anchors.bottom: true
@@ -114,6 +128,11 @@ PanelWindow {
     }
 
     Component.onCompleted: {
+        // Keep pointer input inside the painted panel even though the surface
+        // is larger than Search. Transparent margins fall through to the
+        // outside-click catcher underneath.
+        root.mask = inputMask;
+
         const menu = LM.LuminDockState.menu;
         if (isFlyout(menu)) {
             root.horizontalAnimation = false;
@@ -153,9 +172,12 @@ PanelWindow {
 
     Rectangle {
         id: panel
-        width: parent.width
-        height: parent.height
-        y: root.panelY
+        width: root.panelWidth
+        height: root.panelHeight
+        // Center the smaller Search panel inside the fixed Start surface and
+        // keep both panels flush with the dock-facing edge.
+        x: (root.surfaceWidth - root.panelWidth) / 2
+        y: root.surfaceHeight - root.panelHeight + root.panelY
         radius: 18
         color: LM.Environment.glass ? LM.Palette.glassTint : LM.Palette.surface
         border {
@@ -198,5 +220,11 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    Region {
+        id: inputMask
+        item: panel
+        radius: panel.radius
     }
 }

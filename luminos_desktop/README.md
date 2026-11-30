@@ -349,9 +349,11 @@ The dock is deliberately split into small modules:
 - `LuminDockWindow.qml` / `GlassLuminDockWindow.qml` size their layer-shell
   surface to the pill, so clicks and drags outside the dock still reach normal
   windows. `LuminLauncherWindow.qml` is one morphing Start/Search surface: the
-  views slide past each other while the panel resizes, and
-  `LuminOverlayWindow.qml` is the Dashboard scrim. The `Glass*` variants add
-  backdrop blur in Normal Mode.
+  views slide past each other while the panel resizes. Its layer-shell surface
+  stays at the larger Start size and only the panel item animates, so the
+  compositor never reallocates a buffer during the switch. An input mask keeps
+  clicks on the transparent margins out of the launcher. `LuminOverlayWindow.qml`
+  is the Dashboard scrim. The `Glass*` variants add backdrop blur in Normal Mode.
 
 The panel is intentionally not part of this pass.
 

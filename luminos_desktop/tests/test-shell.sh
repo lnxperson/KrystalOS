@@ -758,8 +758,17 @@ grep -q 'readonly property real startX' "${flyout}" \
     || fail "launcher pages do not slide with the switch"
 grep -q 'function applyMenu' "${flyout}" \
     || fail "launcher has no menu transition state machine"
-grep -q 'panelWidth: Math.round' "${flyout}" \
+grep -q 'panelWidth: Math.min(' "${flyout}" \
+    && grep -q 'Math.round(startWidth' "${flyout}" \
     || fail "launcher width does not morph with the switch"
+grep -q 'implicitWidth: root.surfaceWidth' "${flyout}" \
+    && grep -q 'implicitHeight: root.surfaceHeight' "${flyout}" \
+    || fail "launcher resizes its layer-shell surface during animation"
+grep -q 'root.mask = inputMask' "${flyout}" \
+    && grep -q 'item: panel' "${flyout}" \
+    || fail "launcher input mask is not limited to the painted panel"
+! grep -q 'Behavior on implicitWidth' "${flyout}" \
+    || fail "launcher surface width is still animated"
 ! grep -q 'anchors.horizontalCenter' "${flyout}" \
     || fail "flyout uses an anchor PanelWindow does not support"
 ! grep -q -E '#990b0f14|#77000000' "${flyout}" \
