@@ -593,11 +593,23 @@ Item {
             height: LM.Metrics.barHeight
         }
 
-        Text {
+        LM.LuminIcon {
+            id: titleIcon
             visible: !window.nativeDecorations
             anchors {
                 left: parent.left
                 leftMargin: LM.Metrics.spaceMd
+                verticalCenter: titleStrip.verticalCenter
+            }
+            name: "files"
+            size: 26
+        }
+
+        Text {
+            visible: !window.nativeDecorations
+            anchors {
+                left: titleIcon.right
+                leftMargin: LM.Metrics.spaceSm
                 verticalCenter: titleStrip.verticalCenter
             }
             text: "Lumin Files"
@@ -888,6 +900,10 @@ Item {
                 }
                 clip: true
 
+                // The pointer catcher below drives the row highlight so the
+                // faint backplate appears while merely hovering too.
+                property int hoveredIndex: -1
+
                 // ListView recycles its delegates, so resizing does not relayout
                 // every entry in a large directory.
                 ListView {
@@ -905,11 +921,11 @@ Item {
                         width: listingFlick.width
                         height: 34
 
-                        Rectangle {
+                        LM.LuminHoverBackplate {
                             anchors.fill: parent
                             radius: 6
-                            color: index === content.selectedIndex
-                                ? LM.Palette.controlHover : "transparent"
+                            hovered: index === listingPanel.hoveredIndex
+                            active: index === content.selectedIndex
                         }
 
                         LM.FileIcon {
@@ -965,9 +981,26 @@ Item {
                 }
 
                 MouseArea {
+                    id: listingPointer
                     anchors.fill: listingFlick
                     acceptedButtons: Qt.RightButton
+                    hoverEnabled: true
                     z: 2
+
+                    function updateHovered(px, py) {
+                        listingPanel.hoveredIndex = listingFlick.indexAt(
+                            px, py + listingFlick.contentY
+                        );
+                    }
+
+                    onPositionChanged: function(mouse) {
+                        updateHovered(mouse.x, mouse.y);
+                    }
+                    onEntered: updateHovered(listingPointer.mouseX,
+                                             listingPointer.mouseY)
+                    onExited: listingPanel.hoveredIndex = -1
+                    onCanceled: listingPanel.hoveredIndex = -1
+
                     onClicked: function(mouse) {
                         const pos = mapToItem(surface, mouse.x, mouse.y);
                         const row = listingFlick.indexAt(
@@ -984,6 +1017,19 @@ Item {
                             }
                         }
                         contextMenu.showAt(pos.x, pos.y, row);
+                    }
+                }
+
+                // Keep the hovered row correct when the list scrolls under a
+                // stationary pointer.
+                Connections {
+                    target: listingFlick
+                    function onContentYChanged() {
+                        if (listingPointer.containsMouse) {
+                            listingPointer.updateHovered(
+                                listingPointer.mouseX, listingPointer.mouseY
+                            );
+                        }
                     }
                 }
 
@@ -1042,9 +1088,9 @@ Item {
             LM.FilesContextMenu {
                 id: contextMenu
                 explorer: content
+                anchorItem: surface
                 maxX: surface.width
                 maxY: surface.height
-                z: 1
             }
 
             Connections {

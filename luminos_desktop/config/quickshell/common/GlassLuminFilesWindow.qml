@@ -14,6 +14,8 @@ LM.DecoratedWindow {
 
     property var modelData
     screen: modelData
+    appId: "files"
+    startsClosed: true
 
     title: "Lumin Files"
     minimumSize: Qt.size(560, 260)

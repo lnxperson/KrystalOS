@@ -27,11 +27,18 @@ PanelWindow {
     property bool resizable: true
     property bool resizing: false
     property bool maximized: false
+    // Persistent app windows wait for their Start shortcut. Viewer sessions
+    // are created on demand and do not need this flag.
+    property bool startsClosed: false
     property bool collapsed: false
-    property bool closed: false
+    property bool closed: root.startsClosed
     readonly property bool minimized: root.collapsed
     readonly property bool isClosed: root.closed
     property bool nativeDecorations: false
+
+    // Shared with DecoratedWindow so Start shortcuts restore the same app in
+    // both modes without duplicating window-state code in every content view.
+    property string appId: ""
 
     // Animation state. KWin animates its own windows with a short scale/fade
     // for open and close and an eased geometry change for maximize/restore.
@@ -73,7 +80,7 @@ PanelWindow {
     implicitWidth: root.currentWidth
     implicitHeight: root.currentHeight
 
-    visible: true
+    visible: !root.startsClosed
     focusable: true
 
     onScreenChanged: {
@@ -81,6 +88,19 @@ PanelWindow {
         if (!root.maximized) {
             root.moveTo(root.freeX, root.freeY);
             root.clampSize();
+        }
+    }
+
+    Connections {
+        target: LM.LuminNativeApps
+        function onLaunchRequested(id) {
+            if (id !== root.appId || !root.appId) return;
+            root.closed = false;
+            root.collapsed = false;
+            root.visible = true;
+            // The layer-shell surface already exists, so focus and raise it
+            // instead of silently re-showing a window behind the launcher.
+            if (root.requestActivate) root.requestActivate();
         }
     }
 

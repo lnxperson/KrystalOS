@@ -169,12 +169,24 @@ Item {
             }
         }
 
-        Text {
-            id: title
+        LM.LuminIcon {
+            id: titleIcon
             visible: !window.nativeDecorations
             anchors {
                 left: parent.left
                 leftMargin: LM.Metrics.spaceMd
+                verticalCenter: titleStrip.verticalCenter
+            }
+            name: "terminal"
+            size: 26
+        }
+
+        Text {
+            id: title
+            visible: !window.nativeDecorations
+            anchors {
+                left: titleIcon.right
+                leftMargin: LM.Metrics.spaceSm
                 verticalCenter: titleStrip.verticalCenter
             }
             text: "Lumin Terminal"

@@ -7,47 +7,15 @@ import Quickshell
 import QtQuick
 import qs.common as LM
 
-Rectangle {
+// Files' menu controller. The shared popup window owns the blur surface and
+// row rendering; this component builds the real file actions.
+LM.LuminContextMenuWindow {
     id: menu
 
     property var explorer: null
     property int index: -1
     property string path: ""
     property bool isDir: false
-    property real maxX: 720
-    property real maxY: 460
-    property var actions: []
-    // A literal `visible: false` binding cannot be overridden from JS in this
-    // Qt build, so a writable custom property drives the binding instead.
-    property bool open: false
-
-    width: 220
-    implicitHeight: actionColumn.implicitHeight + LM.Metrics.spaceXs * 2
-    radius: LM.Metrics.radius
-    // The file explorer's whole surface already has one KWin blur region; a
-    // translucent menu tint lets that blurred backdrop show through without
-    // adding a second Region to the surface.
-    color: LM.Environment.glass
-        ? LM.Palette.pillTint : LM.Palette.surface
-    border {
-        width: 1
-        color: LM.Palette.pillBorder
-    }
-    visible: menu.open
-    Keys.enabled: true
-
-    function close() {
-        menu.open = false;
-    }
-
-    function place(px, py, count) {
-        // Each row is 30px tall with 2px spacing, plus 4px margins top/bottom.
-        const height = count * 32 + 6;
-        menu.x = Math.max(0, Math.min(px, menu.maxX - menu.width));
-        menu.y = Math.max(0, Math.min(py, menu.maxY - height));
-        menu.open = true;
-        menu.forceActiveFocus();
-    }
 
     function showAt(px, py, rowIndex) {
         const targetIndex = rowIndex;
@@ -257,34 +225,5 @@ Rectangle {
 
         menu.actions = rows;
         place(px, py, rows.length);
-    }
-
-    Keys.onPressed: event => {
-        if (event.key !== Qt.Key_Escape) return false;
-        menu.close();
-        event.accepted = true;
-        return true;
-    }
-
-    Column {
-        id: actionColumn
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: parent.top
-            margins: LM.Metrics.spaceXs
-        }
-        spacing: 2
-
-        Repeater {
-            model: menu.actions
-
-            LM.FilesContextAction {
-                label: modelData.label
-                hint: modelData.hint
-                enabled: modelData.enabled !== false
-                onTriggered: modelData.run()
-            }
-        }
     }
 }

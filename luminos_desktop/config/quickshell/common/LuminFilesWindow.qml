@@ -14,6 +14,8 @@ LM.MovableWindow {
     // Variants assigns modelData after creating the delegate.
     property var modelData
     screen: modelData
+    appId: "files"
+    startsClosed: true
 
     readonly property alias surfaceItem: content.surfaceItem
 

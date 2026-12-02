@@ -47,6 +47,9 @@ fi
 # private config tree to make GTK's top-level surfaces square without touching
 # the user's real gtk.css.
 user_config_home="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}"
+# Expose the real config home before XDG_CONFIG_HOME is replaced with the
+# temporary GTK CSS tree. Shell state such as dock pins must survive logout.
+export LUMINOS_USER_CONFIG_HOME="${user_config_home}"
 
 # Optional glass tuning. luminos-dev points this at the repo config; an
 # installed session uses /etc/xdg/luminos/glass.conf.
@@ -346,9 +349,17 @@ EOF
         export QT_PLUGIN_PATH="${effect_dir}${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
     fi
 
+    # The wrapper creates the Xwayland sockets and Xauthority file that a bare
+    # kwin_wayland --xwayland does not set up on its own. Without it Xwayland
+    # exits immediately and X11 apps report "Unable to open a connection to X".
+    local compositor_bin="kwin_wayland_wrapper"
+    command -v "${compositor_bin}" >/dev/null 2>&1 || compositor_bin="kwin_wayland"
+
+    # KWin reports the chosen X display on stdout; capture both streams so the
+    # session can export DISPLAY to Quickshell and every app it launches.
     XDG_CONFIG_HOME="${kwin_config_home}" \
         XDG_DATA_DIRS="${config_dir}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
-        QT_FORCE_STDERR_LOGGING=1 kwin_wayland --xwayland 2>"${kwin_log}" &
+        QT_FORCE_STDERR_LOGGING=1 "${compositor_bin}" --xwayland >"${kwin_log}" 2>&1 &
 }
 
 # KWin exposes its scripting D-Bus interface a moment after startup. Wait for
@@ -424,6 +435,86 @@ wait_for_wayland_socket() {
     return 1
 }
 
+# The KWin wrapper exports DISPLAY/XAUTHORITY into the systemd user manager, but
+# this plain login shell does not inherit that update. Read it back before
+# starting Quickshell so gio launch of an X11 app has a usable display.
+wait_for_xwayland_display() {
+    local display xauth wrapper_ready compositor_cmd child child_cmd
+    for _ in {1..150}; do
+        xauth=""
+        # Authoritative when available: KWin prints the display it started.
+        display="$(
+            sed -n 's/.*X-Server started on display \(:[0-9][0-9]*\).*/\1/p' \
+                "${kwin_log}" 2>/dev/null | tail -n1
+        )"
+
+        wrapper_ready=0
+        if command -v busctl >/dev/null 2>&1 \
+            && busctl --user status org.kde.KWinWrapper >/dev/null 2>&1; then
+            wrapper_ready=1
+            [[ -n "${display}" ]] || display="$(
+                systemctl --user show-environment 2>/dev/null \
+                    | sed -n 's/^DISPLAY=//p' | tail -n1
+            )"
+        fi
+
+        # The wrapper passes the chosen display and Xauthority file to
+        # kwin_wayland on its command line before Xwayland accepts a client.
+        # This works even without a systemd user manager to read back.
+        if [[ -n "${compositor_pid:-}" ]]; then
+            compositor_cmd="$(
+                tr '\0' ' ' <"/proc/${compositor_pid}/cmdline" 2>/dev/null || true
+            )"
+            if [[ "${compositor_cmd}" == *kwin_wayland_wrapper* ]]; then
+                for child in $(pgrep -P "${compositor_pid}" 2>/dev/null || true); do
+                    child_cmd="$(
+                        tr '\0' ' ' <"/proc/${child}/cmdline" 2>/dev/null || true
+                    )"
+                    [[ "${child_cmd}" == *--xwayland-display* ]] || continue
+                    [[ -n "${display}" ]] || display="$(
+                        sed -n 's/.*--xwayland-display \(:[0-9][0-9]*\).*/\1/p' \
+                            <<<"${child_cmd}"
+                    )"
+                    [[ -n "${xauth}" ]] || xauth="$(
+                        sed -n 's/.*--xwayland-xauthority \([^ ]*\).*/\1/p' \
+                            <<<"${child_cmd}"
+                    )"
+                    [[ -z "${display}" || -z "${xauth}" ]] || break
+                done
+            fi
+        fi
+
+        # Sway and older compositors export DISPLAY in their own environment
+        # instead of updating the systemd user manager.
+        if [[ -z "${display}" && -n "${compositor_pid:-}" \
+            && -r "/proc/${compositor_pid}/environ" ]]; then
+            display="$(
+                tr '\0' '\n' <"/proc/${compositor_pid}/environ" 2>/dev/null \
+                    | sed -n 's/^DISPLAY=//p' | tail -n1
+            )"
+            xauth="$(
+                tr '\0' '\n' <"/proc/${compositor_pid}/environ" 2>/dev/null \
+                    | sed -n 's/^XAUTHORITY=//p' | tail -n1
+            )"
+        fi
+
+        if [[ -n "${display}" ]]; then
+            export DISPLAY="${display}"
+            if [[ -z "${xauth:-}" && "${wrapper_ready}" == 1 ]]; then
+                xauth="$(
+                    systemctl --user show-environment 2>/dev/null \
+                        | sed -n 's/^XAUTHORITY=//p' | tail -n1
+                )"
+            fi
+            [[ -n "${xauth:-}" ]] && export XAUTHORITY="${xauth}"
+            printf '%s\n' "${display}" >"${XDG_RUNTIME_DIR}/luminos/x11-display"
+            return 0
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
 trap on_signal INT TERM
 trap cleanup EXIT
 
@@ -444,6 +535,8 @@ case "${mode}" in
         compositor_pid=$!
         wait_for_kwin_output \
             || printf 'WARNING: KWin did not report a real output; shell may not map\n' >&2
+        wait_for_xwayland_display \
+            || printf 'WARNING: no Xwayland display found; X11 apps may not launch\n' >&2
         load_kwin_bridge &
         bridge_pid=$!
         ;;
@@ -461,6 +554,8 @@ case "${mode}" in
         compositor_pid=$!
         wait_for_sway_output \
             || printf 'WARNING: sway did not report an output; overlays may not map\n' >&2
+        wait_for_xwayland_display \
+            || printf 'WARNING: no Xwayland display found; X11 apps may not launch\n' >&2
         ;;
 esac
 

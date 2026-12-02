@@ -40,12 +40,16 @@ luminos-session (one entry point)
         │       └── waits for the newly created Wayland socket, then
         │           `qs -c <config>` (or `qs -p <path>` with the dev launcher)
         └── owns the compositor as a child
-                ├── normal → kwin_wayland   (liquid glass ON)
-                │       ├── uses config/kwin/decorations/luminos/ as the
-                │       │   native window decoration
-                │       ├── loads the LuminOS bottom-corner KWin effect
-                │       └── loads config/kwin/luminos-window-bridge.js
+                ├── normal → kwin_wayland_wrapper --xwayland
+                │       └── wraps kwin_wayland   (liquid glass ON)
+                │           ├── starts rootless Xwayland and publishes
+                │           │   DISPLAY / XAUTHORITY
+                │           ├── uses config/kwin/decorations/luminos/ as the
+                │           │   native window decoration
+                │           ├── loads the LuminOS bottom-corner KWin effect
+                │           └── loads config/kwin/luminos-window-bridge.js
                 └── light  → sway -c <luminos config> (liquid glass OFF)
+                        └── Xwayland enabled in the sway config
 ```
 
 Window state comes from the compositor through two adapters:
@@ -73,6 +77,15 @@ Sway is started with an explicit `-c` path because it ignores
 `luminos-shell` selects the Wayland socket created after launch instead of
 assuming `wayland-0`, so switching modes after a stale socket cannot leave the
 shell waiting forever.
+
+X11 applications are supported in both modes. Normal Mode starts KWin through
+`kwin_wayland_wrapper`, which creates the Xwayland sockets and Xauthority file a
+bare `kwin_wayland --xwayland` does not set up reliably. Light Mode enables
+Xwayland in the sway config. `luminos-session` reads the resulting
+`DISPLAY`/`XAUTHORITY` before starting `luminos-shell`, so Quickshell's detached
+processes — including `gio launch` from Start, Search and Dashboard — inherit a
+working X11 environment. `xorg-xwayland` is included in the desktop package
+list for ISO builds.
 
 ## UI base
 
@@ -112,15 +125,41 @@ Quickshell requires module imports to resolve inside the config folder.
 - `LM.GlassHelloCardWindow` — Normal Mode card with real backdrop blur and a
   native KWin decoration
 - `LM.WindowControlButton`, `LM.WindowControls` — the three reusable buttons
-- `LM.TitleBar` — title text on the left, controls on the right
+- `LM.TitleBar` — optional bundled app icon and title text on the left, controls on the right
 - `LM.ForeignTitleBar`, `LM.GlassForeignTitleBar` — Light Mode overlay titlebar
   for non-LuminOS windows (the glass variant blurs only the bar). Normal Mode
   uses the native KWin decoration instead.
-- `LM.WindowModel` — compositor-neutral window list and action dispatcher
+- `LM.WindowModel` — compositor-neutral window list and action dispatcher, including activation of LuminOS's own KWin-managed windows
+- `LM.LuminIcons` / `LM.LuminIcon` — one registry for the bundled fire logos,
+  native app icons and wallpapers. `setIcon()` and `setWallpaper()` let the
+  future Settings app change artwork without editing views.
+- `LM.LuminNativeApps` — shared launch state for shell-owned apps. Start shows
+  its shortcuts; Terminal, Files and Calculator wait closed until clicked, then
+  open or raise in either mode. Viewer creates an untitled session because it is
+  session-based.
+- `LM.LuminRecentModel` / `LM.LuminRecentScanner` — real recently-used files from
+  `recently-used.xbel` for Start's Recommended section. It never invents
+  documents: supported paths open in Lumin Viewer and the rest use `xdg-open`.
+- `LM.LuminStartContextMenu` — right-click menu for Start's real application
+  tiles and LuminOS shortcuts. It can open an app, pin or unpin it on the dock,
+  open its desktop entry, reveal its location and copy its name, command or path.
+- `LM.LuminContextMenuWindow` — shared popup surface for Start and Lumin Files
+  menus. Normal Mode gives it the same compositor backdrop blur as the glass
+  titlebar; Light Mode keeps the flat surface.
+- `LM.LuminDockPins` / `LM.LuminDockPinsStore` — persisted dock pins. Installed
+  and native apps chosen from Start's context menu are appended after the three
+  shell controls and restored on the next launch. The file lives in the real user
+  config home, not the temporary config tree used for GTK CSS isolation.
 
-The default artwork is `config/quickshell/wallpapers/default.jpg`. Replace it
-with a freely licensed image before shipping the ISO if you do not want to
-redistribute the current test wallpaper. Normal Mode instantiates
+Bundled default artwork lives in `config/quickshell/icons/` and
+`config/quickshell/wallpapers/`. `luminoslogo.png` is the Start button icon;
+the other logos map to Search, Dashboard, Lumin Terminal, Lumin Calculator,
+Lumin Files, Lumin Viewer, Lumin Settings and Lumin Store. Those app logos also
+appear in native LuminOS titlebars: Light Mode draws them in each app's title
+strip, while Normal Mode's KWin decoration resolves them by window title from
+the same installed icon directory. Normal Mode uses
+`luminwallpaper_dark.jpg`, while Light Mode uses `luminwallpaper_light.jpg`.
+Normal Mode instantiates
 `GlassHelloCardWindow`, which adds real backdrop blur through `BackgroundEffect`
 when the compositor supports `ext-background-effect-v1`; Light Mode uses the flat
 `HelloCardWindow` directly. The blur regions follow their surfaces: the
@@ -150,7 +189,8 @@ disabled while maximized, and restoring returns the card to where it was
 before maximizing. The shared `LM.MovableWindow` base implements this by
 changing the anchored layer-shell margins. Normal Mode instead uses
 `LM.DecoratedWindow`, so the same app content gets KWin's own titlebar,
-controls, drag, resize and animations.
+controls, drag, resize and animations. In both cases a native LuminOS app shows
+its 26 px bundled icon before the title and the same three controls on the right.
 
 Application windows that LuminOS does not own get the LuminOS frame in
 Normal Mode through `config/kwin/decorations/luminos/`. It is a native KWin QML
@@ -254,15 +294,15 @@ open; Ctrl+L focuses the address bar, Ctrl+R refreshes, Ctrl+H goes home, Alt+�
 and Backspace go to the parent. Ctrl+C copies the selected file or folder (and
 also places its path on the text clipboard), Ctrl+V pastes it into the current
 folder, and Delete moves it to `~/.local/share/Trash`. A right-click on a result
-or empty list space opens a glass context menu with Open, Open in Lumin Viewer
-(or Open With… for unsupported types), Compress, Copy (Copy Directory for
-folders), Paste, Delete, Copy Path, Copy Name, Parent
-Folder, Home and Refresh. Files and folders also offer **Compress…**, which
-writes a `.zip` next to the item with
-`bsdtar`; right-clicking an archive skips the menu and extracts it into the same
-folder right away. Right-clicking a sidebar entry opens a shorter menu instead:
-Pinned folders get Open Folder, Copy Path, Copy Name, Compress,
-Move Up and Move Down; Drives get Open Drive, Copy Path, Copy Name, Refresh
+or empty list space opens a glass context menu with the same backdrop blur as
+the titlebar in Normal Mode (flat in Light Mode), offering Open, Open in Lumin
+Viewer (or Open With… for unsupported types), Compress, Copy (Copy Directory for
+folders), Paste, Delete, Copy Path, Copy Name, Parent Folder, Home and Refresh.
+Files and folders also offer **Compress…**, which writes a `.zip` next to the
+item with `bsdtar`; right-clicking an archive skips the menu and extracts it into
+the same folder right away. Right-clicking a sidebar entry opens a shorter menu
+instead: Pinned folders get Open Folder, Copy Path, Copy Name, Compress, Move Up
+and Move Down; Drives get Open Drive, Copy Path, Copy Name, Refresh
 Drives and Home. Escape or an outside click dismisses either menu. File and
 folder names show Breeze icons for their type (folder, image, video, audio,
 archive, PDF, script, executable or text), and sidebar entries use matching
@@ -272,7 +312,9 @@ with the standard home folders and a **Drives** section discovered under
 `/run/media/$USER`; each section is its own rounded glass pill, matching the
 titlebar controls. The right-hand file list is its own rounded glass pill too,
 sitting inside the window's existing backdrop blur; its gap from the sidebar
-matches the gap between Pinned and Drives. Pinned scrolls when the rows
+matches the gap between Pinned and Drives. Both the sidebar rows and the file
+rows use the same faint hover backplate, with a slightly stronger tint on the
+active row. Pinned scrolls when the rows
 overflow, and press-and-hold drag reorders the folders (for example, moving
 Downloads to the top).
 
@@ -319,13 +361,25 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
 ## Dock and overlays
 
-A bottom-centered glass pill hosts three placeholder launchers: **Start**,
-**Search** and **Dashboard**.
+A bottom-centered glass pill hosts three shell launchers: **Start**, **Search**
+and **Dashboard**. Apps pinned from Start's right-click menu appear immediately
+to their right; clicking a pin launches the real desktop entry or LuminOS app.
+Its backplates are 52 px rounded squares with 15 px corners, and the square
+bundled artwork sits inside them at 38 px; the pill is 68 px high.
 
-- **Start** mirrors the Windows 11 layout: a search box, a grid of installed
-  applications and power controls only in the bottom-right corner.
-- **Search** mirrors the Windows 11 search flyout: a focused text field and a
-  live-filtered list of installed applications.
+- **Start** mirrors the Windows 11 layout: a search box, a `Pinned apps` heading
+  with an `All apps` link, an eight-column grid of installed applications with
+  compact icons, a `Recommended` heading fed by the real XDG recent-file list,
+  shortcuts for Lumin Terminal, Lumin Files, Lumin Calculator and Lumin Viewer on
+  the bottom-left, and power controls only in the bottom-right corner. Icon
+  backplates use the same faint hover tint as Lumin Files and appear only on
+  hover. Right-clicking an app opens a real context
+  menu with Open, Pin to dock / Unpin from dock, Open With, Open file location
+  and copy actions. Typing immediately opens Search and carries the first
+  character across the slide.
+- **Search** mirrors the Windows 11 search flyout: a focused text field and one
+  flat, live-filtered list where each installed application appears once. Results
+  use the same faint hover backplate as Start and Lumin Files.
 - **Dashboard** fills the screen with a top app search bar and a scrollable
   grid of installed app icons with their names underneath.
 
@@ -337,12 +391,17 @@ button closes whichever menu is open.
 
 The dock is deliberately split into small modules:
 
-- `LuminDockSettings.qml` owns edge, margin, height, icon size, spacing and
-  hover scale. The future Settings app can change these without touching any
-  view or window base.
-- `LuminDockState.qml` owns which overlay is open; each button toggles one
-  shared value.
-- `LuminDockApps.qml` owns only the three placeholder shell entries.
+- `LuminDockSettings.qml` owns edge, margin, height, backplate size, icon size,
+  icon corner radius, spacing and hover scale. The future Settings app can
+  change these without touching any view or window base.
+- `LuminDockState.qml` owns which overlay is open, plus the pending search
+  character handed over when typing on Start; each button toggles one shared
+  value.
+- `LuminDockApps.qml` owns only the three shell entries: Start, Search and
+  Dashboard. `LuminDockPins.qml` and `LuminDockPinsStore.qml` append and persist
+  the real apps chosen from Start's context menu.
+- `LuminStartContextMenu.qml` keeps opening, pinning and desktop-entry actions
+  out of the Start view while using the same shared app and dock state.
 - `luminos-app-scan` reads real `.desktop` files from `$XDG_DATA_HOME/applications`
   and `$XDG_DATA_DIRS/*/applications`, honouring `NoDisplay`, `Hidden`,
   `TryExec`, `OnlyShowIn` and desktop-ID overrides. `LuminAppScanner.qml` runs
@@ -453,11 +512,16 @@ luminos_desktop/
 │   │   │   ├── FilesPinnedSection.qml # scrollable, reorderable Pinned pill
 │   │   │   ├── FilesContextMenu.qml  # right-click command menu
 │   │   │   ├── FilesContextAction.qml # one context-menu row
+│   │   │   ├── LuminHoverBackplate.qml # shared faint hover feedback
+│   │   │   ├── LuminContextMenuWindow.qml # blurred popup menu surface
 │   │   │   ├── FileIcons.qml     # Breeze icon names for file types
 │   │   │   ├── FileIcon.qml      # icon shown beside each name
+│   │   │   ├── LuminIcons.qml    # bundled icon/wallpaper registry
+│   │   │   ├── LuminIcon.qml     # bundled icon renderer
+│   │   │   ├── LuminNativeApps.qml # shared native app launch state
 │   │   │   └── WindowModel.qml
-│   │   ├── wallpapers/
-│   │   │   └── default.jpg       # shipped test wallpaper
+│   │   ├── icons/                # bundled LuminOS app artwork
+│   │   ├── wallpapers/           # bundled mode-aware wallpapers
 │   │   ├── luminos-normal/
 │   │   │   ├── shell.qml              # glass shell entrypoint
 │   │   │   └── common -> ../common    # module symlink

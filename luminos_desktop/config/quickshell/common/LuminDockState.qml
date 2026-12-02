@@ -13,6 +13,11 @@ Singleton {
     property string menu: "none"
     property string previousMenu: "none"
 
+    // A keystroke typed on Start is handed to Search through this token so the
+    // first character is not lost while the two views slide horizontally.
+    property string pendingSearchText: ""
+    property int pendingSearchToken: 0
+
     function setMenu(name) {
         if (menu === name) return;
         previousMenu = menu;
@@ -26,6 +31,16 @@ Singleton {
     }
 
     function close() { setMenu("none"); }
+
+    function beginSearch(text) {
+        pendingSearchText = String(text || "");
+        pendingSearchToken++;
+        setMenu("search");
+    }
+
+    function consumeSearchText() {
+        pendingSearchText = "";
+    }
 
     function isOpen(name) { return menu === name; }
     function isFlyout(name) { return name === "start" || name === "search"; }

@@ -20,6 +20,11 @@ Singleton {
     readonly property alias windows: windowModel
 
     property int lastCount: -1
+    // Native Quickshell toplevels are deliberately absent from the foreign
+    // window list. The KWin bridge exposes them separately so Start shortcuts
+    // can activate an existing LuminOS window by its title.
+    property var nativeWindows: []
+
     // KWin reports the pointer from the compositor, not from Quickshell's
     // moving overlay. Drag code can use it without a feedback loop.
     property int cursorX: 0
@@ -94,6 +99,14 @@ Singleton {
             // Shortcuts are handled by LuminShortcutWatcher, which runs even
             // when Quickshell does not draw titlebars. Ignore them here so a
             // single key press never toggles twice.
+            return;
+        }
+
+        const nativeMarker = line.indexOf("OFNATIVE ");
+        if (nativeMarker >= 0) {
+            try {
+                root.nativeWindows = JSON.parse(line.slice(nativeMarker + 9));
+            } catch (e) {}
             return;
         }
 
@@ -208,6 +221,21 @@ Singleton {
     function restoreWindow(id) { runAction("restore", id); }
     function toggleMaximize(id) { runAction("maximize", id); }
     function activate(id) { runAction("activate", id); }
+
+    // Raise one of our own KWin-managed toplevels. Quickshell's requestActivate
+    // only requests keyboard focus; asking KWin to activate the window also
+    // lifts it above the launcher and other apps.
+    function activateNative(title) {
+        const rows = root.nativeWindows || [];
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].caption === title && rows[i].id) {
+                runAction("activate", rows[i].id);
+                return true;
+            }
+        }
+        return false;
+    }
+
     function moveWindowTo(id, x, y) {
         if (actionProcess.running) return;
         runAction("move-to", id, Math.round(x), Math.round(y));

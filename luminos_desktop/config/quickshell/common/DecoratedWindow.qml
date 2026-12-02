@@ -14,14 +14,21 @@ FloatingWindow {
 
     // Quickshell's QsWindow already emits a `closed` signal, so the app state
     // uses a separate name. Content components work with either base through
-    // these small compatibility properties.
-    property bool isClosed: false
+    // these small compatibility properties. Persistent app windows wait for
+    // their Start shortcut instead of covering the desktop at boot.
+    property bool startsClosed: false
+    property bool isClosed: root.startsClosed
     property bool nativeDecorations: true
     property bool collapsed: root.minimized
     property real windowScale: 1
     property real windowOpacity: 1
 
-    visible: true
+    // Native LuminOS apps opt into the shared Start-menu launch mechanism by
+    // declaring their id here. KWin keeps owning the frame; launch opens the
+    // toplevel the first time and raises it on later clicks.
+    property string appId: ""
+
+    visible: !root.startsClosed
     color: "transparent"
     surfaceFormat.opaque: false
 
@@ -47,4 +54,18 @@ FloatingWindow {
     }
 
     onClosed: root.isClosed = true
+
+    Connections {
+        target: LM.LuminNativeApps
+        function onLaunchRequested(id) {
+            if (id !== root.appId || !root.appId) return;
+            root.visible = true;
+            root.minimized = false;
+            // These surfaces already exist. KWin must activate the actual
+            // toplevel to raise it above the launcher and other windows;
+            // requestActivate alone only asks for keyboard focus.
+            if (!LM.WindowModel.activateNative(root.title) && root.requestActivate)
+                root.requestActivate();
+        }
+    }
 }

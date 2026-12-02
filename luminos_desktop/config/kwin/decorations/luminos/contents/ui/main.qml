@@ -25,6 +25,18 @@ Decoration {
     readonly property color dangerHover: "#a8342e"
     readonly property color dangerPressed: "#d94a42"
 
+    // Native LuminOS windows are Quickshell toplevels, so KWin cannot infer a
+    // themed icon from their app id. Resolve their bundled artwork from the
+    // title instead; foreign windows keep using the client-provided icon.
+    readonly property string luminAppIcon: {
+        const caption = String(decoration.client.caption || "");
+        if (caption.indexOf("Lumin Terminal") === 0) return "luminterminal.png";
+        if (caption.indexOf("Lumin Files") === 0) return "luminfiles.png";
+        if (caption.indexOf("Lumin Calculator") === 0) return "lumincalculator.png";
+        if (caption.indexOf("Lumin Viewer") === 0) return "luminviewer.png";
+        return "";
+    }
+
     // KWin only resolves a decoration blur region when the theme opts in and
     // exposes a QRegion. FrameSvg's mask() gives us one from the packaged
     // nine-slice SVG, so the glass title bar gets the same backdrop blur as
@@ -99,22 +111,38 @@ Decoration {
             }
         }
 
-        // Application icon, immediately followed by the window title.
-        Kirigami.Icon {
-            id: appIcon
+        // Application icon, immediately followed by the window title. LuminOS
+        // apps use their bundled PNG; everything else keeps KWin's icon.
+        Item {
+            id: iconSlot
             anchors {
                 left: parent.left
                 leftMargin: 12
                 verticalCenter: parent.verticalCenter
             }
-            width: 16
-            height: 16
-            source: decoration.client.icon
+            width: 26
+            height: 26
+
+            Kirigami.Icon {
+                anchors.fill: parent
+                visible: root.luminAppIcon === ""
+                source: decoration.client.icon
+            }
+
+            Image {
+                anchors.fill: parent
+                visible: root.luminAppIcon !== ""
+                source: root.luminAppIcon !== ""
+                    ? "file:///etc/xdg/quickshell/icons/" + root.luminAppIcon : ""
+                sourceSize: Qt.size(26, 26)
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+            }
         }
 
         Text {
             anchors {
-                left: appIcon.right
+                left: iconSlot.right
                 leftMargin: 8
                 right: controls.left
                 rightMargin: 8

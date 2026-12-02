@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Small vector fallback icons for shell controls and file types. Installed
-// applications use AppIcon.qml, which loads their real desktop-entry icon.
+// Small vector fallback icons for shell controls and file types. LuminIcon
+// renders the bundled PNG artwork first; these glyphs remain only for icons the
+// user has not supplied. Installed applications use AppIcon.qml, which prefers
+// bundled LuminOS artwork, then the real desktop-entry icon.
 import QtQuick
 import qs.common as LM
 

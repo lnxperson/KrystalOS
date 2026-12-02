@@ -16,6 +16,7 @@ LM.MovableWindow {
     property string viewerKind: model.kind
 
     screen: model.screen || (Quickshell.screens.length ? Quickshell.screens[0] : null)
+    appId: "viewer"
 
     freeX: LM.Metrics.spaceLg * (root.viewerKind === "video" ? 9 : 7)
     freeY: LM.Metrics.spaceLg * 4

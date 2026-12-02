@@ -123,11 +123,21 @@ Singleton {
 
     function open(path, screen) {
         const kind = root.kindFor(path);
-        if (!kind) return false;
+        return kind ? root.openSession(path, kind, screen) : false;
+    }
+
+    // The Start menu's Lumin Viewer shortcut opens an empty text session. It
+    // uses the same session model as files handed over by Lumin Files.
+    function openBlank(screen) {
+        return root.openSession("", "text", screen);
+    }
+
+    function openSession(path, kind, screen) {
         const target = String(path || "");
 
         // Opening the same file again reuses the existing session instead of
-        // stacking duplicate windows on top of each other.
+        // stacking duplicate windows on top of each other. An empty path is the
+        // untitled viewer, so it follows the same rule.
         for (let i = 0; i < sessionModel.count; i++) {
             if (sessionModel.get(i).path === target) return true;
         }
@@ -140,7 +150,7 @@ Singleton {
             screen: screen || (Quickshell.screens.length
                 ? Quickshell.screens[0] : null)
         });
-        console.log("[LuminOS] viewer opened " + kind + " " + target);
+        console.log("[LuminOS] viewer opened " + kind + " " + (target || "untitled"));
         return true;
     }
 

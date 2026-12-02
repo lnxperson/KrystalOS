@@ -29,7 +29,7 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: Quickshell.shellPath("../wallpapers/default.jpg")
+        source: LM.LuminIcons.wallpaper()
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false

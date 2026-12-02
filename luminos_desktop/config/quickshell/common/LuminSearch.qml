@@ -2,8 +2,8 @@
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
 // Windows 11-style Search view. It searches installed desktop applications and
-// launches them through LuminAppModel. Input state stays local to this
-// component, so reopening Search starts fresh.
+// launches them through LuminAppModel. Results are one flat list, with no
+// separate top-match section that could render the same application twice.
 import QtQuick
 import qs.common as LM
 
@@ -14,8 +14,18 @@ Item {
     property bool active: true
 
     property alias query: input.text
+    property int appliedSearchToken: -1
 
     function takeFocus() {
+        // A character typed on Start arrives before this page is visible. Apply
+        // it on the first focus handoff so the keystroke is not swallowed by
+        // the horizontal slide, then place the cursor after it.
+        if (root.appliedSearchToken !== LM.LuminDockState.pendingSearchToken) {
+            root.query = LM.LuminDockState.pendingSearchText;
+            root.appliedSearchToken = LM.LuminDockState.pendingSearchToken;
+            LM.LuminDockState.consumeSearchText();
+            input.cursorPosition = input.text.length;
+        }
         input.forceActiveFocus();
     }
 
@@ -147,7 +157,10 @@ Item {
                 spacing: LM.Metrics.spaceSm
 
                 Text {
-                    text: root.query.length > 0 ? "Best match" : "Installed apps"
+                    width: parent.width
+                    text: root.query.length > 0
+                        ? `${root.results.length} apps`
+                        : "Installed apps"
                     color: LM.Palette.foreground
                     opacity: 0.72
                     font {
@@ -158,108 +171,17 @@ Item {
                 }
 
                 Repeater {
-                    model: root.query.length > 0
-                        ? root.results.slice(0, 1) : []
+                    model: root.results
 
-                    Rectangle {
-                        width: parent.width
-                        height: 56
-                        radius: 12
-                        color: bestMouse.containsMouse
-                            ? LM.Palette.controlHover : LM.Palette.pillTint
-                        border {
-                            width: 1
-                            color: LM.Palette.pillBorder
-                        }
-
-                        Rectangle {
-                            anchors {
-                                left: parent.left
-                                leftMargin: LM.Metrics.spaceSm
-                                verticalCenter: parent.verticalCenter
-                            }
-                            width: 38
-                            height: 38
-                            radius: 10
-                            color: LM.Environment.glass
-                                ? "#1fffffff" : "#ffffff"
-
-                            LM.AppIcon {
-                                anchors.centerIn: parent
-                                icon: modelData.icon
-                                size: 22
-                            }
-                        }
-
-                        Column {
-                            anchors {
-                                left: parent.left
-                                leftMargin: LM.Metrics.spaceLg * 2
-                                right: parent.right
-                                rightMargin: LM.Metrics.spaceMd
-                                verticalCenter: parent.verticalCenter
-                            }
-                            spacing: 2
-
-                            Text {
-                                width: parent.width
-                                text: modelData.name
-                                color: LM.Palette.foreground
-                                font.pixelSize: 13
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                width: parent.width
-                                text: modelData.genericName || modelData.comment || ""
-                                color: LM.Palette.foreground
-                                opacity: 0.5
-                                font.pixelSize: 10
-                                elide: Text.ElideRight
-                                visible: text.length > 0
-                            }
-                        }
-
-                        MouseArea {
-                            id: bestMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                LM.LuminAppModel.launch(modelData);
-                                LM.LuminDockState.close();
-                            }
-                        }
-                    }
-                }
-
-                Item {
-                    width: parent.width
-                    height: LM.Metrics.spaceXs
-                    visible: root.query.length > 0 && root.results.length > 1
-                }
-
-                Text {
-                    text: root.query.length > 0 ? "Apps" : ""
-                    color: LM.Palette.foreground
-                    opacity: 0.72
-                    font {
-                        pixelSize: 12
-                        bold: true
-                    }
-                    visible: root.query.length > 0 && root.results.length > 1
-                }
-
-                Repeater {
-                    model: root.query.length > 0
-                        ? root.results.slice(root.results.length > 1 ? 1 : 0)
-                        : root.results
-
-                    Rectangle {
+                    Item {
                         width: parent.width
                         height: 48
-                        radius: 10
-                        color: resultMouse.containsMouse
-                            ? LM.Palette.controlHover : "transparent"
+
+                        LM.LuminHoverBackplate {
+                            anchors.fill: parent
+                            radius: 10
+                            hovered: resultMouse.containsMouse
+                        }
 
                         Rectangle {
                             anchors {
@@ -267,15 +189,16 @@ Item {
                                 leftMargin: LM.Metrics.spaceSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            width: 34
-                            height: 34
-                            radius: 9
+                            width: 30
+                            height: 30
+                            radius: 8
                             color: LM.Palette.pillTint
 
                             LM.AppIcon {
                                 anchors.centerIn: parent
                                 icon: modelData.icon
-                                size: 20
+                                desktopId: modelData.id
+                                size: 16
                             }
                         }
 
@@ -336,14 +259,10 @@ Item {
     }
 
     onActiveChanged: {
-        if (root.active) {
-            Qt.callLater(() => input.forceActiveFocus());
-        }
+        if (root.active) Qt.callLater(root.takeFocus);
     }
 
     Component.onCompleted: {
-        if (root.active) {
-            input.forceActiveFocus();
-        }
+        if (root.active) root.takeFocus();
     }
 }

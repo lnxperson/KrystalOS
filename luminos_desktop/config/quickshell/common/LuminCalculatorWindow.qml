@@ -16,6 +16,8 @@ LM.MovableWindow {
     // not be a required property.
     property var modelData
     screen: modelData
+    appId: "calculator"
+    startsClosed: true
 
     title: "Lumin Calculator"
     readonly property alias calculatorItem: content.calculatorItem

@@ -97,16 +97,16 @@ Item {
                     color: LM.Palette.pillBorder
                 }
 
-                Text {
+                LM.LuminIcon {
                     anchors {
                         left: parent.left
                         leftMargin: LM.Metrics.spaceSm
                         verticalCenter: parent.verticalCenter
                     }
-                    text: "⌕"
-                    color: LM.Palette.foreground
+                    name: "search"
+                    size: 22
+                    iconColor: LM.Palette.foreground
                     opacity: 0.6
-                    font.pixelSize: 20
                 }
 
                 TextInput {
@@ -258,6 +258,7 @@ Item {
                             LM.AppIcon {
                                 anchors.centerIn: parent
                                 icon: modelData.icon
+                                desktopId: modelData.id
                                 size: 36
                             }
                         }

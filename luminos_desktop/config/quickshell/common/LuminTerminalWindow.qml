@@ -16,6 +16,8 @@ LM.MovableWindow {
     // not be a required property.
     property var modelData
     screen: modelData
+    appId: "terminal"
+    startsClosed: true
 
     readonly property alias terminalItem: content.terminalItem
 

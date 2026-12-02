@@ -18,6 +18,7 @@ LM.DecoratedWindow {
     property string viewerKind: model.kind
 
     screen: model.screen || (Quickshell.screens.length ? Quickshell.screens[0] : null)
+    appId: "viewer"
 
     function name() {
         const trimmed = String(root.filePath || "").replace(/\/+$/, "");

@@ -12,15 +12,20 @@ Item {
     id: root
 
     property string icon: ""
+    property string desktopId: ""
     property string kind: "application"
     property real size: 24
 
     readonly property string imageSource: {
+        const bundledAppIcon = LM.LuminIcons.appIcon(root.desktopId);
+        if (bundledAppIcon)
+            return bundledAppIcon;
         if (!root.icon)
             return "";
         if (root.icon.startsWith("/"))
             return root.icon;
-        return Quickshell.iconPath(root.icon, true);
+        const bundledIcon = LM.LuminIcons.path(root.icon);
+        return bundledIcon || Quickshell.iconPath(root.icon, true);
     }
 
     width: size
@@ -31,7 +36,8 @@ Item {
         anchors.fill: parent
         source: root.imageSource
         asynchronous: true
-        fillMode: Image.PreserveAspectFit
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
         visible: root.imageSource !== "" && status !== Image.Error
     }
 

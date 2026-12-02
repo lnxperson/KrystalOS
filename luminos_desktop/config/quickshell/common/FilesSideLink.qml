@@ -22,12 +22,11 @@ Item {
     width: parent.width
     height: 28
 
-    Rectangle {
+    LM.LuminHoverBackplate {
         anchors.fill: parent
         radius: 6
-        color: LM.Palette.controlHover
-        opacity: link.dragging || link.active
-            ? 0.9 : (rowMouse.containsMouse ? 0.45 : 0)
+        hovered: rowMouse.containsMouse
+        active: link.active || link.dragging
     }
 
     Item {

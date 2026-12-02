@@ -5,6 +5,10 @@
 # Quickshell is launched by luminos-session, not from here.
 set $mod Mod4
 
+# X11 apps must work in both modes. Sway starts Xwayland on demand unless it is
+# explicitly enabled, and luminos-session reads DISPLAY back from this process.
+xwayland enable
+
 # LuminOS draws its own titlebar overlay, so sway must not add one.
 default_border none
 default_floating_border none

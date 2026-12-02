@@ -13,9 +13,11 @@ Singleton {
     property bool enabled: true
 
     property real edgeMargin: 16
-    property real height: 64
-    property real iconSize: 44
-    property real spacing: 8
+    property real height: 68
+    property real backplateSize: 52
+    property real iconSize: 38
+    property real iconRadius: 15
+    property real spacing: 12
     property real hoverScale: 1.16
 
     property bool showTooltips: true

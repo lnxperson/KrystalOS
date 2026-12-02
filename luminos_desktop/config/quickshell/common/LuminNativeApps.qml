@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+//
+// Shared launch state for the apps that are part of LuminOS itself. These are
+// real shell-owned windows, not invented XDG desktop entries: Start holds a
+// small shortcut strip for them, and the window bases open or restore the
+// matching surface when a launch is requested.
+pragma Singleton
+
+import Quickshell
+
+Singleton {
+    id: root
+
+    readonly property var apps: [
+        { id: "terminal", name: "Lumin Terminal", icon: "terminal" },
+        { id: "files", name: "Lumin Files", icon: "files" },
+        { id: "calculator", name: "Lumin Calculator", icon: "calculator" },
+        { id: "viewer", name: "Lumin Viewer", icon: "viewer" }
+    ]
+
+    readonly property var ids: ["terminal", "files", "calculator", "viewer"]
+
+    property string lastLaunch: ""
+    property int launchCount: 0
+
+    signal launchRequested(string appId)
+
+    function launch(appId) {
+        const id = String(appId || "");
+        if (root.ids.indexOf(id) < 0) return false;
+
+        root.lastLaunch = id;
+        root.launchCount++;
+        root.launchRequested(id);
+        return true;
+    }
+}

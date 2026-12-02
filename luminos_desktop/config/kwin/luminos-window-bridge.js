@@ -88,18 +88,28 @@ function ofWindowData(w, reason) {
 
 function ofSend(reason) {
     var out = [];
+    var nativeOut = [];
     var windows = workspace.windowList();
     for (var i = 0; i < windows.length; i++) {
         var w = windows[i];
         // LuminOS owns these windows. Native apps already have KWin's own
         // decoration, and layer-shell surfaces are not application windows.
-        if (ofIsQuickshell(w)) continue;
+        if (ofIsQuickshell(w)) {
+            // Native toplevels still need an id the shell can activate when a
+            // Start shortcut is pressed. Keep them out of the foreign window
+            // list, but expose them on a separate line.
+            if (w.resourceClass === "org.quickshell" && w.caption) {
+                nativeOut.push(ofWindowData(w, reason));
+            }
+            continue;
+        }
         // KWin's internal desktop/background client has neither a class nor a
         // caption. It is not an application window and must not get a bar.
         if (!w.resourceClass && !w.caption) continue;
         out.push(ofWindowData(w, reason));
     }
     print("OFWIN " + JSON.stringify(out));
+    print("OFNATIVE " + JSON.stringify(nativeOut));
 }
 
 function ofDecorate(w) {

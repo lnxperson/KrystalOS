@@ -116,6 +116,8 @@ PanelWindow {
             root.panelY = 0;
             if (menu === "search") {
                 Qt.callLater(() => searchView.takeFocus());
+            } else if (menu === "start") {
+                Qt.callLater(() => startPage.forceActiveFocus());
             }
         } else {
             if (!root.launcherOpen) {
@@ -143,6 +145,8 @@ PanelWindow {
             root.panelY = 0;
             if (menu === "search") {
                 Qt.callLater(() => searchView.takeFocus());
+            } else if (menu === "start") {
+                Qt.callLater(() => startPage.forceActiveFocus());
             }
         }
     }
@@ -200,6 +204,19 @@ PanelWindow {
                 height: root.startHeight
                 x: root.startX
                 enabled: root.launcherOpen && root.shownMenu === "start"
+                focus: root.launcherOpen && root.shownMenu === "start"
+
+                // Start has no text field of its own. Typing moves to Search
+                // immediately and carries the first character across the slide.
+                Keys.enabled: true
+                Keys.onPressed: event => {
+                    if (!root.launcherOpen || root.shownMenu !== "start") return;
+                    if (event.text.length === 0) return;
+                    if (event.modifiers
+                        & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
+                    LM.LuminDockState.beginSearch(event.text);
+                    event.accepted = true;
+                }
 
                 LM.LuminStartMenu {
                     anchors.fill: parent

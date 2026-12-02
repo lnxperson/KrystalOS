@@ -21,8 +21,18 @@ for module in "${luminos_root}"/config/quickshell/common/*.qml; do
     install -Dm644 "${module}" \
         "${destdir}/etc/xdg/quickshell/common/$(basename -- "${module}")"
 done
-install -Dm644 "${luminos_root}/config/quickshell/wallpapers/default.jpg" \
-    "${destdir}/etc/xdg/quickshell/wallpapers/default.jpg"
+# Bundled LuminOS artwork. Keeping it in one directory lets the future
+# Settings app replace a single file without editing any QML view.
+for icon in "${luminos_root}"/config/quickshell/icons/*; do
+    install -Dm644 "${icon}" \
+        "${destdir}/etc/xdg/quickshell/icons/$(basename -- "${icon}")"
+done
+for wallpaper in "${luminos_root}"/config/quickshell/wallpapers/*; do
+    install -Dm644 "${wallpaper}" \
+        "${destdir}/etc/xdg/quickshell/wallpapers/$(basename -- "${wallpaper}")"
+done
+# Old single-wallpaper builds must not keep an unreferenced image behind.
+rm -f -- "${destdir}/etc/xdg/quickshell/wallpapers/default.jpg"
 install -Dm644 "${luminos_root}/config/glass.conf" \
     "${destdir}/etc/xdg/luminos/glass.conf"
 install -Dm644 "${luminos_root}/config/gtk/gtk.css" \
@@ -37,6 +47,8 @@ for qml in "${luminos_root}"/config/kwin/decorations/luminos/contents/ui/*.qml; 
     install -Dm644 "${qml}" \
         "${destdir}/usr/share/kwin/decorations/luminos/contents/ui/$(basename -- "${qml}")"
 done
+# The KWin decoration reads the shared icon directory installed above, so
+# bundled app artwork still has one replaceable source.
 # FrameSvg needs this nine-slice mask to hand KWin a QRegion for backdrop blur.
 install -Dm644 "${luminos_root}/config/kwin/decorations/luminos/contents/ui/mask.svg" \
     "${destdir}/usr/share/kwin/decorations/luminos/contents/ui/mask.svg"

@@ -14,6 +14,8 @@ LM.DecoratedWindow {
 
     property var modelData
     screen: modelData
+    appId: "calculator"
+    startsClosed: true
 
     title: "Lumin Calculator"
     minimumSize: Qt.size(300, 340)

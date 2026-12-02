@@ -20,10 +20,27 @@ Scope {
         function open(menu: string): void { LM.LuminDockState.open(menu); }
         function toggle(menu: string): void { LM.LuminDockState.toggle(menu); }
         function close(): void { LM.LuminDockState.close(); }
+        function launch(app: string): void { LM.LuminNativeApps.launch(app); }
+    }
+
+    // Persistent native windows restore themselves through LuminNativeApps.
+    // Viewer is session-based, so the shell creates an untitled session here.
+    Connections {
+        target: LM.LuminNativeApps
+        function onLaunchRequested(appId) {
+            if (appId === "viewer") LM.Viewer.openBlank();
+        }
     }
 
     // Real installed applications are discovered from XDG desktop entries.
     LM.LuminAppScanner {}
+
+    // Start's Recommended section uses the real XDG recently-used list.
+    LM.LuminRecentScanner {}
+
+    // Apps pinned from Start's context menu persist beside the three shell
+    // controls in the dock.
+    LM.LuminDockPinsStore {}
 
     // Same card, flat styling via LM.Palette/LM.Environment in Light Mode.
     Variants {

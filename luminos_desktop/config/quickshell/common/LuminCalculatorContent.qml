@@ -470,11 +470,23 @@ Item {
             height: LM.Metrics.barHeight
         }
 
-        Text {
+        LM.LuminIcon {
+            id: titleIcon
             visible: !window.nativeDecorations
             anchors {
                 left: parent.left
                 leftMargin: LM.Metrics.spaceMd
+                verticalCenter: titleStrip.verticalCenter
+            }
+            name: "calculator"
+            size: 26
+        }
+
+        Text {
+            visible: !window.nativeDecorations
+            anchors {
+                left: titleIcon.right
+                leftMargin: LM.Metrics.spaceSm
                 verticalCenter: titleStrip.verticalCenter
             }
             text: "Lumin Calculator"

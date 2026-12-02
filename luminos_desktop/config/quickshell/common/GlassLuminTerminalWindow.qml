@@ -14,6 +14,8 @@ LM.DecoratedWindow {
 
     property var modelData
     screen: modelData
+    appId: "terminal"
+    startsClosed: true
 
     title: "Lumin Terminal"
     minimumSize: Qt.size(420, 220)

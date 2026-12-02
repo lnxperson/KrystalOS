@@ -169,6 +169,14 @@ grep -q 'LM.Palette.pillTint' "${explorer}" \
 listing_block="$(sed -n '/id: listingPanel/,/clip: true/p' "${explorer}")"
 grep -q 'leftMargin: LM.Metrics.spaceSm' <<<"${listing_block}" \
     || fail "right file list gap does not match the Pinned/Drives gap"
+grep -q 'LM.LuminHoverBackplate' "${explorer}" \
+    || fail "file rows have no shared hover backplate"
+grep -q 'listingPanel.hoveredIndex' "${explorer}" \
+    || fail "file rows do not track the hovered entry"
+hover_backplate="${glass_dir}/LuminHoverBackplate.qml"
+grep -q 'property bool hovered' "${hover_backplate}" \
+    && grep -q 'opacity: backplate.active ? 0.9' "${hover_backplate}" \
+    || fail "shared hover backplate has no subtle hover/active states"
 address_block="$(sed -n '/id: addressField/,/^                }/p' "${explorer}")"
 grep -q 'radius: LM.Metrics.radius' <<<"${address_block}" \
     || fail "address bar corner rounding does not match the glass sections"
@@ -225,18 +233,33 @@ grep -q 'mapToItem(surface' "${explorer}" \
     || fail "context menu must not follow the global pointer"
 ! grep -q '^[[:space:]]*visible: false' "${glass_dir}/FilesContextMenu.qml" \
     || fail "context menu uses an unoverridable literal visible binding"
-grep -q 'property bool open' "${glass_dir}/FilesContextMenu.qml" \
+context_window="${glass_dir}/LuminContextMenuWindow.qml"
+grep -q 'property bool open' "${context_window}" \
     || fail "context menu has no writable open state"
-grep -q 'visible: menu.open' "${glass_dir}/FilesContextMenu.qml" \
+grep -q 'visible: root.open' "${context_window}" \
     || fail "context menu visibility does not follow its open state"
 grep -q 'visible: contextMenu.open' "${explorer}" \
     || fail "context menu layer does not follow its open state"
 context_menu="${glass_dir}/FilesContextMenu.qml"
-grep -Fq 'LM.Environment.glass' "${context_menu}" \
+grep -q 'LM.LuminContextMenuWindow' "${context_menu}" \
+    || fail "file context menu does not use the shared popup surface"
+grep -q 'LM.LuminContextMenuWindow' "${glass_dir}/LuminStartContextMenu.qml" \
+    || fail "Start context menu does not use the shared popup surface"
+grep -Fq 'LM.Environment.glass' "${context_window}" \
     || fail "context menu does not follow the glass mode"
-grep -Fq 'LM.Palette.pillTint : LM.Palette.surface' "${context_menu}" \
-    || fail "context menu does not use the translucent glass pill tint"
-grep -q 'LM.FilesContextAction' "${context_menu}" \
+grep -Fq 'LM.Palette.titleBarTint : LM.Palette.surface' "${context_window}" \
+    || fail "context menu does not use the titlebar glass tint"
+grep -q 'BackgroundEffect.blurRegion' "${context_window}" \
+    && grep -q 'item: surface' "${context_window}" \
+    || fail "context menu does not get titlebar-style backdrop blur"
+grep -q 'anchor.item: root.anchorItem' "${context_window}" \
+    && grep -q 'anchor.updateAnchor()' "${context_window}" \
+    || fail "context menu popup is not anchored to its parent surface"
+grep -q 'grabFocus: true' "${context_window}" \
+    || fail "context menu popup cannot dismiss itself on an outside click"
+grep -q 'onHovered: root.selectedIndex = index' "${context_window}" \
+    || fail "context menu hover does not follow the keyboard selection"
+grep -q 'LM.FilesContextAction' "${context_window}" \
     || fail "context menu has no action rows"
 grep -q 'Open Folder' "${context_menu}" \
     || fail "context menu cannot open a folder"
@@ -264,7 +287,7 @@ grep -q 'Qt.RightButton' "${glass_dir}/FilesSideLink.qml" \
     || fail "sidebar links do not accept right clicks"
 grep -q 'explorer.showLinkMenu' "${glass_dir}/FilesSideLink.qml" \
     || fail "sidebar right clicks do not open their menu"
-grep -q 'Keys.onPressed' "${context_menu}" \
+grep -q 'Keys.onPressed' "${context_window}" \
     || fail "context menu cannot be dismissed with Escape"
 context_action="${glass_dir}/FilesContextAction.qml"
 grep -q 'signal triggered()' "${context_action}" \
@@ -317,7 +340,7 @@ grep -Fq 'label: "Delete"' "${context_menu}" \
     || fail "context menu has no delete action"
 grep -q 'property bool enabled' "${context_action}" \
     || fail "context menu rows cannot be disabled"
-grep -Fq 'enabled: modelData.enabled !== false' "${context_menu}" \
+grep -Fq 'enabled: modelData.enabled !== false' "${context_window}" \
     || fail "context menu does not pass row enabled state"
 grep -q 'property string clipboardPath' "${explorer}" \
     || fail "file explorer cannot stage a copied file"
@@ -692,6 +715,10 @@ grep -q 'root.startSystemResize(edges)' "${decorated}" \
     || fail "Normal Mode app base cannot start a compositor resize"
 grep -q 'org.quickshell' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
     || fail "KWin bridge does not recognise native LuminOS toplevels"
+grep -q 'print("OFNATIVE "' "${luminos_root}/config/kwin/luminos-window-bridge.js" \
+    || fail "KWin bridge does not expose native window ids for activation"
+grep -q 'function activateNative(title)' "${glass_dir}/WindowModel.qml" \
+    || fail "shell cannot activate a native LuminOS window by title"
 grep -q 'Placement=Smart' "${luminos_root}/bin/luminos-session" \
     || fail "Normal Mode does not spread native apps out with Smart placement"
 ! grep -q 'positionrule=' "${luminos_root}/bin/luminos-session" \
@@ -708,6 +735,8 @@ grep -q 'LM.MovableWindow' "${glass_dir}/HelloCardWindow.qml" \
 dock_settings="${glass_dir}/LuminDockSettings.qml"
 dock_state="${glass_dir}/LuminDockState.qml"
 dock_apps="${glass_dir}/LuminDockApps.qml"
+dock_pins="${glass_dir}/LuminDockPins.qml"
+dock_pins_store="${glass_dir}/LuminDockPinsStore.qml"
 dock="${glass_dir}/LuminDock.qml"
 dock_window="${glass_dir}/LuminDockWindow.qml"
 flyout="${glass_dir}/LuminLauncherWindow.qml"
@@ -719,6 +748,18 @@ grep -q 'property real height' "${dock_settings}" \
     || fail "dock height is not configurable"
 grep -q 'property real edgeMargin' "${dock_settings}" \
     || fail "dock edge margin is not configurable"
+grep -q 'property real height: 68' "${dock_settings}" \
+    && grep -q 'property real backplateSize: 52' "${dock_settings}" \
+    && grep -q 'property real iconSize: 38' "${dock_settings}" \
+    && grep -q 'property real iconRadius: 15' "${dock_settings}" \
+    || fail "dock icon and backplate balance was not updated"
+grep -q 'width: LM.LuminDockSettings.backplateSize' "${dock}" \
+    && grep -q 'size: LM.LuminDockSettings.iconSize' "${dock}" \
+    && ! grep -q 'size: parent.width \*' "${dock}" \
+    || fail "dock artwork and backplate sizes are not independent"
+grep -q 'radius: LM.LuminDockSettings.iconRadius' "${dock}" \
+    && ! grep -q 'radius: width / 2' "${dock}" \
+    || fail "dock icon backplates are still circles"
 grep -q 'function toggle' "${dock_state}" \
     || fail "dock overlays have no shared toggle state"
 grep -q 'previousMenu' "${dock_state}" \
@@ -729,6 +770,27 @@ grep -Fq '"start"' "${dock_apps}" \
     && grep -Fq '"search"' "${dock_apps}" \
     && grep -Fq '"dashboard"' "${dock_apps}" \
     || fail "dock is missing its three placeholder entries"
+grep -q 'pragma Singleton' "${dock_pins}" \
+    && grep -q 'function pin(app)' "${dock_pins}" \
+    && grep -q 'function unpin(app)' "${dock_pins}" \
+    && grep -q 'function serialize()' "${dock_pins}" \
+    && grep -q 'LUMINOS_USER_CONFIG_HOME' "${dock_pins}" \
+    && grep -q 'XDG_CONFIG_HOME' "${dock_pins}" \
+    || fail "dock pins have no persistent shared model"
+grep -q 'FileView' "${dock_pins_store}" \
+    && grep -q 'onStoreRequested' "${dock_pins_store}" \
+    && grep -q 'pinsFile.setText(LM.LuminDockPins.serialize())' "${dock_pins_store}" \
+    || fail "dock pins are not saved to disk"
+grep -q 'LM.LuminDockPinsStore {}' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    && grep -q 'LM.LuminDockPinsStore {}' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "shells do not load persisted dock pins"
+grep -q 'LM.LuminDockApps.dockEntries' "${dock}" \
+    && grep -q 'concat(LM.LuminDockPins.entries)' "${dock}" \
+    && grep -q 'LM.LuminAppModel.launch(modelData)' "${dock}" \
+    && grep -q 'LM.LuminNativeApps.launch(modelData.nativeId)' "${dock}" \
+    || fail "dock does not place pinned apps after the three shell controls"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
 ! grep -q 'AnchorChanges' "${dock}" \
@@ -783,20 +845,180 @@ grep -q 'color: LM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
 grep -q 'LM.LuminStartMenu' "${flyout}" \
     || fail "launcher does not host the Start menu"
 start_menu="${glass_dir}/LuminStartMenu.qml"
+start_context_menu="${glass_dir}/LuminStartContextMenu.qml"
 app_model="${glass_dir}/LuminAppModel.qml"
 grep -q 'model: LM.LuminAppModel.apps' "${start_menu}" \
     || fail "Start menu does not render installed applications"
 grep -q 'LM.LuminAppModel.launch(modelData)' "${start_menu}" \
     || fail "Start menu app tiles do not launch desktop entries"
+grep -q 'columns: 8' "${start_menu}" \
+    && grep -q '(appGrid.width - appGrid.spacing \* 7) / 8' "${start_menu}" \
+    && grep -q 'size: 18' "${start_menu}" \
+    || fail "Start menu does not use eight compact apps per row"
 ! grep -q -E 'Gallery|Weather|Package Store|Notes|"Account"|"Documents"|"Pictures"' \
     "${start_menu}" "${glass_dir}/LuminSearch.qml" "${glass_dir}/LuminDashboard.qml" \
     || fail "a fake app name is still hard-coded in a launcher view"
+grep -q 'text: "Pinned apps"' "${start_menu}" \
+    && grep -q 'text: "All apps"' "${start_menu}" \
+    && grep -q 'text: "Recommended"' "${start_menu}" \
+    || fail "Start menu has no Windows-style Pinned and Recommended sections"
+grep -q 'model: LM.LuminRecentModel.files' "${start_menu}" \
+    && grep -q 'LM.LuminRecentModel.launch(modelData.path)' "${start_menu}" \
+    && grep -q '"No recent files yet"' "${start_menu}" \
+    || fail "Recommended section does not use real recent files"
+for mouse in appMouse nativeMouse powerMouse recentMouse; do
+    grep -q "hovered: ${mouse}.containsMouse" "${start_menu}" \
+        || fail "Start icon backplate for ${mouse} is not hover-only"
+done
+grep -q 'LM.LuminHoverBackplate' "${start_menu}" \
+    || fail "Start menu does not use the shared hover backplate"
+! grep -q -E 'color: LM.Environment.glass \? "#24ffffff" : "#eceff3"|color: LM.Environment.glass \? "#14ffffff" : "#eceff3"' \
+    "${start_menu}" \
+    || fail "Start menu still draws permanent icon backplates"
+grep -q 'LM.LuminStartContextMenu' "${start_menu}" \
+    && grep -q 'acceptedButtons: Qt.LeftButton | Qt.RightButton' "${start_menu}" \
+    && grep -q 'contextMenu.show(point.x, point.y, modelData)' "${start_menu}" \
+    || fail "Start apps do not open a context menu on right-click"
+grep -q 'label: "Open"' "${start_context_menu}" \
+    && grep -q 'label: LM.LuminDockPins.isPinned(target) ? "Unpin from dock" : "Pin to dock"' \
+        "${start_context_menu}" \
+    && grep -q 'LM.LuminDockPins.toggle(target)' "${start_context_menu}" \
+    && grep -q 'label: "Open With…"' "${start_context_menu}" \
+    && grep -q '"Copy command"' "${start_context_menu}" \
+    || fail "Start context menu lacks real app actions or pin to dock"
+
+# Native LuminOS apps share one launch mechanism. Start shows them on the
+# bottom-left; the matching window base restores its surface in either mode.
+native_apps="${glass_dir}/LuminNativeApps.qml"
+grep -q 'pragma Singleton' "${native_apps}" \
+    && grep -q 'signal launchRequested' "${native_apps}" \
+    && grep -q 'function launch(appId)' "${native_apps}" \
+    || fail "native LuminOS apps have no shared launch state"
+for app_id in terminal files calculator viewer; do
+    grep -Fq "{ id: \"${app_id}\"" "${native_apps}" \
+        || fail "native app ${app_id} is missing from the shared registry"
+done
+grep -q 'model: LM.LuminNativeApps.apps' "${start_menu}" \
+    && grep -q 'LM.LuminNativeApps.launch(modelData.id)' "${start_menu}" \
+    || fail "Start does not show Lumin app shortcuts on its bottom-left"
+for window in GlassLuminTerminalWindow LuminTerminalWindow \
+              GlassLuminFilesWindow LuminFilesWindow \
+              GlassLuminCalculatorWindow LuminCalculatorWindow \
+              GlassLuminViewerWindow LuminViewerWindow; do
+    grep -q "appId: \"" "${glass_dir}/${window}.qml" \
+        || fail "${window} does not join the native app launch state"
+done
+# Terminal, Files and Calculator used to be open from boot, so their Start
+# icons looked dead. They must wait for the shortcut and then open or raise.
+grep -q 'property bool startsClosed' "${glass_dir}/DecoratedWindow.qml" \
+    && grep -q 'property bool startsClosed' "${glass_dir}/MovableWindow.qml" \
+    || fail "window bases cannot defer their first launch to Start"
+for window in GlassLuminTerminalWindow LuminTerminalWindow \
+              GlassLuminFilesWindow LuminFilesWindow \
+              GlassLuminCalculatorWindow LuminCalculatorWindow; do
+    grep -q 'startsClosed: true' "${glass_dir}/${window}.qml" \
+        || fail "${window} opens at boot instead of from its Start shortcut"
+done
+grep -q 'LM.WindowModel.activateNative(root.title)' "${glass_dir}/DecoratedWindow.qml" \
+    && grep -q 'root.requestActivate()' "${glass_dir}/DecoratedWindow.qml" \
+    && grep -q 'root.requestActivate()' "${glass_dir}/MovableWindow.qml" \
+    || fail "native app shortcuts do not open or raise the matching window"
+grep -q 'function openBlank' "${glass_dir}/Viewer.qml" \
+    || fail "Lumin Viewer has no untitled session for its Start shortcut"
+for mode in normal light; do
+    mode_shell="${luminos_root}/config/quickshell/luminos-${mode}/shell.qml"
+    grep -q 'function launch(app: string)' "${mode_shell}" \
+        && grep -q 'LM.Viewer.openBlank()' "${mode_shell}" \
+        || fail "${mode} shell does not handle native app launches"
+done
+
+# Typing anywhere on Start must hand the first character to Search. The token
+# in the shared state keeps that character from being lost during the slide.
+grep -q 'pendingSearchToken' "${dock_state}" \
+    && grep -q 'function beginSearch' "${dock_state}" \
+    || fail "dock state cannot carry a typed search character"
+grep -q 'Keys.onPressed' "${flyout}" \
+    && grep -q 'LM.LuminDockState.beginSearch(event.text)' "${flyout}" \
+    || fail "Start does not switch to Search when typing"
+grep -q 'appliedSearchToken' "${glass_dir}/LuminSearch.qml" \
+    && grep -q 'LM.LuminDockState.consumeSearchText()' "${glass_dir}/LuminSearch.qml" \
+    && grep -q 'input.cursorPosition = input.text.length' "${glass_dir}/LuminSearch.qml" \
+    || fail "Search does not apply the character typed on Start"
 
 # Installed applications must come from real XDG desktop entries, not a
 # hand-maintained model. Verify the scanner, the QML model and every view that
 # presents or launches applications.
 app_scan="${luminos_root}/bin/luminos-app-scan"
 app_icon="${glass_dir}/AppIcon.qml"
+
+# Bundled LuminOS artwork is the default. The registry keeps every icon and
+# wallpaper replaceable from one place for the future Settings app.
+icon_dir="${luminos_root}/config/quickshell/icons"
+wallpaper_dir="${luminos_root}/config/quickshell/wallpapers"
+for icon in luminoslogo luminsearch lumindashboard luminterminal \
+            lumincalculator luminfiles luminviewer luminsettings luminstore; do
+    [[ -f "${icon_dir}/${icon}.png" ]] || fail "missing bundled icon ${icon}.png"
+done
+for wallpaper in luminwallpaper_dark luminwallpaper_light; do
+    [[ -f "${wallpaper_dir}/${wallpaper}.jpg" ]] \
+        || fail "missing bundled wallpaper ${wallpaper}.jpg"
+done
+[[ ! -e "${wallpaper_dir}/default.jpg" ]] \
+    || fail "old default wallpaper is still shipped"
+icon_registry="${glass_dir}/LuminIcons.qml"
+grep -q 'start: "luminoslogo.png"' "${icon_registry}" \
+    || fail "luminoslogo.png is not the Start icon"
+grep -q 'function setIcon(' "${icon_registry}" \
+    && grep -q 'function setWallpaper(' "${icon_registry}" \
+    || fail "icon registry has no settings overrides"
+grep -q 'LM.LuminIcon' "${glass_dir}/LuminDock.qml" \
+    || fail "dock does not use the bundled default icons"
+grep -q 'LM.LuminIcons.wallpaper()' "${glass_dir}/WallpaperWindow.qml" \
+    || fail "wallpaper does not use the bundled default artwork"
+grep -q 'config/quickshell/icons' "${luminos_root}/install.sh" \
+    && grep -q 'config/quickshell/wallpapers' "${luminos_root}/install.sh" \
+    || fail "installer does not ship bundled artwork"
+grep -q 'SPDX-License-Identifier: GPL-2.0-only' \
+    "${luminos_root}/config/quickshell/ASSETS.md" \
+    || fail "bundled artwork has no license notice"
+
+# The bundled logos must be square canvases. A wide source canvas with padded
+# transparency made every dock icon render tiny inside its backplate.
+for icon_file in "${luminos_root}"/config/quickshell/icons/*.png; do
+    read -r icon_width icon_height <<<"$(file -b "${icon_file}" \
+        | sed -n 's/.* \([0-9][0-9]*\) x \([0-9][0-9]*\),.*/\1 \2/p')"
+    [[ "${icon_width}" == "${icon_height}" ]] \
+        || fail "bundled icon $(basename -- "${icon_file}") is not square: ${icon_width}x${icon_height}"
+done
+grep -q 'Image.PreserveAspectCrop' "${glass_dir}/LuminIcon.qml" \
+    && grep -q 'Image.PreserveAspectCrop' "${glass_dir}/AppIcon.qml" \
+    || fail "app icons do not crop their source canvas to the icon box"
+
+# LuminOS app titlebars use the bundled artwork in both modes. Light Mode
+# draws the icon inside its own title strip; Normal Mode uses a native KWin
+# frame that resolves the icon from the app title.
+decoration="${luminos_root}/config/kwin/decorations/luminos/contents/ui/main.qml"
+grep -q 'luminAppIcon' "${decoration}" \
+    && grep -q 'file:///etc/xdg/quickshell/icons/' "${decoration}" \
+    && grep -q 'width: 26' "${decoration}" \
+    && grep -q 'sourceSize: Qt.size(26, 26)' "${decoration}" \
+    || fail "KWin decoration cannot resolve bundled app icons at titlebar size"
+for icon in luminterminal luminfiles lumincalculator luminviewer; do
+    grep -q "${icon}.png" "${decoration}" \
+        || fail "KWin decoration has no mapping for ${icon}.png"
+done
+grep -q 'config/quickshell/icons' "${luminos_root}/install.sh" \
+    || fail "installer does not ship the shared titlebar icon directory"
+for pair in LuminTerminalContent:terminal LuminFilesContent:files \
+            LuminCalculatorContent:calculator LuminViewerContent:viewer; do
+    content="${pair%%:*}"
+    icon_name="${pair##*:}"
+    grep -q 'LM.LuminIcon' "${glass_dir}/${content}.qml" \
+        && grep -Fq "name: \"${icon_name}\"" "${glass_dir}/${content}.qml" \
+        && grep -A12 -F 'id: titleIcon' "${glass_dir}/${content}.qml" | grep -q 'size: 26' \
+        || fail "${content} titlebar has no 26 px bundled icon"
+done
+
 grep -q 'XDG_DATA_DIRS' "${app_scan}" \
     || fail "app scanner ignores XDG application directories"
 grep -q 'NoDisplay' "${app_scan}" \
@@ -812,8 +1034,32 @@ grep -q 'LM.LuminAppScanner {}' \
     && grep -q 'LM.LuminAppScanner {}' \
     "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
     || fail "shells do not scan installed applications"
+recent_model="${glass_dir}/LuminRecentModel.qml"
+recent_scanner="${glass_dir}/LuminRecentScanner.qml"
+grep -q 'pragma Singleton' "${recent_model}" \
+    && grep -q 'function addLine(line)' "${recent_model}" \
+    && grep -q 'function finish()' "${recent_model}" \
+    && grep -q 'LM.Viewer.open(path, target)' "${recent_model}" \
+    && grep -q '"/usr/bin/xdg-open", path' "${recent_model}" \
+    || fail "Recommended has no real-file model and xdg-open fallback"
+grep -q 'recently-used.xbel' "${recent_scanner}" \
+    && grep -q 'LM.LuminRecentModel.addLine' "${recent_scanner}" \
+    && grep -q 'LM.LuminRecentModel.finish()' "${recent_scanner}" \
+    || fail "Recommended does not read the real XDG recent-file list"
+grep -q 'LM.LuminRecentScanner {}' \
+    "${luminos_root}/config/quickshell/luminos-normal/shell.qml" \
+    && grep -q 'LM.LuminRecentScanner {}' \
+    "${luminos_root}/config/quickshell/luminos-light/shell.qml" \
+    || fail "shells do not scan real recent files"
+grep -q 'LM.LuminIcons.appIcon' "${app_icon}" \
+    && grep -q 'LM.LuminIcons.path' "${app_icon}" \
+    || fail "app icons do not prefer bundled LuminOS artwork"
 grep -q 'Quickshell.iconPath' "${app_icon}" \
     || fail "installed app icons do not use the system icon theme"
+grep -q 'desktopId: modelData.id' "${start_menu}" \
+    && grep -q 'desktopId: modelData.id' "${glass_dir}/LuminSearch.qml" \
+    && grep -q 'desktopId: modelData.id' "${glass_dir}/LuminDashboard.qml" \
+    || fail "launcher views do not pass desktop IDs for native app icons"
 grep -q 'LM.LuminAppModel.apps.filter' "${glass_dir}/LuminSearch.qml" \
     && grep -q 'LM.LuminAppModel.apps.filter' "${glass_dir}/LuminDashboard.qml" \
     && grep -q 'LM.LuminAppModel.launch(modelData)' "${glass_dir}/LuminSearch.qml" \
@@ -881,6 +1127,15 @@ grep -Fq '"name":"Other App"' <<<"${app_scan_output}" \
 ! grep -q -E 'Hidden App|System Copy|Missing App' <<<"${app_scan_output}" \
     || fail "app scanner returned a hidden, duplicate or unavailable application"
 
+# Emit every desktop entry twice so the shared model must deduplicate it before
+# any view can render the same app multiple times.
+cat >"${app_scan_root}/duplicate-scan.sh" <<SCAN
+#!/usr/bin/env bash
+output="\$("${app_scan}")"
+printf '%s\n%s\n' "\${output}" "\${output}"
+SCAN
+chmod +x "${app_scan_root}/duplicate-scan.sh"
+
 app_state_dir="$(mktemp -d)"
 ln -s "${glass_dir}" "${app_state_dir}/common"
 cat >"${app_state_dir}/shell.qml" <<'QML'
@@ -909,12 +1164,110 @@ app_state_output="$(
         LANG=C XDG_CURRENT_DESKTOP=LuminOS \
         XDG_DATA_HOME="${app_scan_root}/user" \
         XDG_DATA_DIRS="${app_scan_root}/system" \
-        LUMINOS_APP_SCAN="${app_scan}" \
+        LUMINOS_APP_SCAN="${app_scan_root}/duplicate-scan.sh" \
         qs -p "${app_state_dir}/shell.qml" -vv 2>&1 || true
 )"
 rm -rf "${app_state_dir}" "${app_scan_root}"
 grep -Fq '[APPS] ready=true count=2 first=Other App' <<<"${app_state_output}" \
     || fail "QML application model did not load real desktop entries: ${app_state_output}"
+
+# Recommended must parse the real XDG bookmark format, not a hard-coded list.
+recent_root="$(mktemp -d)"
+mkdir -p "${recent_root}/user"
+cat >"${recent_root}/user/recently-used.xbel" <<'XBEL'
+<?xml version="1.0" encoding="UTF-8"?>
+<xbel version="1.0">
+  <bookmark href="file:///tmp/opencode/first%20note.txt" visited="2026-11-20T10:00:00Z"><info/></bookmark>
+  <bookmark href="file:///tmp/opencode/second.jpg" visited="2026-11-21T10:00:00Z"><info/></bookmark>
+</xbel>
+XBEL
+recent_state_dir="$(mktemp -d)"
+ln -s "${glass_dir}" "${recent_state_dir}/common"
+cat >"${recent_state_dir}/shell.qml" <<'QML'
+import QtQuick
+import QtQml
+import qs.common as LM
+
+Item {
+    LM.LuminRecentScanner {}
+
+    Timer {
+        interval: 1000
+        running: true
+        onTriggered: {
+            const first = LM.LuminRecentModel.files.length
+                ? LM.LuminRecentModel.files[0]
+                : { name: "none", path: "none" };
+            console.log("[RECENT] ready=" + LM.LuminRecentModel.ready
+                + " count=" + LM.LuminRecentModel.files.length
+                + " first=" + first.name + " path=" + first.path);
+            Qt.quit();
+        }
+    }
+}
+QML
+recent_state_output="$(
+    timeout 10 env NO_COLOR=1 QT_QPA_PLATFORM=offscreen \
+        XDG_DATA_HOME="${recent_root}/user" \
+        HOME="${recent_root}" \
+        qs -p "${recent_state_dir}/shell.qml" -vv 2>&1 || true
+)"
+rm -rf "${recent_state_dir}" "${recent_root}"
+grep -Fq '[RECENT] ready=true count=2 first=second.jpg path=/tmp/opencode/second.jpg' \
+    <<<"${recent_state_output}" \
+    || fail "QML recent model did not parse real bookmarks: ${recent_state_output}"
+
+# Start's Pin to dock action must append both installed and native apps, then
+# remove them again without disturbing the shared dock state.
+pins_root="$(mktemp -d)"
+pins_state_dir="$(mktemp -d)"
+ln -s "${glass_dir}" "${pins_state_dir}/common"
+cat >"${pins_state_dir}/shell.qml" <<'QML'
+import QtQuick
+import qs.common as LM
+
+Item {
+    LM.LuminDockPinsStore {}
+
+    Timer {
+        interval: 800
+        running: true
+        onTriggered: {
+            const app = {
+                id: "sample.desktop",
+                name: "Sample App",
+                icon: "utilities-terminal",
+                desktopFile: "/tmp/opencode/sample.desktop",
+                exec: "sample %U"
+            };
+            const nativeApp = { id: "terminal", name: "Lumin Terminal", icon: "terminal" };
+            LM.LuminDockPins.pin(app);
+            LM.LuminDockPins.pin(nativeApp);
+            const stored = LM.LuminDockPins.serialize().indexOf("native:terminal") >= 0;
+            console.log("[PINS] count=" + LM.LuminDockPins.entries.length
+                + " first=" + LM.LuminDockPins.entries[0].id
+                + " second=" + LM.LuminDockPins.entries[1].id
+                + " stored=" + stored);
+            LM.LuminDockPins.unpin(app);
+            LM.LuminDockPins.unpin(nativeApp);
+            console.log("[PINS] removed=" + LM.LuminDockPins.entries.length);
+            Qt.quit();
+        }
+    }
+}
+QML
+pins_state_output="$(
+    timeout 10 env NO_COLOR=1 QT_QPA_PLATFORM=offscreen \
+        XDG_CONFIG_HOME="${pins_root}/config" \
+        HOME="${pins_root}" \
+        qs -p "${pins_state_dir}/shell.qml" -vv 2>&1 || true
+)"
+rm -rf "${pins_state_dir}" "${pins_root}"
+grep -Fq '[PINS] count=2 first=sample.desktop second=native:terminal stored=true' \
+    <<<"${pins_state_output}" \
+    || fail "QML dock pins did not append real apps: ${pins_state_output}"
+grep -Fq '[PINS] removed=0' <<<"${pins_state_output}" \
+    || fail "QML dock pins did not unpin real apps: ${pins_state_output}"
 
 grep -q 'kind: "power"' "${start_menu}" \
     && grep -q 'right: parent.right' "${start_menu}" \
@@ -926,6 +1279,15 @@ grep -q 'active: root.launcherOpen && root.shownMenu === "search"' "${flyout}" \
 grep -q 'property bool active' "${glass_dir}/LuminSearch.qml" \
     && grep -q 'focus: root.active' "${glass_dir}/LuminSearch.qml" \
     || fail "Search can steal focus while inactive"
+[[ "$(grep -c 'Repeater {' "${glass_dir}/LuminSearch.qml")" -eq 1 ]] \
+    && grep -q 'model: root.results' "${glass_dir}/LuminSearch.qml" \
+    || fail "Search renders installed apps through more than one result list"
+! grep -q 'Best match' "${glass_dir}/LuminSearch.qml" \
+    || fail "Search still has a duplicate top-match section"
+grep -q 'size: 16' "${glass_dir}/LuminSearch.qml" \
+    || fail "Search result icons were not made smaller"
+grep -q 'LM.LuminHoverBackplate' "${glass_dir}/LuminSearch.qml" \
+    || fail "Search results have no shared hover backplate"
 grep -q 'sequence: "Escape"' "${flyout}" \
     || fail "launcher cannot be closed with Escape"
 grep -q 'BackgroundEffect.blurRegion' \
@@ -1048,6 +1410,13 @@ import QtQuick
 import qs.common as LM
 
 Item {
+    LM.LuminSearch {
+        id: searchView
+        width: 300
+        height: 300
+        active: false
+    }
+
     Component.onCompleted: {
         console.log("[DOCK] initial=" + LM.LuminDockState.menu);
         LM.LuminDockState.toggle("start");
@@ -1060,6 +1429,19 @@ Item {
         console.log("[DOCK] close=" + LM.LuminDockState.menu);
         console.log("[DOCK] edge=" + LM.LuminDockSettings.edge
             + " height=" + LM.LuminDockSettings.height);
+
+        console.log("[NATIVE] launched=" + LM.LuminNativeApps.launch("terminal")
+            + " last=" + LM.LuminNativeApps.lastLaunch
+            + " count=" + LM.LuminNativeApps.launchCount);
+        console.log("[NATIVE] rejected=" + LM.LuminNativeApps.launch("fake-app"));
+
+        LM.LuminDockState.beginSearch("term");
+        console.log("[SEARCH] pending=" + LM.LuminDockState.pendingSearchText
+            + " menu=" + LM.LuminDockState.menu);
+        searchView.active = true;
+        searchView.takeFocus();
+        console.log("[SEARCH] query=" + searchView.query
+            + " pending-after=" + LM.LuminDockState.pendingSearchText);
         Qt.quit();
     }
 }
@@ -1070,14 +1452,18 @@ dock_state_output="$(
 )"
 rm -rf "${dock_state_dir}"
 for expected in \
-    'initial=none' \
-    'toggle-start=start' \
-    'toggle-start-again=none' \
-    'open-search=search' \
-    'close=none' \
-    'edge=bottom height=64'; do
-    grep -Fq "[DOCK] ${expected}" <<<"${dock_state_output}" \
-        || fail "dock state mismatch (${expected}): ${dock_state_output}"
+    '[DOCK] initial=none' \
+    '[DOCK] toggle-start=start' \
+    '[DOCK] toggle-start-again=none' \
+    '[DOCK] open-search=search' \
+    '[DOCK] close=none' \
+    '[DOCK] edge=bottom height=68' \
+    '[NATIVE] launched=true last=terminal count=1' \
+    '[NATIVE] rejected=false' \
+    '[SEARCH] pending=term menu=search' \
+    '[SEARCH] query=term pending-after='; do
+    grep -Fq "${expected}" <<<"${dock_state_output}" \
+        || fail "shared state mismatch (${expected}): ${dock_state_output}"
 done
 
 if command -v qmllint >/dev/null 2>&1; then
@@ -1110,12 +1496,18 @@ for mode in normal light; do
                       LuminFilesWindow LuminFilesContent \
                       GlassLuminFilesWindow FilesSideLink FilesSidebarSection \
                       FilesPinnedSection FilesContextMenu FilesContextAction \
+                      LuminHoverBackplate \
+                      LuminContextMenuWindow \
                       FileIcons FileIcon LuminDockSettings LuminDockState \
-                      LuminDockApps LuminAppModel LuminAppScanner AppIcon DockIcon DockTooltip LuminDock \
+                      LuminDockApps LuminDockPins LuminDockPinsStore \
+                      LuminNativeApps LuminAppModel LuminAppScanner \
+                      LuminRecentModel LuminRecentScanner \
+                       LuminIcons LuminIcon \
+                      AppIcon DockIcon DockTooltip LuminDock \
                       LuminDockWindow GlassLuminDockWindow LuminLauncherWindow \
                       GlassLuminLauncherWindow \
                       LuminFlyoutCatcherWindow LuminOverlayWindow \
-                      LuminStartMenu LuminSearch LuminDashboard \
+                      LuminStartMenu LuminStartContextMenu LuminSearch LuminDashboard \
                       LuminDashboardWindow GlassLuminDashboardWindow; do
             grep -q "Scanning qml file .*${module}.qml" <<<"${output}" \
                 || fail "${mode} did not discover ${module}: ${output}"

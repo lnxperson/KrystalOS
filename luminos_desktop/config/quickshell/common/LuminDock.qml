@@ -12,6 +12,9 @@ Item {
     id: root
 
     readonly property alias dockItem: dockFrame
+    // The three shell controls always stay first; user pins append to their right.
+    readonly property var entries: LM.LuminDockApps.dockEntries
+        .concat(LM.LuminDockPins.entries)
     readonly property real contentWidth: row.implicitWidth + dockFrame.padding * 2
     readonly property real contentHeight: row.implicitHeight + dockFrame.padding * 2
 
@@ -34,27 +37,30 @@ Item {
         Grid {
             id: row
             anchors.centerIn: parent
-            columns: dockFrame.vertical ? 1 : LM.LuminDockApps.dockEntries.length
-            rows: dockFrame.vertical ? LM.LuminDockApps.dockEntries.length : 1
+            columns: dockFrame.vertical ? 1 : root.entries.length
+            rows: dockFrame.vertical ? root.entries.length : 1
             spacing: LM.LuminDockSettings.spacing
 
             Repeater {
-                model: LM.LuminDockApps.dockEntries
+                model: root.entries
 
                 Item {
                     id: cell
-                    width: LM.LuminDockSettings.iconSize + LM.Metrics.spaceSm
-                    height: LM.LuminDockSettings.iconSize + LM.Metrics.spaceSm
+                    width: Math.max(LM.LuminDockSettings.backplateSize,
+                                    LM.LuminDockSettings.iconSize) + LM.Metrics.spaceSm
+                    height: width
 
-                    property bool active: LM.LuminDockState.menu === modelData.menu
+                    property bool active: !!modelData.menu
+                        && LM.LuminDockState.menu === modelData.menu
+                    property bool bundledIcon: !!modelData.menu || !!modelData.nativeId
                     property bool hovered: buttonMouse.containsMouse
 
                     Rectangle {
                         id: buttonSurface
                         anchors.centerIn: parent
-                        width: LM.LuminDockSettings.iconSize
+                        width: LM.LuminDockSettings.backplateSize
                         height: width
-                        radius: width / 2
+                        radius: LM.LuminDockSettings.iconRadius
                         color: cell.active || cell.hovered
                             ? LM.Palette.accent : LM.Palette.controlHover
                         opacity: cell.active || cell.hovered ? 0.9 : 0.6
@@ -67,12 +73,21 @@ Item {
                             }
                         }
 
-                        LM.DockIcon {
+                        LM.LuminIcon {
                             anchors.centerIn: parent
-                            kind: modelData.icon
-                            size: parent.width * 0.52
+                            visible: cell.bundledIcon
+                            name: modelData.nativeId || modelData.icon
+                            size: LM.LuminDockSettings.iconSize
                             iconColor: cell.active || cell.hovered
                                 ? LM.Palette.surface : LM.Palette.foreground
+                        }
+
+                        LM.AppIcon {
+                            anchors.centerIn: parent
+                            visible: !cell.bundledIcon
+                            icon: modelData.icon
+                            desktopId: modelData.desktopId || modelData.id
+                            size: LM.LuminDockSettings.iconSize
                         }
                     }
 
@@ -104,7 +119,15 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: LM.LuminDockState.toggle(modelData.menu)
+                        onClicked: {
+                            if (modelData.menu) {
+                                LM.LuminDockState.toggle(modelData.menu);
+                            } else if (modelData.nativeId) {
+                                LM.LuminNativeApps.launch(modelData.nativeId);
+                            } else {
+                                LM.LuminAppModel.launch(modelData);
+                            }
+                        }
                     }
                 }
             }

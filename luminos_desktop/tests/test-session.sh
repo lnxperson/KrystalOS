@@ -18,13 +18,31 @@ chmod 700 "${tmpdir}/runtime"
 cat >"${tmpdir}/fakebin/qs" <<EOF
 #!/usr/bin/env bash
 printf '%s\n' "\${XDG_CONFIG_HOME:-}" >"${tmpdir}/effective-config-home"
+printf '%s\n' "\${LUMINOS_USER_CONFIG_HOME:-}" >"${tmpdir}/user-config-home"
 if grep -q 'test-gtk-frame-rule' "\${XDG_CONFIG_HOME}/gtk-4.0/gtk.css" 2>/dev/null; then
     printf 'gtk-css-installed\n' >"${tmpdir}/gtk-css-installed"
 fi
 if grep -q 'user-gtk-css' "\${XDG_CONFIG_HOME}/gtk-4.0/luminos-user.css" 2>/dev/null; then
     printf 'user-gtk-css-preserved\n' >"${tmpdir}/user-gtk-css-preserved"
 fi
+printf '%s\n' "\${DISPLAY:-}" >"${tmpdir}/shell-display"
+printf '%s\n' "\${XAUTHORITY:-}" >"${tmpdir}/shell-xauthority"
 exit 0
+EOF
+cat >"${tmpdir}/fakebin/kwin_wayland_wrapper" <<EOF
+#!/usr/bin/env bash
+printf 'X-Server started on display :99\n'
+exec kwin_wayland "\$@"
+EOF
+cat >"${tmpdir}/fakebin/systemctl" <<EOF
+#!/usr/bin/env bash
+if [[ "\$*" == "--user show-environment" ]]; then
+    printf 'DISPLAY=:99\nXAUTHORITY=${tmpdir}/fake-xauth\n'
+fi
+EOF
+cat >"${tmpdir}/fakebin/busctl" <<'EOF'
+#!/usr/bin/env bash
+[[ "$*" == "--user status org.kde.KWinWrapper" ]]
 EOF
 cat >"${tmpdir}/fakebin/kwin_wayland" <<EOF
 #!/usr/bin/env bash
@@ -136,7 +154,8 @@ export LUMINOS_SWAY_CONFIG="${tmpdir}/sway-config"
 "${luminos_root}/bin/luminos-mode" set light >/dev/null
 
 run_session() {
-    rm -f -- "${tmpdir}/compositor"
+    rm -f -- "${tmpdir}/compositor" "${tmpdir}/shell-display" \
+        "${tmpdir}/shell-xauthority"
     "${luminos_root}/bin/luminos-session" >/dev/null 2>&1 || true
     cat "${tmpdir}/compositor" 2>/dev/null || printf 'none\n'
 }
@@ -147,6 +166,10 @@ grep -q "loadScript ${tmpdir}/config/kwin/luminos-window-bridge.js luminos_windo
     "${tmpdir}/qdbus-calls" || fail "KWin window bridge was not loaded"
 grep -q "Script7 org.kde.kwin.Script.run" "${tmpdir}/qdbus-calls" \
     || fail "KWin window bridge was not run"
+[[ "$(cat "${tmpdir}/shell-display" 2>/dev/null || true)" == ":99" ]] \
+    || fail "Quickshell did not inherit the Xwayland DISPLAY"
+[[ "$(cat "${tmpdir}/shell-xauthority" 2>/dev/null || true)" == "${tmpdir}/fake-xauth" ]] \
+    || fail "Quickshell did not inherit the Xwayland XAUTHORITY"
 rm -f -- "${tmpdir}/gtk-css-installed" "${tmpdir}/user-gtk-css-preserved" \
     "${tmpdir}/effective-config-home"
 [[ "$(LUMINOS_MODE=light run_session)" == "sway" ]] \
@@ -217,6 +240,8 @@ grep -q "${tmpdir}/config" "${tmpdir}/xdg-data-dirs" 2>/dev/null \
     || fail "the user's GTK CSS was not preserved"
 [[ "$(cat "${tmpdir}/effective-config-home" 2>/dev/null || true)" != "${tmpdir}/config" ]] \
     || fail "the session did not isolate XDG_CONFIG_HOME for GTK CSS"
+[[ "$(cat "${tmpdir}/user-config-home" 2>/dev/null || true)" == "${tmpdir}/config" ]] \
+    || fail "the session did not expose the real config home for persisted state"
 grep -q 'user-gtk-css' "${tmpdir}/config/gtk-4.0/gtk.css" \
     || fail "the user's real gtk.css was modified"
 
@@ -245,7 +270,7 @@ grep -Fq 'L 0 ${titleRow.height} Z' "${decoration_dir}/main.qml" \
     || fail "decoration bar bottom edge is not square"
 grep -q 'source: decoration.client.icon' "${decoration_dir}/main.qml" \
     || fail "decoration theme does not show the window icon next to the title"
-grep -q 'left: appIcon.right' "${decoration_dir}/main.qml" \
+grep -q 'left: iconSlot.right' "${decoration_dir}/main.qml" \
     || fail "window title is not placed next to the icon"
 grep -q 'width: 84' "${decoration_dir}/main.qml" \
     || fail "control pill does not have an explicit width"
@@ -298,6 +323,18 @@ grep -q 'libluminosbottomcornersEnabled=true' "${luminos_root}/bin/luminos-sessi
     || fail "LuminOS session does not enable the bottom-corner effect"
 grep -q 'LUMINOS_KWIN_EFFECT_DIR' "${luminos_root}/bin/luminos-session" \
     || fail "LuminOS session cannot find a development effect build"
+grep -q 'kwin_wayland_wrapper' "${luminos_root}/bin/luminos-session" \
+    || fail "LuminOS session does not use the KWin Xwayland socket wrapper"
+grep -q 'X-Server started on display' "${luminos_root}/bin/luminos-session" \
+    || fail "LuminOS session cannot discover the Xwayland display"
+grep -q -- '--xwayland-xauthority' "${luminos_root}/bin/luminos-session" \
+    || fail "LuminOS session cannot discover the Xwayland Xauthority file"
+grep -q 'export DISPLAY=' "${luminos_root}/bin/luminos-session" \
+    || fail "LuminOS session does not export DISPLAY to launched apps"
+grep -q '^xwayland enable$' "${luminos_root}/config/sway/config" \
+    || fail "Light Mode does not enable Xwayland"
+grep -q '^xorg-xwayland$' "${luminos_root}/packages.x86_64" \
+    || fail "Xwayland is missing from the desktop package list"
 grep -q '^extra-cmake-modules$' "${luminos_root}/packages.x86_64" \
     || fail "KWin effect build dependency is missing from the package list"
 grep -q '^qt6-multimedia$' "${luminos_root}/packages.x86_64" \

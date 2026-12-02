@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// One command row in Lumin Files' right-click menu.
+// One command row in a LuminOS right-click menu.
 import QtQuick
 import qs.common as LM
 
@@ -11,7 +11,10 @@ Item {
     property string label: ""
     property string hint: ""
     property bool enabled: true
+    property bool accent: false
+    property bool selected: false
     signal triggered()
+    signal hovered()
 
     width: parent ? parent.width : 200
     height: 30
@@ -19,23 +22,28 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 6
-        color: action.enabled && actionMouse.containsMouse
+        color: action.enabled && (actionMouse.containsMouse || action.selected)
             ? LM.Palette.controlHover : "transparent"
     }
 
     Text {
+        id: labelText
         anchors {
             left: parent.left
             leftMargin: LM.Metrics.spaceSm
+            right: hintText.left
+            rightMargin: LM.Metrics.spaceXs
             verticalCenter: parent.verticalCenter
         }
         text: action.label
-        color: LM.Palette.foreground
+        color: action.accent ? LM.Palette.accent : LM.Palette.foreground
         opacity: action.enabled ? 1 : 0.4
+        elide: Text.ElideRight
         font.pixelSize: 12
     }
 
     Text {
+        id: hintText
         anchors {
             right: parent.right
             rightMargin: LM.Metrics.spaceSm
@@ -53,6 +61,10 @@ Item {
         anchors.fill: parent
         enabled: action.enabled
         hoverEnabled: true
+        onEntered: {
+            if (action.enabled)
+                action.hovered();
+        }
         onClicked: action.triggered()
     }
 }

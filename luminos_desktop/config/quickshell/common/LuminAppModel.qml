@@ -31,8 +31,20 @@ Singleton {
     }
 
     function finish() {
-        root.collected.sort((a, b) => a.name.localeCompare(b.name));
-        root.apps = root.collected;
+        // A rescan can overlap a previous one, so never publish the same
+        // desktop entry twice even if the scanner emitted it more than once.
+        const unique = [];
+        const seen = new Set();
+        for (const app of root.collected) {
+            const key = app.id || app.desktopFile || app.name;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            unique.push(app);
+        }
+        unique.sort((a, b) => a.name.localeCompare(b.name));
+        root.collected = unique;
+        root.apps = unique;
         root.ready = true;
     }
 
