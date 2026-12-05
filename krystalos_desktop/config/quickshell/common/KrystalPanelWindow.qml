@@ -18,7 +18,7 @@ PanelWindow {
     // Reserve the top strip so maximized windows stop at the panel instead of
     // drawing underneath it.
     exclusionMode: ExclusionMode.Auto
-    exclusiveZone: KM.KrystalDockSettings.panelHeight
+    exclusiveZone: KM.KrystalPanelTheme.panelHeight
     focusable: false
     surfaceFormat.opaque: false
     color: "transparent"
@@ -29,7 +29,7 @@ PanelWindow {
         top: true
     }
 
-    implicitHeight: KM.KrystalDockSettings.panelHeight
+    implicitHeight: KM.KrystalPanelTheme.panelHeight
 
     readonly property alias panelItem: panel
 
@@ -45,5 +45,16 @@ PanelWindow {
         id: panelBlur
         item: panel
         radius: 0
+    }
+
+    Component.onCompleted: {
+        KM.KrystalPanelHost.barItem = panel;
+        KM.KrystalPanelHost.barWindow = root;
+    }
+    Component.onDestruction: {
+        if (KM.KrystalPanelHost.barItem === panel)
+            KM.KrystalPanelHost.barItem = null;
+        if (KM.KrystalPanelHost.barWindow === root)
+            KM.KrystalPanelHost.barWindow = null;
     }
 }

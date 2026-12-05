@@ -18,7 +18,6 @@ PanelWindow {
     visible: KM.KrystalDockState.menu === "start"
         || KM.KrystalDockState.menu === "search"
         || KM.KrystalDockState.dockContextOpen
-        || KM.KrystalDockState.panelPopup !== ""
 
     aboveWindows: true
     exclusionMode: ExclusionMode.Ignore
@@ -38,7 +37,6 @@ PanelWindow {
         onPressed: {
             KM.KrystalDockState.close();
             KM.KrystalDockState.closeDockContext();
-            KM.KrystalDockState.closePanelPopup();
         }
     }
 }

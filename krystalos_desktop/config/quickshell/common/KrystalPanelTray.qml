@@ -15,13 +15,12 @@ Rectangle {
     visible: itemCount > 0
 
     implicitWidth: row.implicitWidth + KM.Metrics.spaceSm
-    implicitHeight: 28
-    radius: 9
-    color: KM.Palette.controlHover
-    opacity: 0.72
+    implicitHeight: KM.KrystalPanelTheme.pillHeight
+    radius: KM.KrystalPanelTheme.controlRadius
+    color: KM.KrystalPanelTheme.pill
     border {
         width: 1
-        color: KM.Palette.pillBorder
+        color: KM.KrystalPanelTheme.pillBorder
     }
 
     Row {
@@ -58,12 +57,12 @@ Rectangle {
                     height: 18
                     radius: 9
                     visible: !trayImage.visible
-                    color: KM.Palette.controlHover
+                    color: KM.KrystalPanelTheme.hover
                     Text {
                         anchors.centerIn: parent
                         text: ((iconItem.modelData && iconItem.modelData.title)
                             || "?").slice(0, 1)
-                        color: KM.Palette.foreground
+                        color: KM.KrystalPanelTheme.text
                         font.pixelSize: 10
                     }
                 }

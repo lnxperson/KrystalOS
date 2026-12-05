@@ -365,15 +365,25 @@ A full-width panel sits above the first screen and reserves the top strip, so
 maximized windows stop below it. Each element sits in its own rounded pill. On
 the left are a placeholder app-launcher button and ten numbered workspaces;
 clicking a number switches the compositor desktop and the current one is
-highlighted. The centre holds the date and time; clicking it opens a month
-calendar that slides down from the panel and slides back up when dismissed. On
-the right are system-tray icons and a live CPU/RAM monitor. Tray icons open their
-DBusMenu in a popup, and the status monitor opens the quick-actions popup aligned
-under the right side of the panel. Quick actions place a 2x2 Network/Bluetooth
-box on the left and stacked Dark mode and Focus toggles on the right, followed by
-volume and brightness sliders and Screenshot, Settings, Lock and Power buttons.
-The toggles and action buttons are placeholders for now. The calendar and
-quick-actions cards use the same backdrop blur as the titlebars and dock.
+highlighted. The centre holds the date and time; clicking it opens the cyan1de
+calendar layout: a large clock and date header, a Monday-first month grid, a
+notification column and a media footer. It slides out of the panel and back into
+it when dismissed. On the right are system-tray icons and a live CPU/RAM monitor.
+Tray icons open their DBusMenu in a popup, and the status monitor opens the
+quick-actions popup aligned under the right side of the panel. Quick actions
+place a 2x2 Network/Bluetooth box on the left and stacked Dark mode and Focus
+toggles on the right, followed by volume and brightness sliders and Screenshot,
+Settings, Lock and Power buttons. The toggles and action buttons are placeholders
+for now. The calendar and quick-actions cards use the same backdrop blur as the
+titlebars and dock.
+
+Panel geometry, colours and motion live in `KrystalPanelTheme.qml`; the calendar
+is split into `KrystalPanelCalendarGrid`, `KrystalPanelNotifications` and
+`KrystalPanelMedia`, and the quick actions use reusable slider and tile
+components. This keeps the views independent of the tokens the Settings app will
+eventually edit. Opening uses a 150 ms opacity/scale/offset reveal; closing uses
+90 ms and the workspace marker slides between cells over 150 ms, matching the
+cyan1de motion language.
 
 `krystalos-workspaces` abstracts KWin virtual desktops and sway workspaces, and
 `krystalos-status` streams CPU and memory percentages from `/proc`. The panel

@@ -19,11 +19,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: KM.Palette.controlHover
+        color: KM.KrystalPanelTheme.hover
         opacity: 0.72
         border {
             width: 1
-            color: KM.Palette.pillBorder
+            color: KM.KrystalPanelTheme.pillBorder
         }
     }
 
@@ -34,7 +34,7 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         text: root.glyph
-        color: KM.Palette.foreground
+        color: KM.KrystalPanelTheme.text
         font.pixelSize: 16
     }
 
@@ -46,7 +46,7 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         text: root.label
-        color: KM.Palette.foreground
+        color: KM.KrystalPanelTheme.text
         opacity: 0.8
         font.pixelSize: 10
     }
@@ -59,7 +59,7 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         text: Math.round(root.value * 100) + "%"
-        color: KM.Palette.foreground
+        color: KM.KrystalPanelTheme.text
         opacity: 0.6
         font.pixelSize: 9
     }
@@ -80,7 +80,7 @@ Item {
             width: parent.width
             height: 6
             radius: 3
-            color: KM.Palette.pillBorder
+            color: KM.KrystalPanelTheme.pillBorder
         }
 
         Rectangle {
@@ -89,7 +89,7 @@ Item {
                 parent.width * root.value))
             height: 6
             radius: 3
-            color: KM.Palette.accent
+            color: KM.KrystalPanelTheme.accent
         }
 
         Rectangle {
@@ -99,10 +99,10 @@ Item {
             width: 12
             height: 12
             radius: 6
-            color: KM.Palette.surface
+            color: "#f5f7fa"
             border {
                 width: 1
-                color: KM.Palette.pillBorder
+                color: KM.KrystalPanelTheme.pillBorder
             }
         }
 

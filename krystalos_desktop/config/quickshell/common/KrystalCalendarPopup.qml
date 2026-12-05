@@ -1,212 +1,86 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Month calendar shown from the panel. It deliberately keeps its own month
-// cursor so browsing does not change the clock in the panel.
+// Calendar popup designed after cyan1de: a large clock header, a month grid,
+// a notification column and a media footer. Each block is its own component so
+// the Settings app can later replace or reorder them.
 import QtQuick
 import qs.common as KM
 
 Item {
     id: root
 
-    property int viewYear: (new Date()).getFullYear()
-    property int viewMonth: (new Date()).getMonth()
+    property date now: new Date()
 
-    readonly property var monthNames: [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-    ]
-    readonly property var weekdayNames: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+    width: KM.KrystalPanelTheme.calendarWidth
+    height: KM.KrystalPanelTheme.calendarHeight
 
-    function daysInMonth(year, month) {
-        return new Date(year, month + 1, 0).getDate();
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.now = new Date()
     }
-
-    function firstWeekday(year, month) {
-        return new Date(year, month, 1).getDay();
-    }
-
-    function shiftMonth(delta) {
-        let month = root.viewMonth + delta;
-        let year = root.viewYear;
-        while (month < 0) {
-            month += 12;
-            year -= 1;
-        }
-        while (month > 11) {
-            month -= 12;
-            year += 1;
-        }
-        root.viewYear = year;
-        root.viewMonth = month;
-    }
-
-    function goToday() {
-        const now = new Date();
-        root.viewYear = now.getFullYear();
-        root.viewMonth = now.getMonth();
-    }
-
-    readonly property var cells: {
-        const days = root.daysInMonth(root.viewYear, root.viewMonth);
-        const lead = root.firstWeekday(root.viewYear, root.viewMonth);
-        const now = new Date();
-        const today = now.getFullYear() === root.viewYear
-            && now.getMonth() === root.viewMonth ? now.getDate() : -1;
-        const out = [];
-        for (let i = 0; i < 42; i++) {
-            const day = i - lead + 1;
-            out.push({
-                day: day >= 1 && day <= days ? day : 0,
-                today: day === today
-            });
-        }
-        return out;
-    }
-
-    width: 336
-    height: 356
 
     Column {
-        anchors.fill: parent
-        spacing: KM.Metrics.spaceSm
+        anchors {
+            fill: parent
+            margins: 18
+        }
+        spacing: 12
 
-        Item {
+        Column {
             width: parent.width
-            height: 36
+            spacing: 0
 
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: KM.Metrics.spaceXs
-
-                Rectangle {
-                    width: 30
-                    height: 30
-                    radius: 8
-                    color: prevMouse.containsMouse
-                        ? KM.Palette.controlHover : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: "‹"
-                        color: KM.Palette.foreground
-                        font.pixelSize: 20
-                    }
-                    MouseArea {
-                        id: prevMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.shiftMonth(-1)
-                    }
-                }
-
-                Rectangle {
-                    width: 30
-                    height: 30
-                    radius: 8
-                    color: nextMouse.containsMouse
-                        ? KM.Palette.controlHover : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: "›"
-                        color: KM.Palette.foreground
-                        font.pixelSize: 20
-                    }
-                    MouseArea {
-                        id: nextMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.shiftMonth(1)
-                    }
-                }
+            Text {
+                text: Qt.formatDateTime(root.now, "HH:mm")
+                color: KM.KrystalPanelTheme.text
+                font.pixelSize: 40
+                font.weight: Font.Light
             }
 
             Text {
-                anchors.centerIn: parent
-                text: root.monthNames[root.viewMonth] + " " + root.viewYear
-                color: KM.Palette.foreground
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                text: Qt.formatDateTime(root.now, "dddd, d MMMM yyyy")
+                color: KM.KrystalPanelTheme.subtext
+                font.pixelSize: 11
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: KM.KrystalPanelTheme.pillBorder
+        }
+
+        Row {
+            width: parent.width
+            height: 300
+            spacing: 14
+
+            KM.KrystalPanelCalendarGrid {
+                id: grid
+                width: 306
+                now: root.now
             }
 
             Rectangle {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: 54
-                height: 28
-                radius: 8
-                color: todayMouse.containsMouse
-                    ? KM.Palette.controlHover : "transparent"
-                border {
-                    width: 1
-                    color: KM.Palette.pillBorder
-                }
-                Text {
-                    anchors.centerIn: parent
-                    text: "Today"
-                    color: KM.Palette.foreground
-                    font.pixelSize: 10
-                }
-                MouseArea {
-                    id: todayMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.goToday()
-                }
+                width: 1
+                height: parent.height
+                color: KM.KrystalPanelTheme.pillBorder
+            }
+
+            KM.KrystalPanelNotifications {
+                width: 280
+                height: 300
             }
         }
 
-        Grid {
+        KM.KrystalPanelMedia {
             width: parent.width
-            columns: 7
-            spacing: 0
-
-            Repeater {
-                model: root.weekdayNames
-                Item {
-                    width: parent.width / 7
-                    height: 24
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData
-                        color: KM.Palette.foreground
-                        opacity: 0.55
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                    }
-                }
-            }
-
-            Repeater {
-                model: root.cells
-
-                Item {
-                    width: parent.width / 7
-                    height: 40
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 32
-                        height: 32
-                        radius: 9
-                        color: modelData.today ? KM.Palette.accent
-                            : "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.day > 0 ? modelData.day : ""
-                            color: modelData.today ? KM.Palette.surface
-                                : KM.Palette.foreground
-                            opacity: modelData.day > 0 ? 1 : 0
-                            font.pixelSize: 12
-                            font.weight: modelData.today
-                                ? Font.DemiBold : Font.Normal
-                        }
-                    }
-                }
-            }
+            height: 76
         }
     }
+
+    Component.onCompleted: grid.resetMonth()
 }

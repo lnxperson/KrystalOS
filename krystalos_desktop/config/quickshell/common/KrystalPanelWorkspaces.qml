@@ -1,20 +1,27 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Ten numbered workspace buttons for the top panel. A tiny helper reports the
-// compositor's current desktop; clicking a number asks the same helper to
-// switch. KWin and sway are handled behind it.
+// Ten numbered workspace buttons for the top panel. One marker slides between
+// cells with the same motion curve as cyan1de's workspace switcher.
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.common as KM
 
-Row {
+Item {
     id: root
 
     property int current: 1
     readonly property int workspaceCount: 10
-    spacing: 2
+    readonly property int cellSize: 26
+    readonly property int cellSpacing: 2
+    readonly property int step: cellSize + cellSpacing
+
+    implicitWidth: workspaceCount * cellSize
+        + (workspaceCount - 1) * cellSpacing
+    implicitHeight: cellSize
+
+    readonly property int focusedIndex: current - 1
 
     Component.onCompleted: ensureProcess.exec(["krystalos-workspaces", "ensure",
         String(root.workspaceCount)])
@@ -47,38 +54,90 @@ Row {
         }
     }
 
-    Repeater {
-        model: root.workspaceCount
+    Rectangle {
+        x: root.focusedIndex >= 0
+            ? root.focusedIndex * root.step + 1 : 0
+        y: 2
+        width: root.cellSize - 2
+        height: root.cellSize - 4
+        radius: KM.KrystalPanelTheme.controlRadius
+        color: KM.KrystalPanelTheme.active
+        border {
+            width: 1
+            color: KM.KrystalPanelTheme.pillBorder
+        }
+        opacity: root.focusedIndex >= 0 ? 1 : 0
+        scale: 1.06
+        visible: opacity > 0
 
-        Rectangle {
-            id: button
-            required property int index
-            readonly property int workspace: index + 1
-            readonly property bool selected: root.current === workspace
-
-            width: 22
-            height: 22
-            radius: 6
-            color: selected ? KM.Palette.accent
-                : hover.containsMouse ? KM.Palette.controlHover
-                : "transparent"
-
-            Text {
-                anchors.centerIn: parent
-                text: button.workspace
-                color: button.selected ? KM.Palette.surface
-                    : KM.Palette.foreground
-                font.pixelSize: 10
-                font.weight: button.selected ? Font.DemiBold : Font.Normal
+        Behavior on x {
+            NumberAnimation {
+                duration: KM.KrystalPanelTheme.motionBase
+                easing.type: Easing.OutCubic
             }
+        }
+        Behavior on opacity {
+            NumberAnimation { duration: KM.KrystalPanelTheme.motionFast }
+        }
+    }
 
-            MouseArea {
-                id: hover
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: switchProcess.exec(["krystalos-workspaces", "switch",
-                    String(button.workspace)])
+    Row {
+        anchors.fill: parent
+        spacing: root.cellSpacing
+
+        Repeater {
+            model: root.workspaceCount
+
+            Item {
+                id: button
+                required property int index
+
+                readonly property int workspace: index + 1
+                readonly property bool selected: root.current === workspace
+
+                width: root.cellSize
+                height: root.cellSize
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: root.cellSize - 2
+                    height: root.cellSize - 4
+                    radius: KM.KrystalPanelTheme.controlRadius
+                    color: !button.selected && hover.containsMouse
+                        ? KM.KrystalPanelTheme.hover : "transparent"
+                    scale: !button.selected && hover.containsMouse ? 1.03 : 1
+
+                    Behavior on color {
+                        ColorAnimation { duration: KM.KrystalPanelTheme.motionFast }
+                    }
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: KM.KrystalPanelTheme.motionFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: button.workspace
+                    color: KM.KrystalPanelTheme.text
+                    font.pixelSize: KM.KrystalPanelTheme.fontSize
+                    font.weight: button.selected ? Font.DemiBold : Font.Normal
+
+                    Behavior on color {
+                        ColorAnimation { duration: KM.KrystalPanelTheme.motionFast }
+                    }
+                }
+
+                MouseArea {
+                    id: hover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: switchProcess.exec(["krystalos-workspaces", "switch",
+                        String(button.workspace)])
+                }
             }
         }
     }

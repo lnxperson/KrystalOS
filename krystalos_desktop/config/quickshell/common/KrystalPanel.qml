@@ -2,7 +2,8 @@
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
 // Top panel layout: launcher and workspaces on the left, clock in the middle,
-// tray and status monitor on the right.
+// tray and status monitor on the right. Design tokens live in
+// KrystalPanelTheme so the future Settings app can replace them.
 import QtQuick
 import qs.common as KM
 
@@ -11,7 +12,7 @@ Rectangle {
 
     property date now: new Date()
 
-    color: KM.Environment.glass ? "#d9161d27" : KM.Palette.pillTint
+    color: KM.KrystalPanelTheme.surface
 
     Rectangle {
         anchors {
@@ -20,7 +21,7 @@ Rectangle {
             bottom: parent.bottom
         }
         height: 1
-        color: KM.Palette.pillBorder
+        color: KM.KrystalPanelTheme.pillBorder
     }
 
     Timer {
@@ -33,28 +34,31 @@ Rectangle {
     Row {
         anchors {
             left: parent.left
-            leftMargin: KM.Metrics.spaceSm
+            leftMargin: KM.KrystalPanelTheme.sideMargin
             verticalCenter: parent.verticalCenter
         }
-        spacing: KM.Metrics.spaceXs
+        spacing: 4
 
         Rectangle {
             id: launcher
             width: 30
-            height: 28
-            radius: 9
-            color: KM.Palette.controlHover
-            opacity: launcherMouse.containsMouse ? 1 : 0.72
+            height: KM.KrystalPanelTheme.pillHeight
+            radius: KM.KrystalPanelTheme.controlRadius
+            color: launcherMouse.containsMouse
+                ? KM.KrystalPanelTheme.hover : KM.KrystalPanelTheme.pill
             border {
                 width: 1
-                color: KM.Palette.pillBorder
+                color: KM.KrystalPanelTheme.pillBorder
+            }
+            Behavior on color {
+                ColorAnimation { duration: KM.KrystalPanelTheme.motionFast }
             }
 
             KM.DockIcon {
                 anchors.centerIn: parent
                 kind: "start"
-                size: 18
-                iconColor: KM.Palette.foreground
+                size: KM.KrystalPanelTheme.iconSize
+                iconColor: KM.KrystalPanelTheme.text
             }
 
             MouseArea {
@@ -68,13 +72,12 @@ Rectangle {
 
         Rectangle {
             width: workspaces.implicitWidth + KM.Metrics.spaceSm
-            height: 28
-            radius: 9
-            color: KM.Palette.controlHover
-            opacity: 0.72
+            height: KM.KrystalPanelTheme.pillHeight
+            radius: KM.KrystalPanelTheme.controlRadius
+            color: KM.KrystalPanelTheme.pill
             border {
                 width: 1
-                color: KM.Palette.pillBorder
+                color: KM.KrystalPanelTheme.pillBorder
             }
 
             KM.KrystalPanelWorkspaces {
@@ -88,22 +91,25 @@ Rectangle {
         id: calendarButton
         anchors.centerIn: parent
         width: calendarLabel.implicitWidth + KM.Metrics.spaceMd * 2
-        height: 28
-        radius: 9
-        color: KM.Palette.controlHover
-        opacity: calendarMouse.containsMouse ? 1 : 0.78
+        height: KM.KrystalPanelTheme.pillHeight
+        radius: KM.KrystalPanelTheme.controlRadius
+        color: calendarMouse.containsMouse
+            ? KM.KrystalPanelTheme.hover : KM.KrystalPanelTheme.pill
         border {
             width: 1
             color: KM.KrystalDockState.panelPopup === "calendar"
-                ? KM.Palette.accent : KM.Palette.pillBorder
+                ? KM.KrystalPanelTheme.accent : KM.KrystalPanelTheme.pillBorder
+        }
+        Behavior on color {
+            ColorAnimation { duration: KM.KrystalPanelTheme.motionFast }
         }
 
         Text {
             id: calendarLabel
             anchors.centerIn: parent
             text: Qt.formatDateTime(root.now, "ddd d MMM  HH:mm")
-            color: KM.Palette.foreground
-            font.pixelSize: 11
+            color: KM.KrystalPanelTheme.text
+            font.pixelSize: KM.KrystalPanelTheme.fontSize
             font.weight: Font.DemiBold
         }
 
@@ -119,10 +125,10 @@ Rectangle {
     Row {
         anchors {
             right: parent.right
-            rightMargin: KM.Metrics.spaceSm
+            rightMargin: KM.KrystalPanelTheme.sideMargin
             verticalCenter: parent.verticalCenter
         }
-        spacing: KM.Metrics.spaceSm
+        spacing: 4
 
         KM.KrystalPanelTray {}
         KM.KrystalPanelStatus {}

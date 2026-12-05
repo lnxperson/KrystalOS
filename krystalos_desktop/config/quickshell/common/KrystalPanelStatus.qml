@@ -2,7 +2,7 @@
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
 // Panel status monitor. krystalos-status streams CPU and memory percentages;
-// clicking the monitor opens the quick-action placeholder.
+// clicking the monitor opens the quick-action popup.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -15,13 +15,18 @@ Rectangle {
     property int mem: 0
 
     implicitWidth: label.implicitWidth + KM.Metrics.spaceMd * 2
-    implicitHeight: 28
-    radius: 9
-    color: KM.Palette.controlHover
-    opacity: hover.containsMouse ? 1 : 0.72
+    implicitHeight: KM.KrystalPanelTheme.pillHeight
+    radius: KM.KrystalPanelTheme.controlRadius
+    color: hover.containsMouse
+        ? KM.KrystalPanelTheme.hover : KM.KrystalPanelTheme.pill
     border {
         width: 1
-        color: hover.containsMouse ? KM.Palette.accent : KM.Palette.pillBorder
+        color: hover.containsMouse
+            ? KM.KrystalPanelTheme.accent : KM.KrystalPanelTheme.pillBorder
+    }
+
+    Behavior on color {
+        ColorAnimation { duration: KM.KrystalPanelTheme.motionFast }
     }
 
     Process {
@@ -46,7 +51,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: "CPU " + root.cpu + "%   RAM " + root.mem + "%"
-        color: KM.Palette.foreground
+        color: KM.KrystalPanelTheme.text
         font.pixelSize: 10
     }
 

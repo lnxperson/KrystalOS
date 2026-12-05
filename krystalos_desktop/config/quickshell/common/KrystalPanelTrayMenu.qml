@@ -111,11 +111,10 @@ PopupWindow {
         anchors.fill: parent
         radius: KM.Metrics.radius
         color: KM.Environment.glass
-            ? KM.Palette.titleBarTint : KM.Palette.surface
+            ? "#c711141b" : KM.KrystalPanelTheme.surface
         border {
             width: 1
-            color: KM.Environment.glass
-                ? KM.Palette.titleBarBorder : KM.Palette.pillBorder
+            color: KM.KrystalPanelTheme.pillBorder
         }
 
         Flickable {
@@ -139,12 +138,12 @@ PopupWindow {
                     radius: 7
                     visible: root.menuStack.length > 0
                     color: backMouse.containsMouse
-                        ? KM.Palette.controlHover : "transparent"
+                        ? KM.KrystalPanelTheme.hover : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: "‹ Back"
-                        color: KM.Palette.foreground
+                        color: KM.KrystalPanelTheme.text
                         font.pixelSize: 11
                     }
 
@@ -175,7 +174,7 @@ PopupWindow {
                             height: 1
                             visible: !root.synthetic && modelData
                                 && modelData.isSeparator
-                            color: KM.Palette.pillBorder
+                            color: KM.KrystalPanelTheme.pillBorder
                         }
 
                         Rectangle {
@@ -185,7 +184,7 @@ PopupWindow {
                             radius: 7
                             color: rowMouse.containsMouse && modelData
                                 && modelData.enabled !== false
-                                ? KM.Palette.controlHover : "transparent"
+                                ? KM.KrystalPanelTheme.hover : "transparent"
                         }
 
                         Text {
@@ -199,7 +198,7 @@ PopupWindow {
                             text: root.synthetic
                                 ? ("Activate " + (root.trayItem ? root.trayItem.title : "app"))
                                 : (modelData ? modelData.text : "")
-                            color: KM.Palette.foreground
+                            color: KM.KrystalPanelTheme.text
                             opacity: root.synthetic || !modelData
                                 || modelData.enabled !== false ? 1 : 0.4
                             elide: Text.ElideRight
@@ -215,7 +214,7 @@ PopupWindow {
                             visible: !root.synthetic && modelData
                                 && modelData.hasChildren
                             text: "›"
-                            color: KM.Palette.foreground
+                            color: KM.KrystalPanelTheme.text
                             font.pixelSize: 15
                         }
 
@@ -229,7 +228,7 @@ PopupWindow {
                                 && modelData.checkState !== Qt.Unchecked
                             text: modelData && modelData.checkState === Qt.Checked
                                 ? "✓" : "•"
-                            color: KM.Palette.accent
+                            color: KM.KrystalPanelTheme.accent
                             font.pixelSize: 11
                         }
 

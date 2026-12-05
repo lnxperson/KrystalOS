@@ -751,6 +751,9 @@ panel_status="${glass_dir}/KrystalPanelStatus.qml"
 panel_tray="${glass_dir}/KrystalPanelTray.qml"
 panel_tray_menu="${glass_dir}/KrystalPanelTrayMenu.qml"
 calendar_popup="${glass_dir}/KrystalCalendarPopup.qml"
+calendar_grid="${glass_dir}/KrystalPanelCalendarGrid.qml"
+panel_notifications="${glass_dir}/KrystalPanelNotifications.qml"
+panel_media="${glass_dir}/KrystalPanelMedia.qml"
 actions_popup="${glass_dir}/KrystalPanelActionsPopup.qml"
 flyout="${glass_dir}/KrystalLauncherWindow.qml"
 flyout_catcher="${glass_dir}/KrystalFlyoutCatcherWindow.qml"
@@ -879,7 +882,7 @@ grep -q 'KM.KrystalPanelWindow' \
         "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
     || fail "shells do not start the top panel"
 grep -q 'aboveWindows: true' "${panel_window}" \
-    && grep -q 'KM.KrystalDockSettings.panelHeight' "${panel_window}" \
+    && grep -q 'KM.KrystalPanelTheme.panelHeight' "${panel_window}" \
     && grep -q 'exclusionMode: ExclusionMode.Auto' "${panel_window}" \
     && grep -q 'exclusiveZone' "${panel_window}" \
     || fail "panel window is not a reserved top layer-shell bar"
@@ -904,11 +907,16 @@ grep -q 'SystemTray.items' "${panel_tray}" \
     || fail "app tray does not open real system-tray menus"
 grep -q 'KrystalCalendarPopup' "${panel_popup}" \
     && grep -q 'KrystalPanelActionsPopup' "${panel_popup}" \
-    && grep -q 'Behavior on y' "${panel_popup}" \
+    && grep -q 'Behavior on reveal' "${panel_popup}" \
+    && grep -q 'motionEnterScale' "${panel_popup}" \
     && grep -q 'BackgroundEffect.blurRegion' "${panel_popup}" \
     && grep -q 'root.actions' "${panel_popup}" \
-    && grep -q 'monthNames' "${calendar_popup}" \
-    || fail "calendar or quick-action popup is missing blur, slide or right alignment"
+    && grep -q 'closePanelPopup' "${panel_popup}" \
+    && grep -q 'monthNames' "${calendar_grid}" \
+    && grep -q 'KrystalPanelCalendarGrid' "${calendar_popup}" \
+    && grep -q 'KrystalPanelNotifications' "${calendar_popup}" \
+    && grep -q 'KrystalPanelMedia' "${calendar_popup}" \
+    || fail "calendar or quick-action popup is missing blur, motion or cyan1de layout"
 grep -q 'Network' "${actions_popup}" \
     && grep -q 'Bluetooth' "${actions_popup}" \
     && grep -q 'Dark mode' "${actions_popup}" \
@@ -922,8 +930,10 @@ grep -q 'Network' "${actions_popup}" \
     && grep -q 'Power' "${actions_popup}" \
     && grep -q 'KrystalPanelActionTile' "${actions_popup}" \
     || fail "quick actions do not match the requested layout"
-grep -q 'panelPopup' "${flyout_catcher}" \
-    || fail "outside clicks do not dismiss panel popups"
+! grep -q 'panelPopup' "${flyout_catcher}" \
+    || fail "the flyout catcher still swallows panel popup clicks"
+grep -q 'closePanelPopup' "${panel_popup}" \
+    || fail "panel popups do not dismiss outside clicks themselves"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
 ! grep -q 'AnchorChanges' "${dock}" \
@@ -1727,7 +1737,9 @@ for mode in normal light; do
                       KrystalPanelWorkspaces KrystalPanelStatus KrystalPanelTray \
                       KrystalPanelTrayMenu KrystalCalendarPopup \
                       KrystalPanelActionsPopup KrystalPanelSlider \
-                      KrystalPanelActionTile \
+                      KrystalPanelActionTile KrystalPanelTheme \
+                      KrystalPanelHost KrystalPanelCalendarGrid \
+                      KrystalPanelNotifications KrystalPanelMedia \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \

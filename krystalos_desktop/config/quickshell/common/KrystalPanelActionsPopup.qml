@@ -39,10 +39,10 @@ Item {
                 width: 160
                 height: 160
                 radius: 14
-                color: KM.Palette.controlHover
+                color: KM.KrystalPanelTheme.hover
                 border {
                     width: 1
-                    color: KM.Palette.pillBorder
+                    color: KM.KrystalPanelTheme.pillBorder
                 }
 
                 Column {
@@ -56,12 +56,12 @@ Item {
                         width: parent.width
                         height: 71
                         radius: 10
-                        color: root.networkOn ? KM.Palette.accent
-                            : KM.Palette.controlHover
+                        color: root.networkOn ? KM.KrystalPanelTheme.accent
+                            : KM.KrystalPanelTheme.hover
                         border {
                             width: 1
-                            color: root.networkOn ? KM.Palette.accent
-                                : KM.Palette.pillBorder
+                            color: root.networkOn ? KM.KrystalPanelTheme.accent
+                                : KM.KrystalPanelTheme.pillBorder
                         }
 
                         Row {
@@ -73,23 +73,23 @@ Item {
                             spacing: 8
                             Text {
                                 text: "≋"
-                                color: root.networkOn ? KM.Palette.surface
-                                    : KM.Palette.foreground
+                                color: root.networkOn ? KM.KrystalPanelTheme.accentInk
+                                    : KM.KrystalPanelTheme.text
                                 font.pixelSize: 20
                             }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     text: "Network"
-                                    color: root.networkOn ? KM.Palette.surface
-                                        : KM.Palette.foreground
+                                    color: root.networkOn ? KM.KrystalPanelTheme.accentInk
+                                        : KM.KrystalPanelTheme.text
                                     font.pixelSize: 10
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
                                     text: root.networkOn ? "On" : "Off"
-                                    color: root.networkOn ? KM.Palette.surface
-                                        : KM.Palette.foreground
+                                    color: root.networkOn ? KM.KrystalPanelTheme.accentInk
+                                        : KM.KrystalPanelTheme.text
                                     opacity: 0.7
                                     font.pixelSize: 9
                                 }
@@ -107,12 +107,12 @@ Item {
                         width: parent.width
                         height: 71
                         radius: 10
-                        color: root.bluetoothOn ? KM.Palette.accent
-                            : KM.Palette.controlHover
+                        color: root.bluetoothOn ? KM.KrystalPanelTheme.accent
+                            : KM.KrystalPanelTheme.hover
                         border {
                             width: 1
-                            color: root.bluetoothOn ? KM.Palette.accent
-                                : KM.Palette.pillBorder
+                            color: root.bluetoothOn ? KM.KrystalPanelTheme.accent
+                                : KM.KrystalPanelTheme.pillBorder
                         }
 
                         Row {
@@ -124,23 +124,23 @@ Item {
                             spacing: 8
                             Text {
                                 text: "ᛒ"
-                                color: root.bluetoothOn ? KM.Palette.surface
-                                    : KM.Palette.foreground
+                                color: root.bluetoothOn ? KM.KrystalPanelTheme.accentInk
+                                    : KM.KrystalPanelTheme.text
                                 font.pixelSize: 20
                             }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     text: "Bluetooth"
-                                    color: root.bluetoothOn ? KM.Palette.surface
-                                        : KM.Palette.foreground
+                                    color: root.bluetoothOn ? KM.KrystalPanelTheme.accentInk
+                                        : KM.KrystalPanelTheme.text
                                     font.pixelSize: 10
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
                                     text: root.bluetoothOn ? "On" : "Off"
-                                    color: root.bluetoothOn ? KM.Palette.surface
-                                        : KM.Palette.foreground
+                                    color: root.bluetoothOn ? KM.KrystalPanelTheme.accentInk
+                                        : KM.KrystalPanelTheme.text
                                     opacity: 0.7
                                     font.pixelSize: 9
                                 }
@@ -165,12 +165,12 @@ Item {
                     width: parent.width
                     height: 76
                     radius: 12
-                    color: root.darkMode ? KM.Palette.accent
-                        : KM.Palette.controlHover
+                    color: root.darkMode ? KM.KrystalPanelTheme.accent
+                        : KM.KrystalPanelTheme.hover
                     border {
                         width: 1
-                        color: root.darkMode ? KM.Palette.accent
-                            : KM.Palette.pillBorder
+                        color: root.darkMode ? KM.KrystalPanelTheme.accent
+                            : KM.KrystalPanelTheme.pillBorder
                     }
 
                     Row {
@@ -182,23 +182,23 @@ Item {
                         spacing: 8
                         Text {
                             text: "◐"
-                            color: root.darkMode ? KM.Palette.surface
-                                : KM.Palette.foreground
+                            color: root.darkMode ? KM.KrystalPanelTheme.accentInk
+                                : KM.KrystalPanelTheme.text
                             font.pixelSize: 20
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             Text {
                                 text: "Dark mode"
-                                color: root.darkMode ? KM.Palette.surface
-                                    : KM.Palette.foreground
+                                color: root.darkMode ? KM.KrystalPanelTheme.accentInk
+                                    : KM.KrystalPanelTheme.text
                                 font.pixelSize: 10
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: root.darkMode ? "On" : "Off"
-                                color: root.darkMode ? KM.Palette.surface
-                                    : KM.Palette.foreground
+                                color: root.darkMode ? KM.KrystalPanelTheme.accentInk
+                                    : KM.KrystalPanelTheme.text
                                 opacity: 0.7
                                 font.pixelSize: 9
                             }
@@ -216,12 +216,12 @@ Item {
                     width: parent.width
                     height: 76
                     radius: 12
-                    color: root.focusMode ? KM.Palette.accent
-                        : KM.Palette.controlHover
+                    color: root.focusMode ? KM.KrystalPanelTheme.accent
+                        : KM.KrystalPanelTheme.hover
                     border {
                         width: 1
-                        color: root.focusMode ? KM.Palette.accent
-                            : KM.Palette.pillBorder
+                        color: root.focusMode ? KM.KrystalPanelTheme.accent
+                            : KM.KrystalPanelTheme.pillBorder
                     }
 
                     Row {
@@ -233,23 +233,23 @@ Item {
                         spacing: 8
                         Text {
                             text: "◉"
-                            color: root.focusMode ? KM.Palette.surface
-                                : KM.Palette.foreground
+                            color: root.focusMode ? KM.KrystalPanelTheme.accentInk
+                                : KM.KrystalPanelTheme.text
                             font.pixelSize: 20
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             Text {
                                 text: "Focus"
-                                color: root.focusMode ? KM.Palette.surface
-                                    : KM.Palette.foreground
+                                color: root.focusMode ? KM.KrystalPanelTheme.accentInk
+                                    : KM.KrystalPanelTheme.text
                                 font.pixelSize: 10
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: "Notifications off"
-                                color: root.focusMode ? KM.Palette.surface
-                                    : KM.Palette.foreground
+                                color: root.focusMode ? KM.KrystalPanelTheme.accentInk
+                                    : KM.KrystalPanelTheme.text
                                 opacity: 0.7
                                 font.pixelSize: 9
                             }
