@@ -367,10 +367,13 @@ holds pinned applications and any application with open windows. Clicking a pin
 launches the real desktop entry or KrystalOS app; clicking a running app raises
 it. Running windows are grouped by their compositor app id so a browser with
 several windows still gets one icon. Each group shows one dot per open window,
-capped at five. Right-clicking an application opens a menu with **Pin to dock**
-or **Unpin from dock**, plus **Close app** and **View process** when it is
-running. View process is a placeholder that already records the real PIDs from
-the window bridge until the task manager lands.
+capped at five, and unpinned applications get a short marker above the icon.
+Hovering shows the application name in a real popup tooltip rather than a
+rectangle clipped by the dock surface. Right-clicking an application opens a
+menu with **Pin to dock** or **Unpin from dock**, plus **Close app** and
+**View process** when it is running; clicking anywhere else dismisses it.
+View process is a placeholder that already records the real PIDs from the
+window bridge until the task manager lands.
 
 The pills use 52 px rounded backplates with 15 px corners, and the square
 bundled artwork sits inside them at 38 px. The dotted rows sit in the pill's

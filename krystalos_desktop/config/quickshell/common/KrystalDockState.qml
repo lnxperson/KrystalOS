@@ -12,6 +12,9 @@ Singleton {
     // none | start | search | dashboard
     property string menu: "none"
     property string previousMenu: "none"
+    // True while a dock application context menu is open. The full-screen
+    // catcher listens to this so a click anywhere dismisses the menu.
+    property bool dockContextOpen: false
 
     // A keystroke typed on Start is handed to Search through this token so the
     // first character is not lost while the two views slide horizontally.
@@ -31,6 +34,7 @@ Singleton {
     }
 
     function close() { setMenu("none"); }
+    function closeDockContext() { dockContextOpen = false; }
 
     function beginSearch(text) {
         pendingSearchText = String(text || "");

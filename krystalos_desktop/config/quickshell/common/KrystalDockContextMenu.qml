@@ -12,8 +12,22 @@ KM.KrystalContextMenuWindow {
     property var entry: null
 
     onOpenChanged: {
-        if (!root.open)
+        if (root.open) {
+            KM.KrystalDockState.dockContextOpen = true;
+        } else {
             root.entry = null;
+            KM.KrystalDockState.closeDockContext();
+        }
+    }
+
+    // The shared state is also cleared by a click anywhere in the dock or on
+    // the full-screen catcher, so close this popup when it flips false.
+    Connections {
+        target: KM.KrystalDockState
+        function onDockContextOpenChanged() {
+            if (!KM.KrystalDockState.dockContextOpen && root.open)
+                root.close();
+        }
     }
 
     function show(anchor, point, target) {

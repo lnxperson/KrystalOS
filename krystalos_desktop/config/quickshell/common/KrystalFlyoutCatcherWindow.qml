@@ -17,6 +17,7 @@ PanelWindow {
 
     visible: KM.KrystalDockState.menu === "start"
         || KM.KrystalDockState.menu === "search"
+        || KM.KrystalDockState.dockContextOpen
 
     aboveWindows: true
     exclusionMode: ExclusionMode.Ignore
@@ -33,6 +34,9 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onPressed: KM.KrystalDockState.close()
+        onPressed: {
+            KM.KrystalDockState.close();
+            KM.KrystalDockState.closeDockContext();
+        }
     }
 }

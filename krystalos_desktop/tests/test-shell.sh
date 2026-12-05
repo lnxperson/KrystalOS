@@ -844,8 +844,16 @@ grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock view still positions its own surface"
 grep -q 'hoverScale' "${dock}" \
     || fail "dock icons have no hover magnification"
-grep -q 'KM.DockTooltip' "${dock}" \
-    || fail "dock buttons have no tooltips"
+grep -q 'KM.KrystalDockTooltipWindow' "${dock}" \
+    && grep -q 'PopupWindow' "${glass_dir}/KrystalDockTooltipWindow.qml" \
+    && grep -q 'KM.DockTooltip' "${glass_dir}/KrystalDockTooltipWindow.qml" \
+    || fail "dock buttons have no unclipped popup tooltips"
+grep -q 'cell.running && !cell.pinned' "${dock}" \
+    || fail "unpinned dock applications have no marker line"
+grep -q 'dockContextOpen' "${dock_menu}" \
+    && grep -q 'dockContextOpen' "${flyout_catcher}" \
+    && grep -q 'closeDockContext' "${dock}" \
+    || fail "dock context menu is not dismissed by clicking elsewhere"
 grep -q 'implicitWidth' "${dock_window}" \
     || fail "dock window surface is not sized to the pill"
 grep -q 'margins.left: root.horizontalEdge' "${dock_window}" \
@@ -1504,6 +1512,10 @@ Item {
         console.log("[DOCK] close=" + KM.KrystalDockState.menu);
         console.log("[DOCK] edge=" + KM.KrystalDockSettings.edge
             + " height=" + KM.KrystalDockSettings.height);
+        KM.KrystalDockState.dockContextOpen = true;
+        console.log("[DOCK] context-open=" + KM.KrystalDockState.dockContextOpen);
+        KM.KrystalDockState.closeDockContext();
+        console.log("[DOCK] context-closed=" + KM.KrystalDockState.dockContextOpen);
 
         console.log("[NATIVE] launched=" + KM.KrystalNativeApps.launch("terminal")
             + " last=" + KM.KrystalNativeApps.lastLaunch
@@ -1546,6 +1558,8 @@ for expected in \
     '[DOCK] open-search=search' \
     '[DOCK] close=none' \
     '[DOCK] edge=bottom height=68' \
+    '[DOCK] context-open=true' \
+    '[DOCK] context-closed=false' \
     '[NATIVE] launched=true last=terminal count=1' \
     '[NATIVE] rejected=false' \
     '[PINS] pin=true pinned=true count=1' \
@@ -1595,6 +1609,7 @@ for mode in normal light; do
                       KrystalRecentModel KrystalRecentScanner \
                        KrystalIcons KrystalIcon \
                       AppIcon DockIcon DockTooltip KrystalDock \
+                      KrystalDockTooltipWindow \
                       KrystalDockWindow KrystalDockPair GlassKrystalDockWindow \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \

@@ -181,14 +181,21 @@ Item {
                         }
                     }
 
-                    KM.DockTooltip {
+                    // Unpinned applications get a short marker above the icon;
+                    // pinned apps already have a permanent home in the dock.
+                    Rectangle {
                         anchors {
                             horizontalCenter: parent.horizontalCenter
                             bottom: parent.top
-                            bottomMargin: KM.Metrics.spaceXs
+                            bottomMargin: 1
                         }
-                        text: modelData.label
-                        shown: KM.KrystalDockSettings.showTooltips && cell.hovered
+                        width: 16
+                        height: 2
+                        radius: 1
+                        color: cell.active ? KM.Palette.accent
+                            : KM.Palette.foreground
+                        opacity: 0.8
+                        visible: cell.running && !cell.pinned
                     }
 
                     MouseArea {
@@ -197,8 +204,22 @@ Item {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
+
+                        onEntered: {
+                            if (!KM.KrystalDockSettings.showTooltips)
+                                return;
+                            tooltip.anchorItem = cell;
+                            tooltip.text = modelData.label;
+                            tooltip.open = true;
+                        }
+                        onExited: {
+                            if (tooltip.anchorItem === cell)
+                                tooltip.open = false;
+                        }
+
                         onClicked: event => {
                             if (event.button === Qt.RightButton) {
+                                tooltip.open = false;
                                 if (modelData.pinned || modelData.running) {
                                     const point = buttonMouse.mapToItem(
                                         dockFrame, event.x, event.y);
@@ -206,6 +227,10 @@ Item {
                                 }
                                 return;
                             }
+                            // A left click anywhere in either dock dismisses an
+                            // open application context menu.
+                            tooltip.open = false;
+                            KM.KrystalDockState.closeDockContext();
                             if (modelData.menu) {
                                 KM.KrystalDockState.toggle(modelData.menu);
                             } else if (modelData.nativeId) {
@@ -225,6 +250,10 @@ Item {
     KM.KrystalDockContextMenu {
         id: contextMenu
         anchorItem: dockFrame
+    }
+
+    KM.KrystalDockTooltipWindow {
+        id: tooltip
     }
 
     Connections {
