@@ -95,7 +95,7 @@ Item {
 
         anchors.fill: parent
         radius: width < height ? width / 2 : height / 2
-        color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.pillTint
+        color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.pillTint
         border {
             width: 1
             color: KM.Palette.pillBorder

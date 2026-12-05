@@ -77,7 +77,7 @@ Item {
             width: parent.width
             height: 48
             radius: 24
-            color: KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.pillBorder

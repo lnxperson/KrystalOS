@@ -24,7 +24,7 @@ Item {
         opacity: window.windowOpacity
         // A shadow under a fully transparent glass card would darken the
         // artwork, so only the opaque flat card gets one.
-        color: KM.Environment.glass ? "transparent" : "#22000000"
+        color: KM.Palette.glass ? "transparent" : "#22000000"
     }
 
     Rectangle {
@@ -40,7 +40,7 @@ Item {
         // decoration rounds the top, so the client surface stays square.
         radius: window.nativeDecorations ? 0
             : (window.maximized ? 0 : KM.Metrics.radius)
-        color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+        color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
         border {
             width: 1
             color: KM.Palette.border

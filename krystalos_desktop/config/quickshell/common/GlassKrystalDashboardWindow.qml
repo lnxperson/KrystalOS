@@ -4,11 +4,15 @@
 // Normal Mode Dashboard: same grid, plus backdrop blur behind the panel.
 import Quickshell
 import Quickshell.Wayland
+import qs.common as KM
 
 KrystalDashboardWindow {
     id: root
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: root.panelItem
         radius: root.panelItem.radius
     }

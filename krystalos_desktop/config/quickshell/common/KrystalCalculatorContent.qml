@@ -453,7 +453,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: surface.radius
-            color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.border
@@ -551,7 +551,7 @@ Item {
                     width: parent.width
                     height: 84
                     radius: KM.Metrics.radius
-                    color: KM.Environment.glass
+                    color: KM.Palette.glass
                         ? KM.Palette.pillTint : KM.Palette.surface
                     border {
                         width: 1

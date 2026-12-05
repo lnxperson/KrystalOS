@@ -185,7 +185,7 @@ PanelWindow {
         x: (root.surfaceWidth - root.panelWidth) / 2
         y: root.surfaceHeight - root.panelHeight + root.panelY
         radius: 18
-        color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+        color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
         border {
             width: 1
             color: KM.Palette.pillBorder

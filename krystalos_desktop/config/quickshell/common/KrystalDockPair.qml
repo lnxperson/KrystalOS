@@ -12,7 +12,7 @@ Scope {
     id: root
 
     property var modelData
-    property bool glass: KM.Environment.glass
+    property bool glass: KM.Palette.glass
 
     readonly property string edge: KM.KrystalDockSettings.edge
     readonly property bool vertical: edge === "left" || edge === "right"

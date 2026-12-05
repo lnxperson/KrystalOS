@@ -26,7 +26,7 @@ Rectangle {
     implicitHeight: row.implicitHeight + padding * 2
 
     radius: height / 2
-    color: pill ? (KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface)
+    color: pill ? (KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface)
                 : "transparent"
     border.width: pill ? 1 : 0
     border.color: KM.Palette.pillBorder

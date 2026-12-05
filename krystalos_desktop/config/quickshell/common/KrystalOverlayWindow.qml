@@ -63,7 +63,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: KM.Environment.glass ? "#990b0f14" : "#77000000"
+        color: KM.Palette.glass ? "#990b0f14" : "#77000000"
 
         MouseArea {
             anchors.fill: parent
@@ -78,7 +78,7 @@ PanelWindow {
         height: root.panelFullscreen ? parent.height
             : Math.min(root.panelHeight, parent.height - KM.Metrics.spaceLg * 2)
         radius: root.panelFullscreen ? 0 : 18
-        color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+        color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
         border {
             width: root.panelFullscreen ? 0 : 1
             color: KM.Palette.pillBorder

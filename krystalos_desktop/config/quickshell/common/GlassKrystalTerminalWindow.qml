@@ -24,7 +24,10 @@ KM.DecoratedWindow {
 
     readonly property alias terminalItem: content.terminalItem
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: root.terminalItem
         radius: root.terminalItem.radius
     }

@@ -40,7 +40,9 @@ PopupWindow {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: KM.Environment.glass ? "#f011141b" : KM.Palette.surface
+        color: KM.Palette.glass
+            ? (KM.KrystalTheme.light ? "#f0ffffff" : "#f011141b")
+            : KM.Palette.surface
         border {
             width: 1
             color: KM.Palette.pillBorder

@@ -446,7 +446,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: surface.radius
-            color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.border
@@ -964,7 +964,7 @@ Item {
             }
             visible: !window.collapsed
             radius: KM.Metrics.radius
-            color: KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.pillBorder
@@ -1263,7 +1263,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: KM.Metrics.radius
-                    color: KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface
+                    color: KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface
                     border {
                         width: 1
                         color: KM.Palette.pillBorder
@@ -1325,7 +1325,7 @@ Item {
             height: 52
             visible: content.kind === "video" || content.kind === "audio"
             radius: KM.Metrics.radius
-            color: KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.pillBorder

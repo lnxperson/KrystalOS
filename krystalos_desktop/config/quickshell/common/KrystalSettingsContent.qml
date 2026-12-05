@@ -65,7 +65,9 @@ Rectangle {
     }
 
     radius: 16
-    color: KM.Environment.glass ? "#d911141b" : KM.Palette.surface
+    color: KM.Palette.glass
+        ? (KM.KrystalTheme.light ? "#e6f5f6f8" : "#d911141b")
+        : KM.Palette.surface
     border {
         width: 1
         color: KM.Palette.pillBorder

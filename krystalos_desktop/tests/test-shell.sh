@@ -245,7 +245,7 @@ grep -q 'KM.KrystalContextMenuWindow' "${context_menu}" \
     || fail "file context menu does not use the shared popup surface"
 grep -q 'KM.KrystalContextMenuWindow' "${glass_dir}/KrystalStartContextMenu.qml" \
     || fail "Start context menu does not use the shared popup surface"
-grep -Fq 'KM.Environment.glass' "${context_window}" \
+grep -Fq 'KM.Palette.glass' "${context_window}" \
     || fail "context menu does not follow the glass mode"
 grep -Fq 'KM.Palette.titleBarTint : KM.Palette.surface' "${context_window}" \
     || fail "context menu does not use the titlebar glass tint"
@@ -889,7 +889,7 @@ grep -q 'aboveWindows: true' "${panel_window}" \
 grep -q 'kind: "start"' "${panel}" \
     && grep -q 'width: workspaces.implicitWidth' "${panel}" \
     && grep -q 'color: KM.KrystalPanelTheme.panelFill' "${panel}" \
-    && grep -q 'panelFill: "transparent"' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'panelFill: KrystalTheme.glass' "${glass_dir}/KrystalPanelTheme.qml" \
     && grep -q 'KM.KrystalPanelWorkspaces' "${panel}" \
     && grep -q 'KrystalPanelTray' "${panel}" \
     && grep -q 'KrystalPanelStatus' "${panel}" \
@@ -979,6 +979,20 @@ grep -q 'onSaveRequested' "${glass_dir}/KrystalSettingsStore.qml" \
     && grep -q 'KrystalPanelTheme' "${glass_dir}/KrystalSettingsStore.qml" \
     && grep -q 'KrystalDefaultApps' "${glass_dir}/KrystalSettingsStore.qml" \
     || fail "Krystal Settings is not persisted or applied"
+grep -q 'label: "Appearance"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'label: "Transparency"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'KrystalTheme.mode' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'KrystalTheme.transparency' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'property string mode' "${glass_dir}/KrystalTheme.qml" \
+    && grep -q 'property bool transparency' "${glass_dir}/KrystalTheme.qml" \
+    && grep -q 'applySystemTheme' "${glass_dir}/KrystalSettingsStore.qml" \
+    && grep -q 'appearance:' "${glass_dir}/KrystalSettingsStore.qml" \
+    || fail "dark/light mode and transparency are not wired"
+grep -q 'krystalos-theme' "${krystalos_root}/install.sh" \
+    && grep -q 'QT_QPA_PLATFORMTHEME' "${krystalos_root}/bin/krystalos-session" \
+    && grep -q 'gtk-application-prefer-dark-theme' "${krystalos_root}/bin/krystalos-theme" \
+    && grep -q 'BreezeDark' "${krystalos_root}/bin/krystalos-theme" \
+    || fail "theme mode is not applied to Qt and GTK applications"
 grep -q 'action.label === "Settings"' "${actions_popup}" \
     && grep -q 'KrystalNativeApps.launch("settings")' "${actions_popup}" \
     || fail "quick actions do not launch Krystal Settings"
@@ -1045,7 +1059,7 @@ grep -q 'KM.KrystalDockState.close()' "${flyout_catcher}" \
 grep -q 'KM.KrystalDockState.menu === "start"' "${flyout_catcher}" \
     && grep -q 'KM.KrystalDockState.menu === "search"' "${flyout_catcher}" \
     || fail "flyout catcher is not limited to start/search"
-grep -q 'color: KM.Environment.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
+grep -q 'color: KM.Palette.glass ? "#990b0f14" : "#77000000"' "${overlay}" \
     || fail "dashboard scrim was removed"
 grep -q 'KM.KrystalStartMenu' "${flyout}" \
     || fail "launcher does not host the Start menu"
@@ -1794,6 +1808,7 @@ for mode in normal light; do
                       KrystalPanelHost KrystalPanelCalendarGrid \
                       KrystalPanelNotifications KrystalPanelMedia \
                       KrystalSettings KrystalSettingsStore KrystalDefaultApps \
+                      KrystalTheme \
                       KrystalSettingsWindow GlassKrystalSettingsWindow \
                       KrystalSettingsContent KrystalSettingsPage KrystalSettingsSection \
                       KrystalSettingsToggle KrystalSettingsSlider \

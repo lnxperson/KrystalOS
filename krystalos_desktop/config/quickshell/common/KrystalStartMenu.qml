@@ -26,7 +26,7 @@ Item {
             width: parent.width
             height: root.searchBarHeight
             radius: 22
-            color: KM.Environment.glass
+            color: KM.Palette.glass
                 ? KM.Palette.pillTint : KM.Palette.surface
             border {
                 width: 1

@@ -10,6 +10,34 @@ KM.KrystalSettingsPage {
     description: "Wallpaper and the shared KrystalOS visual language."
 
     KM.KrystalSettingsSection {
+        title: "Mode"
+
+        KM.KrystalSettingsChoice {
+            label: "Appearance"
+            description: "Applies to KrystalOS, Qt and GTK applications."
+            options: [
+                { label: "Dark", value: "dark" },
+                { label: "Light", value: "light" }
+            ]
+            value: KM.KrystalTheme.mode
+            onSelected: value => {
+                KM.KrystalTheme.mode = value;
+                KM.KrystalSettings.save();
+            }
+        }
+
+        KM.KrystalSettingsToggle {
+            label: "Transparency"
+            description: "Glass, blur and translucent surfaces. Off uses solid panels and icons."
+            value: KM.KrystalTheme.transparency
+            onToggled: value => {
+                KM.KrystalTheme.transparency = value;
+                KM.KrystalSettings.save();
+            }
+        }
+    }
+
+    KM.KrystalSettingsSection {
         title: "Wallpaper"
 
         KM.KrystalSettingsTextField {

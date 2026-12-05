@@ -15,10 +15,13 @@ Scope {
     readonly property string configHome: KM.KrystalDockPins.configHome
     readonly property string dir: configHome ? configHome + "/krystalos" : ""
     readonly property string filePath: dir ? dir + "/settings.json" : ""
+    property string lastSystemMode: ""
 
     Component.onCompleted: {
         if (root.dir)
             Quickshell.execDetached({ command: ["mkdir", "-p", root.dir] });
+        // Apply the default live mode even before a settings file exists.
+        root.applySystemTheme();
     }
 
     FileView {
@@ -43,6 +46,17 @@ Scope {
         if (!root.filePath)
             return;
         settingsFile.setText(root.serialize());
+        root.applySystemTheme();
+    }
+
+    function applySystemTheme() {
+        const mode = KM.KrystalTheme.mode;
+        if (mode === root.lastSystemMode)
+            return;
+        root.lastSystemMode = mode;
+        Quickshell.execDetached({
+            command: ["krystalos-theme", mode]
+        });
     }
 
     function apply(text) {
@@ -56,8 +70,17 @@ Scope {
             return;
         root.applyDock(data.dock || {});
         root.applyPanel(data.panel || {});
+        root.applyTheme(data.appearance || {});
         root.applyDefaults(data.defaultApps || {});
         root.applyWallpapers(data.wallpapers || {});
+        root.applySystemTheme();
+    }
+
+    function applyTheme(theme) {
+        if (theme.mode === "light" || theme.mode === "dark")
+            KM.KrystalTheme.mode = theme.mode;
+        if (theme.transparency !== undefined)
+            KM.KrystalTheme.transparency = !!theme.transparency;
     }
 
     function take(source, key, target, fallback) {
@@ -173,6 +196,9 @@ Scope {
         p.accent = p.light ? "#2f7bb0" : "#7cc7f5";
         KM.Palette.accent = "#6ea8fe";
 
+        KM.KrystalTheme.mode = "dark";
+        KM.KrystalTheme.transparency = true;
+
         const defaults = KM.KrystalDefaultApps;
         defaults.browser = "";
         defaults.terminal = "";
@@ -214,6 +240,10 @@ Scope {
                 calendarClockFormat: p.calendarClockFormat,
                 calendarDateFormat: p.calendarDateFormat,
                 accent: String(p.accent)
+            },
+            appearance: {
+                mode: KM.KrystalTheme.mode,
+                transparency: KM.KrystalTheme.transparency
             },
             defaultApps: {
                 browser: apps.browser, terminal: apps.terminal,

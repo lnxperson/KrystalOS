@@ -21,7 +21,10 @@ KM.DecoratedWindow {
     implicitWidth: 1000
     implicitHeight: 680
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: content
         radius: 16
     }

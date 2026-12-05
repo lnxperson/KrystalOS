@@ -5,11 +5,15 @@
 // the whole morphing panel.
 import Quickshell
 import Quickshell.Wayland
+import qs.common as KM
 
 KrystalLauncherWindow {
     id: root
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: root.panelItem
         radius: root.panelItem.radius
     }

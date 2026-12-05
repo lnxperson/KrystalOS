@@ -84,7 +84,7 @@ PanelWindow {
         }
     }
 
-    BackgroundEffect.blurRegion: KM.Environment.glass ? popupBlur : null
+    BackgroundEffect.blurRegion: KM.Palette.glass ? popupBlur : null
 
     Region {
         id: popupBlur
@@ -112,8 +112,9 @@ PanelWindow {
         height: root.calendar
             ? KM.KrystalPanelTheme.calendarHeight : 380
         radius: KM.KrystalPanelTheme.pillRadius
-        color: KM.KrystalPanelTheme.light
-            ? "#e6f5f6f8" : "#c711141b"
+        color: KM.Palette.glass
+            ? (KM.KrystalTheme.light ? "#e6f5f6f8" : "#c711141b")
+            : KM.Palette.surface
         border {
             width: 1
             color: KM.KrystalPanelTheme.pillBorder

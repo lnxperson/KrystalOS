@@ -24,7 +24,10 @@ KM.DecoratedWindow {
 
     readonly property alias calculatorItem: content.calculatorItem
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: root.calculatorItem
         radius: root.calculatorItem.radius
     }

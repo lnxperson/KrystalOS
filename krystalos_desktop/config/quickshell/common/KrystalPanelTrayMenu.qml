@@ -76,7 +76,7 @@ PanelWindow {
         }
     }
 
-    BackgroundEffect.blurRegion: KM.Environment.glass ? menuBlur : null
+    BackgroundEffect.blurRegion: KM.Palette.glass ? menuBlur : null
 
     Region {
         id: menuBlur
@@ -98,8 +98,9 @@ PanelWindow {
         width: 248
         height: Math.min(400, Math.max(48, content.implicitHeight + 16))
         radius: KM.KrystalPanelTheme.pillRadius
-        color: KM.KrystalPanelTheme.light
-            ? "#e6f5f6f8" : "#c711141b"
+        color: KM.Palette.glass
+            ? (KM.KrystalTheme.light ? "#e6f5f6f8" : "#c711141b")
+            : KM.Palette.surface
         border {
             width: 1
             color: KM.KrystalPanelTheme.pillBorder

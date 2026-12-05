@@ -1,32 +1,35 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Shared colours. Glass-specific values are only enabled in Normal Mode;
-// Light Mode intentionally uses flat, opaque colours.
+// Shared colours. KrystalTheme owns the dark/light mode and transparency
+// switch; this singleton is the stable import surface every view already uses.
 pragma Singleton
 
 import Quickshell
 import QtQuick
 
 Singleton {
-    readonly property bool glass: Quickshell.env("KRYSTALOS_MODE") !== "light"
+    id: root
+
+    readonly property bool glass: KrystalTheme.glass
+    readonly property bool light: KrystalTheme.light
 
     property color accent: "#6ea8fe"
 
-    readonly property color background: glass ? "#10151c" : "#f7f7f8"
-    readonly property color foreground: glass ? "#e6edf3" : "#1f2328"
-    readonly property color surface: glass ? "#1b222c" : "#ffffff"
-    readonly property color glassTint: glass ? "#00ffffff" : "#00000000"
-    readonly property color border: glass ? "#26ffffff" : "#d0d7de"
-
-    // Foreign-window chrome. The card itself is intentionally invisible glass,
-    // but a titlebar needs a little tint so its text stays readable.
-    readonly property color titleBarTint: glass ? "#14ffffff" : "#ffffff"
-    readonly property color titleBarBorder: glass ? "#2bffffff" : "#d0d7de"
-    readonly property color pillTint: glass ? "#1fffffff" : "#f0f1f3"
-    readonly property color pillBorder: glass ? "#33ffffff" : "#d0d7de"
-
-    readonly property color controlHover: glass ? "#29ffffff" : "#14000000"
-    readonly property color controlPressed: glass ? "#3dffffff" : "#22000000"
+    readonly property color background: KrystalTheme.background
+    readonly property color foreground: KrystalTheme.foreground
+    readonly property color surface: KrystalTheme.surface
+    readonly property color glassTint: KrystalTheme.glassTint
+    readonly property color border: KrystalTheme.border
+    readonly property color titleBarTint: KrystalTheme.titleBarTint
+    readonly property color titleBarBorder: KrystalTheme.titleBarBorder
+    readonly property color pillTint: KrystalTheme.pillTint
+    readonly property color pillBorder: KrystalTheme.pillBorder
+    readonly property color controlHover: KrystalTheme.controlHover
+    readonly property color controlPressed: KrystalTheme.controlPressed
     readonly property color dangerHover: "#d94a42"
+
+    // Compatibility aliases for tooltip and context-menu styling.
+    readonly property color tooltipBackground: KrystalTheme.tooltipBackground
+    readonly property color tooltipText: KrystalTheme.tooltipText
 }

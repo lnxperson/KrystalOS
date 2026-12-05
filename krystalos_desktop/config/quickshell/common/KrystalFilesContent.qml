@@ -581,7 +581,7 @@ Item {
             id: frame
             anchors.fill: parent
             radius: surface.radius
-            color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.border
@@ -743,7 +743,7 @@ Item {
                     )
                     height: 32
                     radius: KM.Metrics.radius
-                    color: KM.Environment.glass ? "#14ffffff" : "#f0f1f3"
+                    color: KM.Palette.glass ? "#14ffffff" : KM.Palette.controlHover
                     border {
                         width: 1
                         color: KM.Palette.border
@@ -775,7 +775,7 @@ Item {
                     width: toolbar.searchWidth
                     height: 32
                     radius: KM.Metrics.radius
-                    color: KM.Environment.glass ? "#14ffffff" : "#f0f1f3"
+                    color: KM.Palette.glass ? "#14ffffff" : KM.Palette.controlHover
                     border {
                         width: 1
                         color: KM.Palette.border
@@ -898,7 +898,7 @@ Item {
                     leftMargin: KM.Metrics.spaceSm
                 }
                 radius: KM.Metrics.radius
-                color: KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface
+                color: KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface
                 border {
                     width: 1
                     color: KM.Palette.pillBorder

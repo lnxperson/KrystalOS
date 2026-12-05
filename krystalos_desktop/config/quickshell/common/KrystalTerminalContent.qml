@@ -167,7 +167,7 @@ Item {
             id: frame
             anchors.fill: parent
             radius: surface.radius
-            color: KM.Environment.glass ? KM.Palette.glassTint : KM.Palette.surface
+            color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.border

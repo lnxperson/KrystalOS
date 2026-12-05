@@ -41,7 +41,7 @@ PanelWindow {
         anchors.fill: parent
     }
 
-    BackgroundEffect.blurRegion: KM.Environment.glass
+    BackgroundEffect.blurRegion: KM.Palette.glass
         ? panelBlur : null
 
     Region {

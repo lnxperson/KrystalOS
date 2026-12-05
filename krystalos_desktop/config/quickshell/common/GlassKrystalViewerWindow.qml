@@ -33,7 +33,10 @@ KM.DecoratedWindow {
     readonly property alias viewerItem: content.viewerItem
     readonly property alias surfaceItem: content.surfaceItem
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: root.viewerItem
         radius: root.viewerItem.radius
     }

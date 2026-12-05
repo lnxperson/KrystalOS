@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+#
+# Apply the KrystalOS dark/light appearance mode to GTK and KDE/Qt apps.
+# Quickshell updates immediately; already-running toolkits may need a restart,
+# but GTK4/libadwaita and KDE apps usually react to the settings/signals.
+set -euo pipefail
+
+mode="${1:-dark}"
+case "${mode}" in
+    dark|light) ;;
+    *) printf 'Usage: krystalos-theme <dark|light>\n' >&2; exit 2 ;;
+esac
+
+config_home="${KRYSTALOS_USER_CONFIG_HOME:-${HOME}/.config}"
+active_config="${XDG_CONFIG_HOME:-${config_home}}"
+mkdir -p "${config_home}"
+
+prefer_dark=0
+[[ "${mode}" == "dark" ]] && prefer_dark=1
+
+# The session mirrors the user config into a private XDG_CONFIG_HOME for GTK
+# frame CSS. Write both trees so running apps see the change immediately and it
+# survives into the next session.
+config_dirs=("${config_home}")
+[[ "${active_config}" == "${config_home}" ]] || config_dirs+=("${active_config}")
+# KWin owns an isolated config home for the session. Give it the same colour
+# scheme so its decorations follow the appearance mode too.
+if [[ -n "${KRYSTALOS_KWIN_CONFIG_HOME:-}" ]]; then
+    config_dirs+=("${KRYSTALOS_KWIN_CONFIG_HOME}")
+else
+    kwin_conf="$(
+        ls -dt "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/krystalos-kwin.* \
+            2>/dev/null | head -n1 || true
+    )"
+    [[ -z "${kwin_conf}" ]] || config_dirs+=("${kwin_conf}")
+fi
+
+for base in "${config_dirs[@]}"; do
+    mkdir -p "${base}/gtk-3.0" "${base}/gtk-4.0"
+    for gtk in 3.0 4.0; do
+        cat >"${base}/gtk-${gtk}/settings.ini" <<EOF
+[Settings]
+gtk-theme-name=Adwaita
+gtk-icon-theme-name=Adwaita
+gtk-application-prefer-dark-theme=${prefer_dark}
+EOF
+    done
+done
+
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface color-scheme \
+        "$([[ "${mode}" == "dark" ]] && echo prefer-dark || echo prefer-light)" \
+        >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface gtk-theme "Adwaita" \
+        >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface icon-theme "Adwaita" \
+        >/dev/null 2>&1 || true
+fi
+
+colourscheme="BreezeLight"
+[[ "${mode}" == "dark" ]] && colourscheme="BreezeDark"
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+    for base in "${config_dirs[@]}"; do
+        XDG_CONFIG_HOME="${base}" kwriteconfig6 --notify --file kdeglobals \
+            --group General --key ColorScheme "${colourscheme}" \
+            >/dev/null 2>&1 || true
+    done
+fi
+
+# KDE applications reload many colour settings on this signal.
+if command -v dbus-send >/dev/null 2>&1; then
+    dbus-send --session --type=signal /KGlobalSettings \
+        org.kde.KGlobalSettings.notifyChange int32:0 int32:0 \
+        >/dev/null 2>&1 || true
+fi
+
+# KWin's decoration palette follows kdeglobals; ask it to re-read if available.
+if command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure \
+        >/dev/null 2>&1 || true
+fi

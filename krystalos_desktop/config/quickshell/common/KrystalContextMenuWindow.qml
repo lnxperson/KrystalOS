@@ -52,7 +52,7 @@ PopupWindow {
 
     // Exactly the same compositor backdrop blur as the glass titlebar. The
     // region follows the menu's rounded surface so its corners stay crisp.
-    BackgroundEffect.blurRegion: KM.Environment.glass ? menuBlur : null
+    BackgroundEffect.blurRegion: KM.Palette.glass ? menuBlur : null
 
     Region {
         id: menuBlur
@@ -77,11 +77,11 @@ PopupWindow {
         id: surface
         anchors.fill: parent
         radius: KM.Metrics.radius
-        color: KM.Environment.glass
+        color: KM.Palette.glass
             ? KM.Palette.titleBarTint : KM.Palette.surface
         border {
             width: 1
-            color: KM.Environment.glass
+            color: KM.Palette.glass
                 ? KM.Palette.titleBarBorder : KM.Palette.pillBorder
         }
         focus: root.open

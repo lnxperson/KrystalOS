@@ -15,7 +15,7 @@ Rectangle {
     implicitHeight: label.implicitHeight + KM.Metrics.spaceSm
 
     radius: 8
-    color: KM.Environment.glass ? "#e61b222c" : "#f2ffffff"
+    color: KM.Palette.tooltipBackground
     border {
         width: 1
         color: KM.Palette.pillBorder
@@ -31,7 +31,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: root.text
-        color: KM.Environment.glass ? "#e6edf3" : "#1f2328"
+        color: KM.Palette.tooltipText
         font.pixelSize: 11
     }
 }

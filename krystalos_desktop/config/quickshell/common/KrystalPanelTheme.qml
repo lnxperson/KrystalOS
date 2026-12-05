@@ -9,7 +9,7 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property bool light: Quickshell.env("KRYSTALOS_MODE") === "light"
+    readonly property bool light: KrystalTheme.light
 
     // Geometry
     property int panelHeight: 34
@@ -39,19 +39,21 @@ Singleton {
 
     // Palette. The panel bar stays transparent so the compositor blur shows the
     // desktop; pills are only a faint tint above that blur.
-    readonly property color panelFill: "transparent"
-    readonly property color surface: light ? "#f5f6f8" : "#11141b"
-    readonly property color pill: light
-        ? Qt.rgba(1, 1, 1, 0.85)
-        : Qt.rgba(0.071, 0.090, 0.133, pillOpacity)
-    readonly property color pillBorder: light ? "#d0d7de" : "#2b3547"
-    readonly property color text: light ? "#1c2430" : "#cdd6e6"
+    readonly property color panelFill: KrystalTheme.glass
+        ? "transparent" : (light ? "#f5f6f8" : "#11141b")
+    readonly property color surface: KrystalTheme.surface
+    readonly property color pill: KrystalTheme.glass
+        ? (light ? Qt.rgba(1, 1, 1, 0.85)
+                 : Qt.rgba(0.071, 0.090, 0.133, pillOpacity))
+        : (light ? "#eceff3" : "#181f29")
+    readonly property color pillBorder: KrystalTheme.pillBorder
+    readonly property color text: KrystalTheme.foreground
     readonly property color subtext: light ? "#4b5563" : "#8b96ab"
     readonly property color dim: light ? "#6b7280" : "#5f6a80"
     property color accent: light ? "#2f7bb0" : "#7cc7f5"
     readonly property color accentSoft: Qt.lighter(accent, 1.25)
     readonly property color accentInk: light ? "#ffffff" : "#0b111b"
-    readonly property color hover: light ? "#e8edf3" : "#1c2230"
+    readonly property color hover: KrystalTheme.controlHover
     readonly property color active: light ? "#d9eaf7" : "#1b2a3a"
 
     // Motion language shared by every panel surface.

@@ -19,7 +19,7 @@ Rectangle {
     implicitWidth: 168
     implicitHeight: sectionColumn.implicitHeight + KM.Metrics.spaceSm * 2
     radius: KM.Metrics.radius
-    color: KM.Environment.glass ? KM.Palette.pillTint : KM.Palette.surface
+    color: KM.Palette.glass ? KM.Palette.pillTint : KM.Palette.surface
     border {
         width: 1
         color: KM.Palette.pillBorder

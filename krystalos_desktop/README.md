@@ -365,8 +365,12 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 quick-actions Settings button. It edits the live design tokens and compositor
 values through the same singletons the shell uses, so changes apply immediately:
 
-- **Appearance:** normal/light wallpaper paths, accent presets and custom hex,
-  pill opacity, panel and control radii.
+- **Appearance:** dark/light mode, global transparency on/off, normal/light
+  wallpaper paths, accent presets and custom hex, pill opacity, panel and
+  control radii. Mode changes are also written to GTK and KDE/Qt settings;
+  `QT_QPA_PLATFORMTHEME=gtk3` lets Qt applications follow the same GTK palette.
+  Turning Transparency off disables every blur and translucent surface, using
+  solid light/dark panels and icons instead.
 - **Themes:** ready-made appearance presets with a live mini-panel preview.
 - **Panel:** top/bottom position, panel/pill height, side margin, font and icon
   sizes, workspace count, visible elements and the clock format.

@@ -26,7 +26,10 @@ KM.DecoratedWindow {
         console.log('[KrystalOS] hello card created (KWin-managed)');
     }
 
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
+
+    Region {
+        id: blurRegion
         item: root.cardItem
         topLeftRadius: 0
         topRightRadius: 0

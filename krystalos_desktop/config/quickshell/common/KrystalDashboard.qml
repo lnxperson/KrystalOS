@@ -248,8 +248,8 @@ Item {
                             width: 64
                             height: 64
                             radius: 18
-                            color: KM.Environment.glass
-                                ? "#1fffffff" : "#ffffff"
+                            color: KM.Palette.glass
+                                ? KM.Palette.pillTint : KM.Palette.controlHover
                             border {
                                 width: 1
                                 color: KM.Palette.pillBorder

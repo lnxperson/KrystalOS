@@ -30,6 +30,17 @@ export KRYSTALOS_MODE="${mode}"
 export XDG_CURRENT_DESKTOP="KrystalOS"
 export XDG_SESSION_TYPE="wayland"
 export QT_QPA_PLATFORM="wayland"
+# Let Qt applications follow the GTK theme so the Settings dark/light toggle
+# applies to them as well. Only opt in when the platform theme is installed.
+if [[ -z "${QT_QPA_PLATFORMTHEME:-}" ]]; then
+    for platform_theme_dir in /usr/lib/qt6/plugins/platformthemes \
+            /usr/lib64/qt6/plugins/platformthemes; do
+        if [[ -e "${platform_theme_dir}/libqgtk3.so" ]]; then
+            export QT_QPA_PLATFORMTHEME="gtk3"
+            break
+        fi
+    done
+fi
 
 # Both compositors must own real DRM output. An inherited WAYLAND_DISPLAY makes
 # KWin choose its nested Wayland backend, which has no outputs and no D-Bus
@@ -174,6 +185,7 @@ start_kwin() {
     # screen locker: its greeter needs a full Plasma session and otherwise
     # crashes into an emergency "login manager is broken" screen.
     kwin_config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/krystalos-kwin.XXXXXX")"
+    export KRYSTALOS_KWIN_CONFIG_HOME="${kwin_config_home}"
     local user_config="${user_config_home}"
     if [[ -d "${user_config}" ]]; then
         for entry in "${user_config}"/*; do
