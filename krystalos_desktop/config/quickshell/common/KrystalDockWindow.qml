@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Layer-shell window for the KrystalOS dock. The surface is exactly the size of
-// the pill, so pointer events outside it still reach normal windows. Placement
-// lives here; the shared KrystalDock component only paints the pill.
+// Layer-shell window for one KrystalOS dock section. The KrystalOS dock is two
+// pills: the shell controls and the application strip. Each is its own surface
+// so pointer events in the gap between them still reach normal windows.
 //
-// PanelWindow supports edge anchors only, so bottom/top centering is done with
-// a left margin computed from the screen width.
+// PanelWindow supports edge anchors only, so the pair computes where this
+// section starts and passes groupStart here.
 import Quickshell
+import Quickshell.Wayland
 import QtQuick
 import qs.common as KM
 
@@ -15,6 +16,11 @@ PanelWindow {
     id: root
 
     property var modelData
+    property string section: "applications"
+    property bool glass: false
+    // Offset from the screen edge along the dock axis, calculated by the pair.
+    property real groupStart: 0
+
     screen: modelData
 
     aboveWindows: true
@@ -22,36 +28,49 @@ PanelWindow {
     focusable: false
     surfaceFormat.opaque: false
     color: "transparent"
+    visible: root.shown
 
     readonly property string edge: KM.KrystalDockSettings.edge
     readonly property bool vertical: edge === "left" || edge === "right"
     readonly property bool horizontalEdge: edge === "bottom" || edge === "top"
     readonly property alias dockItem: dock.dockItem
+    // The application pill disappears when there is nothing to show, leaving
+    // the controls pill centered on its own.
+    readonly property bool shown: dock.entries.length > 0
 
-    implicitWidth: root.vertical
-        ? KM.KrystalDockSettings.height : dock.contentWidth
-    implicitHeight: root.vertical
-        ? dock.contentHeight : KM.KrystalDockSettings.height
+    implicitWidth: !root.shown ? 0
+        : root.vertical
+            ? Math.max(KM.KrystalDockSettings.height, dock.contentWidth)
+            : dock.contentWidth
+    implicitHeight: !root.shown ? 0
+        : root.vertical
+            ? dock.contentHeight
+            : Math.max(KM.KrystalDockSettings.height, dock.contentHeight)
 
-    readonly property real centeredLeft: screen && screen.width > implicitWidth
-        ? (screen.width - implicitWidth) / 2 : 0
-    readonly property real centeredTop: screen && screen.height > implicitHeight
-        ? (screen.height - implicitHeight) / 2 : 0
+    anchors.left: root.horizontalEdge || root.edge === "left"
+    anchors.right: root.edge === "right"
+    anchors.top: root.edge === "top" || root.vertical
+    anchors.bottom: root.edge === "bottom"
 
-    anchors.left: horizontalEdge || edge === "left"
-    anchors.right: edge === "right"
-    anchors.top: edge === "top" || vertical
-    anchors.bottom: edge === "bottom"
-
-    margins.left: horizontalEdge ? centeredLeft
-        : edge === "left" ? KM.KrystalDockSettings.edgeMargin : 0
-    margins.right: edge === "right" ? KM.KrystalDockSettings.edgeMargin : 0
-    margins.top: edge === "top" ? KM.KrystalDockSettings.edgeMargin
-        : vertical ? centeredTop : 0
-    margins.bottom: edge === "bottom" ? KM.KrystalDockSettings.edgeMargin : 0
+    margins.left: root.horizontalEdge
+        ? Math.round(root.groupStart)
+        : root.edge === "left" ? KM.KrystalDockSettings.edgeMargin : 0
+    margins.right: root.edge === "right" ? KM.KrystalDockSettings.edgeMargin : 0
+    margins.top: root.edge === "top" ? KM.KrystalDockSettings.edgeMargin
+        : root.vertical ? Math.round(root.groupStart) : 0
+    margins.bottom: root.edge === "bottom" ? KM.KrystalDockSettings.edgeMargin : 0
 
     KM.KrystalDock {
         id: dock
         anchors.fill: parent
+        section: root.section
+    }
+
+    BackgroundEffect.blurRegion: root.glass && root.shown ? dockBlur : null
+
+    Region {
+        id: dockBlur
+        item: dock.dockItem
+        radius: dock.dockItem.radius
     }
 }

@@ -100,7 +100,7 @@ Scope {
 
     Variants {
         model: Quickshell.screens
-        KM.KrystalDockWindow {}
+        KM.KrystalDockPair {}
     }
 
     // One flat overlay titlebar per foreign window. Instantiator keeps the

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Right-click menu for a running application in the dock. Placement is
-// orientation-aware because the dock can eventually sit on any screen edge.
+// Right-click menu for a pinned or running application in the dock. Placement
+// is orientation-aware because the dock can eventually sit on any screen edge.
 import QtQuick
 import qs.common as KM
 
@@ -21,18 +21,45 @@ KM.KrystalContextMenuWindow {
             return;
         root.entry = target;
         root.anchorItem = anchor;
-        root.actions = [
-            {
+
+        const actions = [];
+        // Pins are addressed by their desktop-entry id (or native id for
+        // KrystalOS apps), which is exactly what KrystalDockPins stores.
+        if (target.pinned) {
+            actions.push({
+                label: "Unpin from dock",
+                hint: "",
+                run: function() {
+                    KM.KrystalDockPins.unpin({ id: target.id });
+                }
+            });
+        } else if (target.desktopId) {
+            actions.push({
+                label: "Pin to dock",
+                hint: "",
+                run: function() {
+                    KM.KrystalDockPins.pin({
+                        id: target.desktopId,
+                        name: target.label,
+                        icon: target.icon,
+                        desktopFile: target.desktopFile
+                    });
+                }
+            });
+        }
+        if (target.running) {
+            actions.push({
                 label: "Close app",
                 hint: "",
                 run: function() { KM.KrystalDockRunning.close(target); }
-            },
-            {
+            });
+            actions.push({
                 label: "View process",
                 hint: "",
                 run: function() { KM.KrystalDockRunning.viewProcess(target); }
-            }
-        ];
+            });
+        }
+        root.actions = actions;
         root.selectedIndex = 0;
 
         const gap = KM.Metrics.spaceSm;

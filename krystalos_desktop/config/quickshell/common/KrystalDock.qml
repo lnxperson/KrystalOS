@@ -11,15 +11,25 @@ import qs.common as KM
 Item {
     id: root
 
+    // One surface renders the shell controls, the other renders pinned and
+    // running applications. Keeping them as separate docks gives the app strip
+    // room to grow without moving Start, Search and Dashboard.
+    property string section: "applications"
+
     readonly property alias dockItem: dockFrame
+    readonly property bool controls: root.section === "controls"
     // Real compositor windows, one entry per application with its windows
     // grouped together. Reading KrystalDockRunning.build() also registers the
     // WindowModel revision and installed-app model as binding dependencies.
-    readonly property var runningEntries: KM.KrystalDockRunning.build()
-    // Shell controls first, then pins, then running apps that are not already
-    // pinned. A pinned app gets a running dot without appearing twice.
+    readonly property var runningEntries: root.controls
+        ? [] : KM.KrystalDockRunning.build()
+    // The controls dock owns exactly the three shell launchers. The application
+    // dock owns pins and running apps that are not already pinned, so a pinned
+    // app never appears twice.
     readonly property var entries: {
-        const controls = KM.KrystalDockApps.dockEntries;
+        if (root.controls)
+            return KM.KrystalDockApps.dockEntries;
+
         const pins = KM.KrystalDockPins.entries;
         const running = root.runningEntries;
 
@@ -43,17 +53,25 @@ Item {
                 desktopFile: pin.desktopFile,
                 nativeId: pin.nativeId,
                 menu: pin.menu,
+                pinned: true,
                 running: !!group,
                 active: group ? group.active : false,
                 winIds: group ? group.winIds : [],
                 pids: group ? group.pids : [],
-                winCount: group ? group.winCount : 0
+                winCount: group ? group.winCount : 0,
+                // Up to five dots: one per open window, with a cap so a large
+                // window count cannot overflow the dock cell.
+                windowCount: group ? Math.min(group.winCount, 5) : 0
             });
         }
 
         const extras = running.filter(group =>
             !group.desktopId || !pinnedDesktop[group.desktopId]);
-        return controls.concat(decoratedPins, extras);
+        for (const group of extras) {
+            group.pinned = false;
+            group.windowCount = Math.min(group.winCount, 5);
+        }
+        return decoratedPins.concat(extras);
     }
     readonly property real contentWidth: row.implicitWidth + dockFrame.padding * 2
     readonly property real contentHeight: row.implicitHeight + dockFrame.padding * 2
@@ -77,8 +95,8 @@ Item {
         Grid {
             id: row
             anchors.centerIn: parent
-            columns: dockFrame.vertical ? 1 : root.entries.length
-            rows: dockFrame.vertical ? root.entries.length : 1
+            columns: dockFrame.vertical ? 1 : Math.max(1, root.entries.length)
+            rows: dockFrame.vertical ? Math.max(1, root.entries.length) : 1
             spacing: KM.KrystalDockSettings.spacing
 
             Repeater {
@@ -88,11 +106,17 @@ Item {
                     id: cell
                     width: Math.max(KM.KrystalDockSettings.backplateSize,
                                     KM.KrystalDockSettings.iconSize) + KM.Metrics.spaceSm
-                    height: width
+                    // The cell itself is only as tall as the icon. The row of
+                    // window dots sits in the pill's bottom padding below it, so
+                    // adding dots never changes the icon-to-icon spacing.
+                    height: Math.max(KM.KrystalDockSettings.backplateSize,
+                                     KM.KrystalDockSettings.iconSize)
 
                     property bool menuActive: !!modelData.menu
                         && KM.KrystalDockState.menu === modelData.menu
                     property bool running: modelData.running === true
+                    property bool pinned: modelData.pinned === true
+                    property int windowCount: modelData.windowCount || 0
                     property bool active: menuActive
                         || (running && modelData.active === true)
                     property bool bundledIcon: !!modelData.menu || !!modelData.nativeId
@@ -134,18 +158,27 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    Row {
                         anchors {
                             horizontalCenter: parent.horizontalCenter
-                            bottom: parent.bottom
-                            bottomMargin: 1
+                            top: parent.bottom
+                            topMargin: 3
                         }
-                        width: 4
-                        height: 4
-                        radius: 2
-                        color: cell.active ? KM.Palette.accent : KM.Palette.foreground
-                        opacity: cell.active ? 1 : 0.65
-                        visible: cell.running
+                        spacing: 3
+                        visible: cell.windowCount > 0
+
+                        Repeater {
+                            model: cell.windowCount
+
+                            Rectangle {
+                                width: 4
+                                height: 4
+                                radius: 2
+                                color: cell.active ? KM.Palette.accent
+                                    : KM.Palette.foreground
+                                opacity: cell.active ? 1 : 0.7
+                            }
+                        }
                     }
 
                     KM.DockTooltip {
@@ -166,7 +199,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: event => {
                             if (event.button === Qt.RightButton) {
-                                if (modelData.running) {
+                                if (modelData.pinned || modelData.running) {
                                     const point = buttonMouse.mapToItem(
                                         dockFrame, event.x, event.y);
                                     contextMenu.show(dockFrame, point, modelData);

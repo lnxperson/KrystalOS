@@ -361,17 +361,20 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
 ## Dock and overlays
 
-A bottom-centered glass pill hosts three shell launchers: **Start**, **Search**
-and **Dashboard**. Apps pinned from Start's right-click menu appear immediately
-to their right; clicking a pin launches the real desktop entry or KrystalOS app.
-Any other application with open windows appears after the pins, grouped by its
-compositor app id so a browser with several windows still gets one icon. Clicking
-a running app raises it, and right-clicking it opens **Close app** and
-**View process**. View process is a placeholder that already records the real
-PIDs from the window bridge until the task manager lands.
+Two bottom-centered glass pills sit next to each other. The left pill hosts the
+three shell launchers: **Start**, **Search** and **Dashboard**. The right pill
+holds pinned applications and any application with open windows. Clicking a pin
+launches the real desktop entry or KrystalOS app; clicking a running app raises
+it. Running windows are grouped by their compositor app id so a browser with
+several windows still gets one icon. Each group shows one dot per open window,
+capped at five. Right-clicking an application opens a menu with **Pin to dock**
+or **Unpin from dock**, plus **Close app** and **View process** when it is
+running. View process is a placeholder that already records the real PIDs from
+the window bridge until the task manager lands.
 
-Its backplates are 52 px rounded squares with 15 px corners, and the square
-bundled artwork sits inside them at 38 px; the pill is 68 px high.
+The pills use 52 px rounded backplates with 15 px corners, and the square
+bundled artwork sits inside them at 38 px. The dotted rows sit in the pill's
+lower padding with a small gap below the backplates.
 
 One Meta tap opens Start and two quick Meta taps open Dashboard in both modes.
 Normal Mode detects the pair in the KWin input spy; Light Mode uses the
@@ -409,12 +412,14 @@ The dock is deliberately split into small modules:
   value.
 - `KrystalDockApps.qml` owns only the three shell entries: Start, Search and
   Dashboard. `KrystalDockPins.qml` and `KrystalDockPinsStore.qml` append and persist
-  the real apps chosen from Start's context menu. `KrystalDockRunning.qml`
-  groups `WindowModel` rows into running-app entries and performs activate,
-  close and process-placeholder actions.
+  the real apps chosen from Start's or the dock's context menu.
+  `KrystalDockRunning.qml` groups `WindowModel` rows into running-app entries
+  and performs activate, close and process-placeholder actions.
 - `KrystalStartContextMenu.qml` keeps opening, pinning and desktop-entry actions
   out of the Start view while using the same shared app and dock state.
-  `KrystalDockContextMenu.qml` is the orientation-aware menu for running apps.
+  `KrystalDockContextMenu.qml` is the orientation-aware menu for pinned and
+  running apps, including Pin to dock, Unpin from dock, Close app and View
+  process.
 - `krystalos-app-scan` reads real `.desktop` files from `$XDG_DATA_HOME/applications`
   and `$XDG_DATA_DIRS/*/applications`, honouring `NoDisplay`, `Hidden`,
   `TryExec`, `OnlyShowIn` and desktop-ID overrides. `KrystalAppScanner.qml` runs
@@ -422,9 +427,11 @@ The dock is deliberately split into small modules:
   with `gio launch`, and `AppIcon.qml` resolves their desktop-entry icons.
 - `KrystalDock.qml`, `KrystalStartMenu.qml`, `KrystalSearch.qml` and
   `KrystalDashboard.qml` are the shared views.
-- `KrystalDockWindow.qml` / `GlassKrystalDockWindow.qml` size their layer-shell
-  surface to the pill, so clicks and drags outside the dock still reach normal
-  windows. `KrystalLauncherWindow.qml` is one morphing Start/Search surface: the
+- `KrystalDockPair.qml` lays out the controls and application pills side by
+  side; each `KrystalDockWindow.qml` is its own layer-shell surface sized to its
+  pill, so clicks in the gap still reach normal windows.
+  `GlassKrystalDockWindow.qml` is the Normal Mode pair where each pill gets its
+  own backdrop blur. `KrystalLauncherWindow.qml` is one morphing Start/Search surface: the
   views slide past each other while the panel resizes. Its layer-shell surface
   stays at the larger Start size and only the panel item animates, so the
   compositor never reallocates a buffer during the switch. An input mask keeps

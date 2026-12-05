@@ -795,6 +795,17 @@ grep -q 'KM.KrystalDockApps.dockEntries' "${dock}" \
     && grep -q 'KM.KrystalAppModel.launch(modelData)' "${dock}" \
     && grep -q 'KM.KrystalNativeApps.launch(modelData.nativeId)' "${dock}" \
     || fail "dock does not place pinned apps after the three shell controls"
+grep -q 'property string section' "${dock}" \
+    && grep -q 'root.section === "controls"' "${dock}" \
+    || fail "dock cannot render the controls and application sections separately"
+grep -q 'KrystalDockApps.dockEntries' "${dock}" \
+    && grep -q 'decoratedPins.concat(extras)' "${dock}" \
+    || fail "dock sections do not separate shell controls from applications"
+grep -q 'KrystalDockWindow' "${glass_dir}/KrystalDockPair.qml" \
+    && grep -q 'section: "controls"' "${glass_dir}/KrystalDockPair.qml" \
+    && grep -q 'section: "applications"' "${glass_dir}/KrystalDockPair.qml" \
+    && grep -q 'KrystalDockPair' "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
+    || fail "dock pair does not place two sections side by side"
 
 # Running foreign applications must appear in the dock, grouped by app class,
 # without duplicating an app that is already pinned. The right-click menu owns
@@ -813,11 +824,20 @@ grep -q 'KM.KrystalDockRunning.build()' "${dock}" \
     && grep -q 'Qt.RightButton' "${dock}" \
     && grep -q 'contextMenu.show(dockFrame, point, modelData)' "${dock}" \
     || fail "dock does not render or activate running applications"
+grep -q 'label: "Pin to dock"' "${dock_menu}" \
+    && grep -q 'label: "Unpin from dock"' "${dock_menu}" \
+    && grep -q 'KM.KrystalDockPins.pin({' "${dock_menu}" \
+    && grep -q 'KM.KrystalDockPins.unpin({ id: target.id })' "${dock_menu}" \
+    || fail "dock context menu cannot pin or unpin applications"
 grep -q 'label: "Close app"' "${dock_menu}" \
     && grep -q 'label: "View process"' "${dock_menu}" \
     && grep -q 'KM.KrystalDockRunning.close(target)' "${dock_menu}" \
     && grep -q 'KM.KrystalDockRunning.viewProcess(target)' "${dock_menu}" \
     || fail "running-app context menu is missing Close app or View process"
+grep -q 'Math.min(group.winCount, 5)' "${dock}" \
+    && grep -q 'model: cell.windowCount' "${dock}" \
+    && grep -q 'topMargin: 3' "${dock}" \
+    || fail "dock does not show one-to-five window dots with a larger gap"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
 ! grep -q 'AnchorChanges' "${dock}" \
@@ -828,11 +848,12 @@ grep -q 'KM.DockTooltip' "${dock}" \
     || fail "dock buttons have no tooltips"
 grep -q 'implicitWidth' "${dock_window}" \
     || fail "dock window surface is not sized to the pill"
-grep -q 'margins.left: horizontalEdge ? centeredLeft' "${dock_window}" \
-    || fail "dock window does not center itself on horizontal edges"
+grep -q 'margins.left: root.horizontalEdge' "${dock_window}" \
+    && grep -q 'groupStart' "${dock_window}" \
+    || fail "dock window does not position itself from the shared group origin"
 ! grep -q -E 'anchors\.(left|right|top|bottom): true$' "${dock_window}" \
     || fail "dock window anchors itself to every screen edge"
-grep -q 'BackgroundEffect.blurRegion' "${glass_dir}/GlassKrystalDockWindow.qml" \
+grep -q 'BackgroundEffect.blurRegion' "${dock_window}" \
     || fail "Normal Mode dock has no backdrop blur"
 grep -q 'default property alias contentData' "${overlay}" \
     || fail "overlay windows cannot host shared views"
@@ -1297,7 +1318,8 @@ Item {
 }
 QML
 pins_state_output="$(
-    timeout 10 env NO_COLOR=1 QT_QPA_PLATFORM=offscreen \
+    timeout 10 env -u KRYSTALOS_USER_CONFIG_HOME NO_COLOR=1 \
+        QT_QPA_PLATFORM=offscreen \
         XDG_CONFIG_HOME="${pins_root}/config" \
         HOME="${pins_root}" \
         qs -p "${pins_state_dir}/shell.qml" -vv 2>&1 || true
@@ -1374,7 +1396,7 @@ grep -q 'x: root.panelFullscreen ? 0' "${overlay}" \
 grep -q 'KM.GlassKrystalDockWindow' \
     "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
     || fail "Normal Mode does not start the glass dock"
-grep -q 'KM.KrystalDockWindow' \
+grep -q 'KM.KrystalDockPair' \
     "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
     || fail "Light Mode does not start the flat dock"
 # The overlay scrim is full-screen, so the dock must be created last to stay
@@ -1383,7 +1405,7 @@ for mode in normal light; do
     if [[ "${mode}" == "normal" ]]; then
         dock_type="GlassKrystalDockWindow"
     else
-        dock_type="KrystalDockWindow"
+        dock_type="KrystalDockPair"
     fi
     shell_file="${krystalos_root}/config/quickshell/krystalos-${mode}/shell.qml"
     dock_line="$(grep -n -F "KM.${dock_type} {}" "${shell_file}" | tail -1 | cut -d: -f1)"
@@ -1488,6 +1510,19 @@ Item {
             + " count=" + KM.KrystalNativeApps.launchCount);
         console.log("[NATIVE] rejected=" + KM.KrystalNativeApps.launch("fake-app"));
 
+        const sampleApp = {
+            id: "sample.desktop",
+            name: "Sample",
+            icon: "utilities-terminal",
+            desktopFile: "/tmp/sample.desktop"
+        };
+        console.log("[PINS] pin=" + KM.KrystalDockPins.pin(sampleApp)
+            + " pinned=" + KM.KrystalDockPins.isPinned(sampleApp)
+            + " count=" + KM.KrystalDockPins.entries.length);
+        console.log("[PINS] unpin=" + KM.KrystalDockPins.unpin(sampleApp)
+            + " pinned=" + KM.KrystalDockPins.isPinned(sampleApp)
+            + " count=" + KM.KrystalDockPins.entries.length);
+
         KM.KrystalDockState.beginSearch("term");
         console.log("[SEARCH] pending=" + KM.KrystalDockState.pendingSearchText
             + " menu=" + KM.KrystalDockState.menu);
@@ -1513,6 +1548,8 @@ for expected in \
     '[DOCK] edge=bottom height=68' \
     '[NATIVE] launched=true last=terminal count=1' \
     '[NATIVE] rejected=false' \
+    '[PINS] pin=true pinned=true count=1' \
+    '[PINS] unpin=true pinned=false count=0' \
     '[SEARCH] pending=term menu=search' \
     '[SEARCH] query=term pending-after='; do
     grep -Fq "${expected}" <<<"${dock_state_output}" \
@@ -1558,7 +1595,8 @@ for mode in normal light; do
                       KrystalRecentModel KrystalRecentScanner \
                        KrystalIcons KrystalIcon \
                       AppIcon DockIcon DockTooltip KrystalDock \
-                      KrystalDockWindow GlassKrystalDockWindow KrystalLauncherWindow \
+                      KrystalDockWindow KrystalDockPair GlassKrystalDockWindow \
+                      KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \
                       KrystalStartMenu KrystalStartContextMenu KrystalSearch KrystalDashboard \
