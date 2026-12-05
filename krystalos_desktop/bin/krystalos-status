@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+#
+# One JSON line per second for the panel status monitor. CPU usage is the
+# delta between /proc/stat samples; memory comes from /proc/meminfo.
+set -euo pipefail
+
+prev_total=0
+prev_idle=0
+
+while :; do
+    read -r _ user nice system idle iowait irq softirq steal _ < /proc/stat
+    total=$((user + nice + system + idle + iowait + irq + softirq + steal))
+    idle_all=$((idle + iowait))
+
+    cpu=0
+    if (( prev_total > 0 && total > prev_total )); then
+        delta=$((total - prev_total))
+        idle_delta=$((idle_all - prev_idle))
+        (( idle_delta > delta )) && idle_delta="${delta}"
+        cpu=$(((delta - idle_delta) * 100 / delta))
+    fi
+    prev_total="${total}"
+    prev_idle="${idle_all}"
+
+    mem_total="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+    mem_avail="$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)"
+    mem=0
+    if [[ "${mem_total}" =~ ^[0-9]+$ && "${mem_total}" -gt 0 ]]; then
+        mem=$(((mem_total - mem_avail) * 100 / mem_total))
+    fi
+
+    load="$(cut -d' ' -f1 /proc/loadavg)"
+    printf '{"cpu":%d,"mem":%d,"load":"%s"}\n' "${cpu}" "${mem}" "${load}"
+    sleep 1
+done

@@ -22,6 +22,9 @@ Scope {
         function toggle(menu: string): void { KM.KrystalDockState.toggle(menu); }
         function close(): void { KM.KrystalDockState.close(); }
         function launch(app: string): void { KM.KrystalNativeApps.launch(app); }
+        function panel(menu: string): void {
+            KM.KrystalDockState.togglePanelPopup(menu);
+        }
     }
 
     // Persistent native windows restore themselves through KrystalNativeApps.
@@ -109,6 +112,18 @@ Scope {
     Variants {
         model: Quickshell.screens
         KM.GlassKrystalDockWindow {}
+    }
+
+    // The top panel is a single primary-screen bar; its popups are separate
+    // windows so they can slide in without resizing the bar.
+    Variants {
+        model: Quickshell.screens.length > 0 ? [Quickshell.screens[0]] : []
+        KM.KrystalPanelWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens.length > 0 ? [Quickshell.screens[0]] : []
+        KM.KrystalPanelPopupWindow {}
     }
 
     // KWin's native decoration draws the titlebar in normal mode. Keep this

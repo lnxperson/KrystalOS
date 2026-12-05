@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+#
+# Compositor-neutral workspace helper for the KrystalOS panel. Normal Mode uses
+# KWin's VirtualDesktopManager; Light Mode uses sway's workspace commands.
+set -euo pipefail
+
+action="${1:-list}"
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+mode="${KRYSTALOS_MODE:-normal}"
+target="${2:-}"
+
+kwin() {
+    command -v qdbus6 >/dev/null 2>&1 || return 1
+    qdbus6 org.kde.KWin /VirtualDesktopManager "$@"
+}
+
+desktop_ids() {
+    qdbus6 --literal org.kde.KWin /VirtualDesktopManager \
+        org.kde.KWin.VirtualDesktopManager.desktops 2>/dev/null \
+        | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' \
+        || true
+}
+
+normal_count() {
+    kwin org.kde.KWin.VirtualDesktopManager.count 2>/dev/null | grep -E '^[0-9]+$' || echo 0
+}
+
+normal_current() {
+    local ids current idx=1 id
+    current="$(kwin org.kde.KWin.VirtualDesktopManager.current 2>/dev/null || true)"
+    while IFS= read -r id; do
+        if [[ "${id}" == "${current}" ]]; then
+            echo "${idx}"
+            return 0
+        fi
+        idx=$((idx + 1))
+    done < <(desktop_ids)
+    echo 1
+}
+
+normal_ensure() {
+    local want="${1:-10}" count i
+    count="$(normal_count)"
+    [[ "${count}" =~ ^[0-9]+$ ]] || return 0
+    i="${count}"
+    while (( i < want )); do
+        kwin org.kde.KWin.VirtualDesktopManager.createDesktop "${i}" "" \
+            >/dev/null 2>&1 || break
+        i=$((i + 1))
+    done
+}
+
+normal_switch() {
+    local n="${1:-1}" ids id
+    [[ "${n}" =~ ^[0-9]+$ ]] || exit 2
+    normal_ensure "${n}"
+    mapfile -t ids < <(desktop_ids)
+    id="${ids[$((n - 1))]:-}"
+    [[ -n "${id}" ]] || exit 0
+    qdbus6 org.kde.KWin /VirtualDesktopManager \
+        org.freedesktop.DBus.Properties.Set \
+        org.kde.KWin.VirtualDesktopManager current "${id}" >/dev/null 2>&1 || true
+}
+
+sway_socket() {
+    ls -t "${XDG_RUNTIME_DIR}"/sway-ipc.*.sock 2>/dev/null | head -n1 || true
+}
+
+if [[ "${mode}" == "light" ]]; then
+    sock="$(sway_socket)"
+    case "${action}" in
+        ensure) exit 0 ;;
+        switch)
+            [[ "${target}" =~ ^[0-9]+$ ]] || exit 2
+            [[ -n "${sock}" ]] || exit 0
+            SWAYSOCK="${sock}" swaymsg workspace number "${target}" >/dev/null 2>&1 || true
+            ;;
+        list)
+            if [[ -z "${sock}" ]]; then
+                printf '{"current":1,"count":1,"mode":"light"}\n'
+                exit 0
+            fi
+            SWAYSOCK="${sock}" swaymsg -t get_workspaces 2>/dev/null \
+                | python3 -c 'import json,sys
+try:
+    data=json.load(sys.stdin)
+except Exception:
+    data=[]
+current=next((w.get("num",1) for w in data if w.get("focused")),1)
+count=max([w.get("num",1) for w in data]+[1])
+print(json.dumps({"current":current,"count":count,"mode":"light"}))'
+            ;;
+        *) exit 2 ;;
+    esac
+    exit 0
+fi
+
+case "${action}" in
+    ensure) normal_ensure "${target:-10}" ;;
+    switch) normal_switch "${target:-1}" ;;
+    list)
+        printf '{"current":%d,"count":%d,"mode":"normal"}\n' \
+            "$(normal_current)" "$(normal_count)"
+        ;;
+    *) exit 2 ;;
+esac

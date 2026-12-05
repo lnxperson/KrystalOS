@@ -15,6 +15,8 @@ Singleton {
     // True while a dock application context menu is open. The full-screen
     // catcher listens to this so a click anywhere dismisses the menu.
     property bool dockContextOpen: false
+    // "" | calendar | actions | tray
+    property string panelPopup: ""
     // Bumped when Super+S opens Search. The search view uses it to ignore the
     // shortcut's own S, which can otherwise land in the freshly focused field.
     property int searchShortcutToken: 0
@@ -38,6 +40,11 @@ Singleton {
 
     function close() { setMenu("none"); }
     function closeDockContext() { dockContextOpen = false; }
+    function openPanelPopup(name) { panelPopup = name; }
+    function closePanelPopup() { panelPopup = ""; }
+    function togglePanelPopup(name) {
+        panelPopup = panelPopup === name ? "" : name;
+    }
 
     function beginSearch(text) {
         pendingSearchText = String(text || "");

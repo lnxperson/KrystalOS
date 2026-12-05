@@ -14,6 +14,7 @@ Singleton {
 
     property real edgeMargin: 16
     property real height: 68
+    property real panelHeight: 40
     property real backplateSize: 52
     property real iconSize: 38
     property real iconRadius: 15

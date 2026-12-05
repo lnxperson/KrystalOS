@@ -21,6 +21,9 @@ Scope {
         function toggle(menu: string): void { KM.KrystalDockState.toggle(menu); }
         function close(): void { KM.KrystalDockState.close(); }
         function launch(app: string): void { KM.KrystalNativeApps.launch(app); }
+        function panel(menu: string): void {
+            KM.KrystalDockState.togglePanelPopup(menu);
+        }
     }
 
     // Persistent native windows restore themselves through KrystalNativeApps.
@@ -101,6 +104,16 @@ Scope {
     Variants {
         model: Quickshell.screens
         KM.KrystalDockPair {}
+    }
+
+    Variants {
+        model: Quickshell.screens.length > 0 ? [Quickshell.screens[0]] : []
+        KM.KrystalPanelWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens.length > 0 ? [Quickshell.screens[0]] : []
+        KM.KrystalPanelPopupWindow {}
     }
 
     // One flat overlay titlebar per foreign window. Instantiator keeps the

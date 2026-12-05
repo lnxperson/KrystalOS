@@ -743,6 +743,15 @@ dock_running="${glass_dir}/KrystalDockRunning.qml"
 dock_menu="${glass_dir}/KrystalDockContextMenu.qml"
 dock="${glass_dir}/KrystalDock.qml"
 dock_window="${glass_dir}/KrystalDockWindow.qml"
+panel_window="${glass_dir}/KrystalPanelWindow.qml"
+panel="${glass_dir}/KrystalPanel.qml"
+panel_popup="${glass_dir}/KrystalPanelPopupWindow.qml"
+panel_workspaces="${glass_dir}/KrystalPanelWorkspaces.qml"
+panel_status="${glass_dir}/KrystalPanelStatus.qml"
+panel_tray="${glass_dir}/KrystalPanelTray.qml"
+panel_tray_menu="${glass_dir}/KrystalPanelTrayMenu.qml"
+calendar_popup="${glass_dir}/KrystalCalendarPopup.qml"
+actions_popup="${glass_dir}/KrystalPanelActionsPopup.qml"
 flyout="${glass_dir}/KrystalLauncherWindow.qml"
 flyout_catcher="${glass_dir}/KrystalFlyoutCatcherWindow.qml"
 overlay="${glass_dir}/KrystalOverlayWindow.qml"
@@ -860,6 +869,44 @@ grep -q 'Math.min(group.winCount, 5)' "${dock}" \
     && grep -q 'model: cell.windowCount' "${dock}" \
     && grep -q 'topMargin: 3' "${dock}" \
     || fail "dock does not show one-to-five window dots with a larger gap"
+# The top panel: launcher and ten workspaces on the left, clock in the middle,
+# tray and status on the right, with calendar/action popups sliding from the top.
+grep -q 'KM.KrystalPanelWindow' \
+    "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
+    && grep -q 'KM.KrystalPanelWindow' \
+        "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
+    && grep -q 'KM.KrystalPanelPopupWindow' \
+        "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
+    || fail "shells do not start the top panel"
+grep -q 'aboveWindows: true' "${panel_window}" \
+    && grep -q 'KM.KrystalDockSettings.panelHeight' "${panel_window}" \
+    || fail "panel window is not a top layer-shell bar"
+grep -q 'kind: "start"' "${panel}" \
+    && grep -q 'KM.KrystalPanelWorkspaces' "${panel}" \
+    && grep -q 'KrystalPanelTray' "${panel}" \
+    && grep -q 'KrystalPanelStatus' "${panel}" \
+    && grep -q 'togglePanelPopup("calendar")' "${panel}" \
+    || fail "panel layout is missing a launcher, workspaces, tray or status"
+grep -q 'workspaceCount: 10' "${panel_workspaces}" \
+    && grep -q 'krystalos-workspaces' "${panel_workspaces}" \
+    && grep -q 'krystalos-workspaces' "${krystalos_root}/install.sh" \
+    || fail "workspace switcher does not expose ten compositor workspaces"
+grep -q 'krystalos-status' "${panel_status}" \
+    && grep -q 'togglePanelPopup("actions")' "${panel_status}" \
+    && grep -q 'krystalos-status' "${krystalos_root}/install.sh" \
+    || fail "status monitor has no CPU/RAM source or action popup"
+grep -q 'SystemTray.items' "${panel_tray}" \
+    && grep -q 'QsMenuOpener' "${panel_tray_menu}" \
+    && grep -q 'sendTriggered' "${panel_tray_menu}" \
+    || fail "app tray does not open real system-tray menus"
+grep -q 'KrystalCalendarPopup' "${panel_popup}" \
+    && grep -q 'KrystalPanelActionsPopup' "${panel_popup}" \
+    && grep -q 'Behavior on y' "${panel_popup}" \
+    && grep -q 'monthNames' "${calendar_popup}" \
+    && grep -q 'placeholder' "${actions_popup}" \
+    || fail "calendar or quick-action popup is missing"
+grep -q 'panelPopup' "${flyout_catcher}" \
+    || fail "outside clicks do not dismiss panel popups"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
 ! grep -q 'AnchorChanges' "${dock}" \
@@ -1659,6 +1706,10 @@ for mode in normal light; do
                       AppIcon DockIcon DockTooltip KrystalDock \
                       KrystalDockTooltipWindow \
                       KrystalDockWindow KrystalDockPair GlassKrystalDockWindow \
+                      KrystalPanelWindow KrystalPanel KrystalPanelPopupWindow \
+                      KrystalPanelWorkspaces KrystalPanelStatus KrystalPanelTray \
+                      KrystalPanelTrayMenu KrystalCalendarPopup \
+                      KrystalPanelActionsPopup \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \
