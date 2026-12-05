@@ -345,6 +345,13 @@ EOF
     # Point it at the LuminOS config folder so development edits are picked
     # up without installing anything system-wide.
     local effect_dir="${LUMINOS_KWIN_EFFECT_DIR:-}"
+    # A repo checkout is the common development case. If the user built the
+    # effect with build-kwin-effect.sh but did not export the path, use the
+    # checked-out build automatically so a dev session is never silently
+    # missing the bottom-corner effect and the Meta shortcut spy.
+    if [[ -z "${effect_dir}" && -d "${luminos_root}/build/kwin-effect/lib/qt6/plugins" ]]; then
+        effect_dir="${luminos_root}/build/kwin-effect/lib/qt6/plugins"
+    fi
     if [[ -n "${effect_dir}" && -d "${effect_dir}" ]]; then
         export QT_PLUGIN_PATH="${effect_dir}${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
     fi

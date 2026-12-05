@@ -1,4 +1,5 @@
 {
+    "KPackageStructure": "KWin/Effect",
     "KPlugin": {
         "Authors": [
             {
@@ -8,6 +9,7 @@
         "Category": "Appearance",
         "Description": "Rounds only the bottom corners of normal windows.",
         "EnabledByDefault": true,
+        "Id": "luminosbottomcorners",
         "License": "GPL-2.0-only",
         "Name": "LuminOS Bottom Corners",
         "ServiceTypes": [
