@@ -19,6 +19,9 @@ Scope {
             const key = JSON.parse(line.slice(marker + 6));
             if (key && key.name) {
                 console.log(`[KrystalOS] shortcut ${key.name}`);
+                if (key.name === "search"
+                        && KM.KrystalDockState.menu !== "search")
+                    KM.KrystalDockState.searchShortcutToken++;
                 KM.KrystalDockState.toggle(key.name);
             }
         } catch (e) {}

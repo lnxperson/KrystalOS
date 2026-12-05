@@ -15,6 +15,9 @@ Singleton {
     // True while a dock application context menu is open. The full-screen
     // catcher listens to this so a click anywhere dismisses the menu.
     property bool dockContextOpen: false
+    // Bumped when Super+S opens Search. The search view uses it to ignore the
+    // shortcut's own S, which can otherwise land in the freshly focused field.
+    property int searchShortcutToken: 0
 
     // A keystroke typed on Start is handed to Search through this token so the
     // first character is not lost while the two views slide horizontally.

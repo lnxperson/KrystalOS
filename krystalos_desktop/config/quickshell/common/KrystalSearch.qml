@@ -15,8 +15,34 @@ Item {
 
     property alias query: input.text
     property int appliedSearchToken: -1
+    property int appliedShortcutToken: 0
+    property bool stripShortcutS: false
+
+    function reset() {
+        root.query = "";
+        root.appliedSearchToken = -1;
+        root.stripShortcutS = false;
+        shortcutGuard.stop();
+    }
 
     function takeFocus() {
+        // Super+S opens Search with the S still in flight. Drop that character
+        // whether it landed before or after the field received focus.
+        if (root.appliedShortcutToken !== KM.KrystalDockState.searchShortcutToken) {
+            root.appliedShortcutToken = KM.KrystalDockState.searchShortcutToken;
+            root.stripShortcutS = true;
+            shortcutGuard.restart();
+            if (input.text === "s" || input.text === "S")
+                input.text = "";
+            // If Start also saw the shortcut's S, drop the pending copy before
+            // the normal handoff below.
+            if (KM.KrystalDockState.pendingSearchText === "s"
+                    || KM.KrystalDockState.pendingSearchText === "S") {
+                root.appliedSearchToken = KM.KrystalDockState.pendingSearchToken;
+                KM.KrystalDockState.consumeSearchText();
+            }
+        }
+
         // A character typed on Start arrives before this page is visible. Apply
         // it on the first focus handoff so the keystroke is not swallowed by
         // the horizontal slide, then place the cursor after it.
@@ -98,6 +124,23 @@ Item {
                 font.pixelSize: 15
                 focus: root.active
                 selectByMouse: true
+                onTextChanged: {
+                    if (!root.stripShortcutS)
+                        return;
+                    root.stripShortcutS = false;
+                    shortcutGuard.stop();
+                    if (text === "s" || text === "S") {
+                        text = "";
+                        cursorPosition = 0;
+                    }
+                }
+            }
+
+            Timer {
+                id: shortcutGuard
+                interval: 150
+                repeat: false
+                onTriggered: root.stripShortcutS = false
             }
 
             Text {
@@ -258,8 +301,13 @@ Item {
         }
     }
 
+    // Search is a fresh view every time it opens; do not carry the previous
+    // query into the next visit.
     onActiveChanged: {
-        if (root.active) Qt.callLater(root.takeFocus);
+        if (root.active)
+            Qt.callLater(root.takeFocus);
+        else
+            root.reset();
     }
 
     Component.onCompleted: {

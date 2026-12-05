@@ -1019,6 +1019,14 @@ grep -q 'appliedSearchToken' "${glass_dir}/KrystalSearch.qml" \
     && grep -q 'KM.KrystalDockState.consumeSearchText()' "${glass_dir}/KrystalSearch.qml" \
     && grep -q 'input.cursorPosition = input.text.length' "${glass_dir}/KrystalSearch.qml" \
     || fail "Search does not apply the character typed on Start"
+grep -q 'function reset()' "${glass_dir}/KrystalSearch.qml" \
+    && grep -q 'root.query = ""' "${glass_dir}/KrystalSearch.qml" \
+    && grep -q 'root.reset()' "${glass_dir}/KrystalSearch.qml" \
+    || fail "search query is not cleared when the menu closes"
+grep -q 'searchShortcutToken' "${dock_state}" \
+    && grep -q 'searchShortcutToken' "${glass_dir}/KrystalShortcutWatcher.qml" \
+    && grep -q 'stripShortcutS' "${glass_dir}/KrystalSearch.qml" \
+    || fail "Super+S cannot suppress its own trailing S character"
 
 # Installed applications must come from real XDG desktop entries, not a
 # hand-maintained model. Verify the scanner, the QML model and every view that
