@@ -45,6 +45,7 @@ Scope {
     // Apps pinned from Start's context menu persist beside the three shell
     // controls in the dock.
     KM.KrystalDockPinsStore {}
+    KM.KrystalSettingsStore {}
 
     // Global KWin shortcuts (Meta, double Meta, Meta+S) arrive as OFKEY lines
     // in the bridge log. Keep this outside WindowModel so Normal Mode still
@@ -81,6 +82,12 @@ Scope {
     Variants {
         model: Quickshell.screens
         KM.GlassKrystalCalculatorWindow {}
+    }
+
+    // Krystal Settings is a native app like the other KrystalOS windows.
+    Variants {
+        model: Quickshell.screens
+        KM.GlassKrystalSettingsWindow {}
     }
 
     // Krystal Viewer opens in KWin-managed windows on demand. Krystal Files adds a

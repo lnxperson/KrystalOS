@@ -54,6 +54,15 @@ Singleton {
         root.wallpaperOverrides = next;
     }
 
+    function clearWallpaper(mode) {
+        const next = {};
+        for (const key in root.wallpaperOverrides) {
+            if (key !== mode)
+                next[key] = root.wallpaperOverrides[key];
+        }
+        root.wallpaperOverrides = next;
+    }
+
     function path(name) {
         if (!name)
             return "";

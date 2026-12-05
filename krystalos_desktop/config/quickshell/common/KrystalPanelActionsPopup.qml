@@ -295,6 +295,11 @@ Item {
                     glyph: action.glyph || ""
                     label: action.label || ""
                     onActivated: {
+                        if (action.label === "Settings") {
+                            KM.KrystalNativeApps.launch("settings");
+                            KM.KrystalDockState.closePanelPopup();
+                            return;
+                        }
                         console.log("[KrystalOS] quick action "
                             + (action.label || ""));
                         KM.KrystalDockState.closePanelPopup();

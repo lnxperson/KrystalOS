@@ -11,7 +11,7 @@ import QtQuick
 Singleton {
     readonly property bool glass: Quickshell.env("KRYSTALOS_MODE") !== "light"
 
-    readonly property color accent: "#6ea8fe"
+    property color accent: "#6ea8fe"
 
     readonly property color background: glass ? "#10151c" : "#f7f7f8"
     readonly property color foreground: glass ? "#e6edf3" : "#1f2328"

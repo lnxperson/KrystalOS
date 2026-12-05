@@ -12,7 +12,7 @@ Rectangle {
     id: root
 
     readonly property int itemCount: repeater.count
-    visible: itemCount > 0
+    visible: KM.KrystalPanelTheme.showTray && itemCount > 0
 
     implicitWidth: row.implicitWidth + KM.Metrics.spaceSm
     implicitHeight: KM.KrystalPanelTheme.pillHeight

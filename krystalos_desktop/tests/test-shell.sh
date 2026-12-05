@@ -895,10 +895,11 @@ grep -q 'kind: "start"' "${panel}" \
     && grep -q 'KrystalPanelStatus' "${panel}" \
     && grep -q 'togglePanelPopup("calendar")' "${panel}" \
     || fail "panel layout is missing pills, transparency or controls"
-grep -q 'workspaceCount: 10' "${panel_workspaces}" \
+grep -q 'property int workspaceCount: 10' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'KM.KrystalPanelTheme.workspaceCount' "${panel_workspaces}" \
     && grep -q 'krystalos-workspaces' "${panel_workspaces}" \
     && grep -q 'krystalos-workspaces' "${krystalos_root}/install.sh" \
-    || fail "workspace switcher does not expose ten compositor workspaces"
+    || fail "workspace switcher does not expose configurable compositor workspaces"
 grep -q 'krystalos-status' "${panel_status}" \
     && grep -q 'togglePanelPopup("actions")' "${panel_status}" \
     && grep -q 'krystalos-status' "${krystalos_root}/install.sh" \
@@ -943,6 +944,40 @@ grep -q 'Network' "${actions_popup}" \
     || fail "the flyout catcher still swallows panel popup clicks"
 grep -q 'closePanelPopup' "${panel_popup}" \
     || fail "panel popups do not dismiss outside clicks themselves"
+# Krystal Settings and its persisted settings surface.
+grep -q 'id: "settings"' "${glass_dir}/KrystalNativeApps.qml" \
+    && grep -q 'GlassKrystalSettingsWindow' \
+        "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
+    && grep -q 'KrystalSettingsWindow' \
+        "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
+    && grep -q 'KrystalSettingsStore' \
+        "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
+    && grep -q 'KrystalSettingsStore' \
+        "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
+    || fail "Krystal Settings is not wired into both shells"
+grep -q 'KrystalSettingsAppearancePage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsPanelPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsDockPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsDefaultAppsPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsCalendarPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsAboutPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    || fail "Krystal Settings is missing setting categories"
+grep -q 'onSaveRequested' "${glass_dir}/KrystalSettingsStore.qml" \
+    && grep -q 'signal saveRequested' "${glass_dir}/KrystalSettings.qml" \
+    && grep -q 'serialize()' "${glass_dir}/KrystalSettingsStore.qml" \
+    && grep -q 'settings.json' "${glass_dir}/KrystalSettingsStore.qml" \
+    && grep -q 'KrystalDockSettings' "${glass_dir}/KrystalSettingsStore.qml" \
+    && grep -q 'KrystalPanelTheme' "${glass_dir}/KrystalSettingsStore.qml" \
+    && grep -q 'KrystalDefaultApps' "${glass_dir}/KrystalSettingsStore.qml" \
+    || fail "Krystal Settings is not persisted or applied"
+grep -q 'action.label === "Settings"' "${actions_popup}" \
+    && grep -q 'KrystalNativeApps.launch("settings")' "${actions_popup}" \
+    || fail "quick actions do not launch Krystal Settings"
+grep -q 'property string edge' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'showLauncher' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'panelClockFormat' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'KrystalPanelTheme.edge' "${panel_window}" \
+    || fail "panel position and element settings are not applied"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
 ! grep -q 'AnchorChanges' "${dock}" \
@@ -1749,6 +1784,16 @@ for mode in normal light; do
                       KrystalPanelActionTile KrystalPanelTheme \
                       KrystalPanelHost KrystalPanelCalendarGrid \
                       KrystalPanelNotifications KrystalPanelMedia \
+                      KrystalSettings KrystalSettingsStore KrystalDefaultApps \
+                      KrystalSettingsWindow GlassKrystalSettingsWindow \
+                      KrystalSettingsContent KrystalSettingsPage KrystalSettingsSection \
+                      KrystalSettingsToggle KrystalSettingsSlider \
+                      KrystalSettingsChoice KrystalSettingsTextField \
+                      KrystalSettingsButton KrystalSettingsAppPicker \
+                      KrystalSettingsAppPickerPopup \
+                      KrystalSettingsAppearancePage KrystalSettingsPanelPage \
+                      KrystalSettingsDockPage KrystalSettingsDefaultAppsPage \
+                      KrystalSettingsCalendarPage KrystalSettingsAboutPage \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \

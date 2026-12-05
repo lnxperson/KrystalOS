@@ -44,6 +44,7 @@ Scope {
     // Apps pinned from Start's context menu persist beside the three shell
     // controls in the dock.
     KM.KrystalDockPinsStore {}
+    KM.KrystalSettingsStore {}
 
     // Same card, flat styling via KM.Palette/KM.Environment in Light Mode.
     Variants {
@@ -74,6 +75,11 @@ Scope {
     Variants {
         model: Quickshell.screens
         KM.KrystalCalculatorWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        KM.KrystalSettingsWindow {}
     }
 
     // Krystal Viewer sessions are created on demand, using the flat base because

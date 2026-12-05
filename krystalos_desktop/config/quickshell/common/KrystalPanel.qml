@@ -18,9 +18,21 @@ Rectangle {
         anchors {
             left: parent.left
             right: parent.right
+            top: parent.top
+        }
+        height: 1
+        visible: KM.KrystalPanelTheme.edge === "bottom"
+        color: KM.KrystalPanelTheme.pillBorder
+    }
+
+    Rectangle {
+        anchors {
+            left: parent.left
+            right: parent.right
             bottom: parent.bottom
         }
         height: 1
+        visible: KM.KrystalPanelTheme.edge !== "bottom"
         color: KM.KrystalPanelTheme.pillBorder
     }
 
@@ -41,6 +53,7 @@ Rectangle {
 
         Rectangle {
             id: launcher
+            visible: KM.KrystalPanelTheme.showLauncher
             width: 30
             height: KM.KrystalPanelTheme.pillHeight
             radius: KM.KrystalPanelTheme.controlRadius
@@ -71,6 +84,7 @@ Rectangle {
         }
 
         Rectangle {
+            visible: KM.KrystalPanelTheme.showWorkspaces
             width: workspaces.implicitWidth + KM.Metrics.spaceSm
             height: KM.KrystalPanelTheme.pillHeight
             radius: KM.KrystalPanelTheme.controlRadius
@@ -89,6 +103,7 @@ Rectangle {
 
     Rectangle {
         id: calendarButton
+        visible: KM.KrystalPanelTheme.showCalendar
         anchors.centerIn: parent
         width: calendarLabel.implicitWidth + KM.Metrics.spaceMd * 2
         height: KM.KrystalPanelTheme.pillHeight
@@ -107,7 +122,8 @@ Rectangle {
         Text {
             id: calendarLabel
             anchors.centerIn: parent
-            text: Qt.formatDateTime(root.now, "ddd d MMM  HH:mm")
+            text: Qt.formatDateTime(root.now,
+                KM.KrystalPanelTheme.panelClockFormat)
             color: KM.KrystalPanelTheme.text
             font.pixelSize: KM.KrystalPanelTheme.fontSize
             font.weight: Font.DemiBold
@@ -131,6 +147,8 @@ Rectangle {
         spacing: 4
 
         KM.KrystalPanelTray {}
-        KM.KrystalPanelStatus {}
+        KM.KrystalPanelStatus {
+            visible: KM.KrystalPanelTheme.showStatus
+        }
     }
 }

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Panel design tokens, kept separate from the views so a future Settings app can
-// replace geometry, colours and motion without touching the layout code. The
-// defaults follow the cyan1de panel language.
+// Panel design tokens. Krystal Settings edits these live and KrystalSettingsStore
+// persists them, so the views never need to know where a value came from.
 pragma Singleton
 
 import QtQuick
@@ -13,27 +12,44 @@ Singleton {
     readonly property bool light: Quickshell.env("KRYSTALOS_MODE") === "light"
 
     // Geometry
-    readonly property int panelHeight: 34
-    readonly property int pillHeight: 26
-    readonly property int sideMargin: 10
-    readonly property int pillRadius: 12
-    readonly property int controlRadius: 8
-    readonly property int fontSize: 12
-    readonly property int iconSize: 15
-    readonly property int calendarWidth: 680
-    readonly property int calendarHeight: 520
+    property int panelHeight: 34
+    property int pillHeight: 26
+    property int sideMargin: 10
+    property int pillRadius: 12
+    property int controlRadius: 8
+    property int fontSize: 12
+    property int iconSize: 15
+    property int calendarWidth: 680
+    property int calendarHeight: 520
+    property real pillOpacity: 0.30
+
+    // Placement and content
+    property string edge: "top"
+    property int workspaceCount: 10
+    property bool showLauncher: true
+    property bool showWorkspaces: true
+    property bool showCalendar: true
+    property bool showTray: true
+    property bool showStatus: true
+    property bool showCalendarNotifications: true
+    property bool showCalendarMedia: true
+    property string panelClockFormat: "ddd d MMM  HH:mm"
+    property string calendarClockFormat: "HH:mm"
+    property string calendarDateFormat: "dddd, d MMMM yyyy"
 
     // Palette. The panel bar stays transparent so the compositor blur shows the
     // desktop; pills are only a faint tint above that blur.
     readonly property color panelFill: "transparent"
     readonly property color surface: light ? "#f5f6f8" : "#11141b"
-    readonly property color pill: light ? "#d9ffffff" : "#4d121722"
+    readonly property color pill: light
+        ? Qt.rgba(1, 1, 1, 0.85)
+        : Qt.rgba(0.071, 0.090, 0.133, pillOpacity)
     readonly property color pillBorder: light ? "#d0d7de" : "#2b3547"
     readonly property color text: light ? "#1c2430" : "#cdd6e6"
     readonly property color subtext: light ? "#4b5563" : "#8b96ab"
     readonly property color dim: light ? "#6b7280" : "#5f6a80"
-    readonly property color accent: light ? "#2f7bb0" : "#7cc7f5"
-    readonly property color accentSoft: light ? "#6aa9d4" : "#a9dcff"
+    property color accent: light ? "#2f7bb0" : "#7cc7f5"
+    readonly property color accentSoft: Qt.lighter(accent, 1.25)
     readonly property color accentInk: light ? "#ffffff" : "#0b111b"
     readonly property color hover: light ? "#e8edf3" : "#1c2230"
     readonly property color active: light ? "#d9eaf7" : "#1b2a3a"

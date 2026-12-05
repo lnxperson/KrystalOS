@@ -37,6 +37,14 @@ PanelWindow {
     // The application pill disappears when there is nothing to show, leaving
     // the controls pill centered on its own.
     readonly property bool shown: dock.entries.length > 0
+    // Do not let a bottom/top panel overlap the dock when both share an edge.
+    readonly property real panelInset: {
+        if (KM.KrystalPanelTheme.edge === "bottom" && root.edge === "bottom")
+            return KM.KrystalPanelTheme.panelHeight;
+        if (KM.KrystalPanelTheme.edge === "top" && root.edge === "top")
+            return KM.KrystalPanelTheme.panelHeight;
+        return 0;
+    }
 
     implicitWidth: !root.shown ? 0
         : root.vertical
@@ -56,9 +64,11 @@ PanelWindow {
         ? Math.round(root.groupStart)
         : root.edge === "left" ? KM.KrystalDockSettings.edgeMargin : 0
     margins.right: root.edge === "right" ? KM.KrystalDockSettings.edgeMargin : 0
-    margins.top: root.edge === "top" ? KM.KrystalDockSettings.edgeMargin
+    margins.top: root.edge === "top"
+        ? KM.KrystalDockSettings.edgeMargin + root.panelInset
         : root.vertical ? Math.round(root.groupStart) : 0
-    margins.bottom: root.edge === "bottom" ? KM.KrystalDockSettings.edgeMargin : 0
+    margins.bottom: root.edge === "bottom"
+        ? KM.KrystalDockSettings.edgeMargin + root.panelInset : 0
 
     KM.KrystalDock {
         id: dock

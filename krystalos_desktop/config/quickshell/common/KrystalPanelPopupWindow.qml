@@ -104,7 +104,9 @@ PanelWindow {
         x: root.actions
             ? parent.width - width - KM.KrystalPanelTheme.sideMargin
             : Math.round((parent.width - width) / 2)
-        y: KM.KrystalPanelTheme.panelHeight + 10
+        y: KM.KrystalPanelTheme.edge === "bottom"
+            ? parent.height - height - KM.KrystalPanelTheme.panelHeight - 10
+            : KM.KrystalPanelTheme.panelHeight + 10
         width: root.calendar
             ? KM.KrystalPanelTheme.calendarWidth : 360
         height: root.calendar
@@ -120,7 +122,8 @@ PanelWindow {
         scale: KM.KrystalPanelTheme.motionEnterScale
             + (1 - KM.KrystalPanelTheme.motionEnterScale) * root.reveal
         transform: Translate {
-            y: -(1 - root.reveal) * KM.KrystalPanelTheme.motionEnterOffset
+            y: (KM.KrystalPanelTheme.edge === "bottom" ? 1 : -1)
+                * (1 - root.reveal) * KM.KrystalPanelTheme.motionEnterOffset
         }
 
         KM.KrystalCalendarPopup {

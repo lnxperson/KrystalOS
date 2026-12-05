@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+//
+// File-backed persistence for Krystal Settings. The live singletons stay the
+// source of truth while the shell runs; this scope loads them at startup and
+// writes them whenever the Settings app calls KrystalSettings.save().
+import QtQml
+import Quickshell
+import Quickshell.Io
+import qs.common as KM
+
+Scope {
+    id: root
+
+    readonly property string configHome: KM.KrystalDockPins.configHome
+    readonly property string dir: configHome ? configHome + "/krystalos" : ""
+    readonly property string filePath: dir ? dir + "/settings.json" : ""
+
+    Component.onCompleted: {
+        if (root.dir)
+            Quickshell.execDetached({ command: ["mkdir", "-p", root.dir] });
+    }
+
+    FileView {
+        id: settingsFile
+        path: root.filePath
+        atomicWrites: true
+        onLoaded: root.apply(settingsFile.text())
+        onLoadFailed: {}
+        onSaveFailed: console.log("[KrystalOS] could not save settings")
+    }
+
+    Connections {
+        target: KM.KrystalSettings
+        function onSaveRequested() { root.write(); }
+        function onResetRequested() {
+            root.reset();
+            root.write();
+        }
+    }
+
+    function write() {
+        if (!root.filePath)
+            return;
+        settingsFile.setText(root.serialize());
+    }
+
+    function apply(text) {
+        let data;
+        try {
+            data = JSON.parse(String(text || "{}"));
+        } catch (e) {
+            return;
+        }
+        if (!data || typeof data !== "object")
+            return;
+        root.applyDock(data.dock || {});
+        root.applyPanel(data.panel || {});
+        root.applyDefaults(data.defaultApps || {});
+        root.applyWallpapers(data.wallpapers || {});
+    }
+
+    function take(source, key, target, fallback) {
+        if (source && source[key] !== undefined && source[key] !== null)
+            target[0][target[1]] = source[key];
+        return fallback;
+    }
+
+    function applyDock(dock) {
+        const d = KM.KrystalDockSettings;
+        if (dock.enabled !== undefined) d.enabled = !!dock.enabled;
+        if (dock.edge !== undefined) d.edge = String(dock.edge);
+        if (dock.height !== undefined) d.height = Number(dock.height);
+        if (dock.backplateSize !== undefined) d.backplateSize = Number(dock.backplateSize);
+        if (dock.iconSize !== undefined) d.iconSize = Number(dock.iconSize);
+        if (dock.iconRadius !== undefined) d.iconRadius = Number(dock.iconRadius);
+        if (dock.spacing !== undefined) d.spacing = Number(dock.spacing);
+        if (dock.hoverScale !== undefined) d.hoverScale = Number(dock.hoverScale);
+        if (dock.showTooltips !== undefined) d.showTooltips = !!dock.showTooltips;
+        if (dock.searchBarWidth !== undefined) d.searchBarWidth = Number(dock.searchBarWidth);
+        if (dock.searchBarHeight !== undefined) d.searchBarHeight = Number(dock.searchBarHeight);
+    }
+
+    function applyPanel(panel) {
+        const p = KM.KrystalPanelTheme;
+        if (panel.panelHeight !== undefined) p.panelHeight = Number(panel.panelHeight);
+        if (panel.pillHeight !== undefined) p.pillHeight = Number(panel.pillHeight);
+        if (panel.sideMargin !== undefined) p.sideMargin = Number(panel.sideMargin);
+        if (panel.pillRadius !== undefined) p.pillRadius = Number(panel.pillRadius);
+        if (panel.controlRadius !== undefined) p.controlRadius = Number(panel.controlRadius);
+        if (panel.fontSize !== undefined) p.fontSize = Number(panel.fontSize);
+        if (panel.iconSize !== undefined) p.iconSize = Number(panel.iconSize);
+        if (panel.calendarWidth !== undefined) p.calendarWidth = Number(panel.calendarWidth);
+        if (panel.calendarHeight !== undefined) p.calendarHeight = Number(panel.calendarHeight);
+        if (panel.pillOpacity !== undefined) p.pillOpacity = Number(panel.pillOpacity);
+        if (panel.edge !== undefined) p.edge = String(panel.edge);
+        if (panel.workspaceCount !== undefined) p.workspaceCount = Number(panel.workspaceCount);
+        if (panel.showLauncher !== undefined) p.showLauncher = !!panel.showLauncher;
+        if (panel.showWorkspaces !== undefined) p.showWorkspaces = !!panel.showWorkspaces;
+        if (panel.showCalendar !== undefined) p.showCalendar = !!panel.showCalendar;
+        if (panel.showTray !== undefined) p.showTray = !!panel.showTray;
+        if (panel.showStatus !== undefined) p.showStatus = !!panel.showStatus;
+        if (panel.showCalendarNotifications !== undefined)
+            p.showCalendarNotifications = !!panel.showCalendarNotifications;
+        if (panel.showCalendarMedia !== undefined)
+            p.showCalendarMedia = !!panel.showCalendarMedia;
+        if (panel.panelClockFormat !== undefined)
+            p.panelClockFormat = String(panel.panelClockFormat);
+        if (panel.calendarClockFormat !== undefined)
+            p.calendarClockFormat = String(panel.calendarClockFormat);
+        if (panel.calendarDateFormat !== undefined)
+            p.calendarDateFormat = String(panel.calendarDateFormat);
+        if (panel.accent !== undefined && /^#[0-9a-fA-F]{6,8}$/.test(String(panel.accent))) {
+            p.accent = String(panel.accent);
+            KM.Palette.accent = String(panel.accent);
+        }
+    }
+
+    function applyDefaults(defaults) {
+        const d = KM.KrystalDefaultApps;
+        for (const key in d.fields)
+            d.setValue(d.fields[key].key, defaults[d.fields[key].key] || "");
+    }
+
+    function applyWallpapers(wallpapers) {
+        if (wallpapers.normal)
+            KM.KrystalIcons.setWallpaper("normal", String(wallpapers.normal));
+        else
+            KM.KrystalIcons.clearWallpaper("normal");
+        if (wallpapers.light)
+            KM.KrystalIcons.setWallpaper("light", String(wallpapers.light));
+        else
+            KM.KrystalIcons.clearWallpaper("light");
+    }
+
+    function reset() {
+        const d = KM.KrystalDockSettings;
+        d.enabled = true;
+        d.edge = "bottom";
+        d.height = 68;
+        d.backplateSize = 52;
+        d.iconSize = 38;
+        d.iconRadius = 15;
+        d.spacing = 12;
+        d.hoverScale = 1.16;
+        d.showTooltips = true;
+        d.searchBarWidth = 190;
+        d.searchBarHeight = 40;
+
+        const p = KM.KrystalPanelTheme;
+        p.panelHeight = 34;
+        p.pillHeight = 26;
+        p.sideMargin = 10;
+        p.pillRadius = 12;
+        p.controlRadius = 8;
+        p.fontSize = 12;
+        p.iconSize = 15;
+        p.calendarWidth = 680;
+        p.calendarHeight = 520;
+        p.pillOpacity = 0.30;
+        p.edge = "top";
+        p.workspaceCount = 10;
+        p.showLauncher = true;
+        p.showWorkspaces = true;
+        p.showCalendar = true;
+        p.showTray = true;
+        p.showStatus = true;
+        p.showCalendarNotifications = true;
+        p.showCalendarMedia = true;
+        p.panelClockFormat = "ddd d MMM  HH:mm";
+        p.calendarClockFormat = "HH:mm";
+        p.calendarDateFormat = "dddd, d MMMM yyyy";
+        p.accent = p.light ? "#2f7bb0" : "#7cc7f5";
+        KM.Palette.accent = "#6ea8fe";
+
+        const defaults = KM.KrystalDefaultApps;
+        defaults.browser = "";
+        defaults.terminal = "";
+        defaults.files = "";
+        defaults.editor = "";
+        defaults.imageViewer = "";
+
+        KM.KrystalIcons.clearWallpaper("normal");
+        KM.KrystalIcons.clearWallpaper("light");
+    }
+
+    function serialize() {
+        const d = KM.KrystalDockSettings;
+        const p = KM.KrystalPanelTheme;
+        const apps = KM.KrystalDefaultApps;
+        return JSON.stringify({
+            dock: {
+                enabled: d.enabled, edge: d.edge, height: d.height,
+                backplateSize: d.backplateSize, iconSize: d.iconSize,
+                iconRadius: d.iconRadius, spacing: d.spacing,
+                hoverScale: d.hoverScale, showTooltips: d.showTooltips,
+                searchBarWidth: d.searchBarWidth,
+                searchBarHeight: d.searchBarHeight
+            },
+            panel: {
+                panelHeight: p.panelHeight, pillHeight: p.pillHeight,
+                sideMargin: p.sideMargin, pillRadius: p.pillRadius,
+                controlRadius: p.controlRadius, fontSize: p.fontSize,
+                iconSize: p.iconSize, calendarWidth: p.calendarWidth,
+                calendarHeight: p.calendarHeight, pillOpacity: p.pillOpacity,
+                edge: p.edge, workspaceCount: p.workspaceCount,
+                showLauncher: p.showLauncher,
+                showWorkspaces: p.showWorkspaces,
+                showCalendar: p.showCalendar, showTray: p.showTray,
+                showStatus: p.showStatus,
+                showCalendarNotifications: p.showCalendarNotifications,
+                showCalendarMedia: p.showCalendarMedia,
+                panelClockFormat: p.panelClockFormat,
+                calendarClockFormat: p.calendarClockFormat,
+                calendarDateFormat: p.calendarDateFormat,
+                accent: String(p.accent)
+            },
+            defaultApps: {
+                browser: apps.browser, terminal: apps.terminal,
+                files: apps.files, editor: apps.editor,
+                imageViewer: apps.imageViewer
+            },
+            wallpapers: {
+                normal: KM.KrystalIcons.wallpaperOverrides.normal || "",
+                light: KM.KrystalIcons.wallpaperOverrides.light || ""
+            }
+        }, null, 2);
+    }
+}

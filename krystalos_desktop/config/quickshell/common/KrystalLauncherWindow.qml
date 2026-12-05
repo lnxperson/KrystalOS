@@ -26,6 +26,8 @@ PanelWindow {
 
     readonly property real bottomMargin: KM.KrystalDockSettings.edgeMargin
         + KM.KrystalDockSettings.height + KM.Metrics.spaceSm
+        + (KM.KrystalPanelTheme.edge === "bottom"
+            ? KM.KrystalPanelTheme.panelHeight : 0)
 
     // Fixed surface geometry: large enough for Start, transparent anywhere the
     // smaller Search panel does not paint.

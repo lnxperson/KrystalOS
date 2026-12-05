@@ -21,6 +21,8 @@ PanelWindow {
     property bool panelFullscreen: false
     property real panelBottomMargin: KM.KrystalDockSettings.edgeMargin
         + KM.KrystalDockSettings.height + KM.Metrics.spaceSm
+        + (KM.KrystalPanelTheme.edge === "bottom"
+            ? KM.KrystalPanelTheme.panelHeight : 0)
 
     readonly property alias panelItem: panel
     readonly property alias contentItem: slot

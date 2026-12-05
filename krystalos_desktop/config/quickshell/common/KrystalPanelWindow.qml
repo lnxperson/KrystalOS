@@ -23,10 +23,13 @@ PanelWindow {
     surfaceFormat.opaque: false
     color: "transparent"
 
+    readonly property bool bottom: KM.KrystalPanelTheme.edge === "bottom"
+
     anchors {
         left: true
         right: true
-        top: true
+        top: !root.bottom
+        bottom: root.bottom
     }
 
     implicitHeight: KM.KrystalPanelTheme.panelHeight

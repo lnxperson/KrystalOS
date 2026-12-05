@@ -359,6 +359,28 @@ whole-surface backdrop blur as Krystal Terminal and Krystal Files. Light Mode us
 the flat movable window base because sway cannot provide backdrop blur.
 Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
+## Krystal Settings
+
+**Krystal Settings** is a native KrystalOS app, reachable from Start and from the
+quick-actions Settings button. It edits the live design tokens and compositor
+values through the same singletons the shell uses, so changes apply immediately:
+
+- **Appearance:** normal/light wallpaper paths, accent presets and custom hex,
+  pill opacity, panel and control radii.
+- **Panel:** top/bottom position, panel/pill height, side margin, font and icon
+  sizes, workspace count, visible elements and the clock format.
+- **Dock:** show/hide, edge, height, backplate/icon size, icon radius, spacing,
+  hover scale, tooltips and search-bar dimensions.
+- **Default apps:** browser, terminal, file manager, editor and image viewer
+  chosen from the installed desktop entries.
+- **Calendar & clock:** header formats, calendar size, notification column and
+  media-footer visibility.
+- **About:** session details, config path and a reset-all action.
+
+Settings are written to `~/.config/krystalos/settings.json` and reapplied on
+startup by `KrystalSettingsStore.qml`. The pages and controls are separate QML
+components, so new categories can be added without touching the shell.
+
 ## Top panel
 
 A full-width panel sits above the first screen and reserves the top strip, so

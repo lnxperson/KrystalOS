@@ -12,7 +12,7 @@ Item {
     id: root
 
     property int current: 1
-    readonly property int workspaceCount: 10
+    property int workspaceCount: KM.KrystalPanelTheme.workspaceCount
     readonly property int cellSize: 26
     readonly property int cellSpacing: 2
     readonly property int step: cellSize + cellSpacing
@@ -25,6 +25,8 @@ Item {
 
     Component.onCompleted: ensureProcess.exec(["krystalos-workspaces", "ensure",
         String(root.workspaceCount)])
+    onWorkspaceCountChanged: ensureProcess.exec(["krystalos-workspaces",
+        "ensure", String(root.workspaceCount)])
 
     Process {
         id: ensureProcess

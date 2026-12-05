@@ -16,10 +16,12 @@ Singleton {
         { id: "terminal", name: "Krystal Terminal", icon: "terminal" },
         { id: "files", name: "Krystal Files", icon: "files" },
         { id: "calculator", name: "Krystal Calculator", icon: "calculator" },
-        { id: "viewer", name: "Krystal Viewer", icon: "viewer" }
+        { id: "viewer", name: "Krystal Viewer", icon: "viewer" },
+        { id: "settings", name: "Krystal Settings", icon: "settings" }
     ]
 
-    readonly property var ids: ["terminal", "files", "calculator", "viewer"]
+    readonly property var ids: ["terminal", "files", "calculator", "viewer",
+        "settings"]
 
     property string lastLaunch: ""
     property int launchCount: 0

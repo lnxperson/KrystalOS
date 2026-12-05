@@ -92,7 +92,9 @@ PanelWindow {
     Rectangle {
         id: menuCard
         x: parent.width - width - KM.KrystalPanelTheme.sideMargin
-        y: KM.KrystalPanelTheme.panelHeight + 6
+        y: KM.KrystalPanelTheme.edge === "bottom"
+            ? parent.height - height - KM.KrystalPanelTheme.panelHeight - 6
+            : KM.KrystalPanelTheme.panelHeight + 6
         width: 248
         height: Math.min(400, Math.max(48, content.implicitHeight + 16))
         radius: KM.KrystalPanelTheme.pillRadius
@@ -106,7 +108,8 @@ PanelWindow {
         scale: KM.KrystalPanelTheme.motionEnterScale
             + (1 - KM.KrystalPanelTheme.motionEnterScale) * root.reveal
         transform: Translate {
-            y: -(1 - root.reveal) * KM.KrystalPanelTheme.motionEnterOffset
+            y: (KM.KrystalPanelTheme.edge === "bottom" ? 1 : -1)
+                * (1 - root.reveal) * KM.KrystalPanelTheme.motionEnterOffset
         }
 
         Flickable {

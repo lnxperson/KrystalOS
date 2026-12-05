@@ -34,14 +34,14 @@ Item {
             spacing: 0
 
             Text {
-                text: Qt.formatDateTime(root.now, "HH:mm")
+                text: Qt.formatDateTime(root.now, KM.KrystalPanelTheme.calendarClockFormat)
                 color: KM.KrystalPanelTheme.text
                 font.pixelSize: 40
                 font.weight: Font.Light
             }
 
             Text {
-                text: Qt.formatDateTime(root.now, "dddd, d MMMM yyyy")
+                text: Qt.formatDateTime(root.now, KM.KrystalPanelTheme.calendarDateFormat)
                 color: KM.KrystalPanelTheme.subtext
                 font.pixelSize: 11
             }
@@ -67,18 +67,21 @@ Item {
             Rectangle {
                 width: 1
                 height: parent.height
+                visible: KM.KrystalPanelTheme.showCalendarNotifications
                 color: KM.KrystalPanelTheme.pillBorder
             }
 
             KM.KrystalPanelNotifications {
                 width: 280
                 height: 300
+                visible: KM.KrystalPanelTheme.showCalendarNotifications
             }
         }
 
         KM.KrystalPanelMedia {
             width: parent.width
             height: 76
+            visible: KM.KrystalPanelTheme.showCalendarMedia
         }
     }
 
