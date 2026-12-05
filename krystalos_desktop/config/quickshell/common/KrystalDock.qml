@@ -133,9 +133,16 @@ Item {
                         width: KM.KrystalDockSettings.backplateSize
                         height: width
                         radius: KM.KrystalDockSettings.iconRadius
-                        color: cell.active || cell.hovered
-                            ? KM.Palette.accent : KM.Palette.controlHover
-                        opacity: cell.active || cell.hovered ? 0.9 : 0.6
+                        // The focused app is marked with an outline rather than
+                        // a filled accent backplate. Hover keeps the subtle
+                        // shared control tint.
+                        color: cell.active ? "transparent"
+                            : KM.Palette.controlHover
+                        opacity: cell.active ? 1 : (cell.hovered ? 0.9 : 0.6)
+                        border {
+                            width: cell.active ? 2 : 0
+                            color: KM.Palette.accent
+                        }
                         scale: cell.hovered ? KM.KrystalDockSettings.hoverScale : 1
 
                         Behavior on scale {
@@ -150,8 +157,9 @@ Item {
                             visible: cell.bundledIcon
                             name: modelData.nativeId || modelData.icon
                             size: KM.KrystalDockSettings.iconSize
-                            iconColor: cell.active || cell.hovered
-                                ? KM.Palette.surface : KM.Palette.foreground
+                            iconColor: cell.active ? KM.Palette.accent
+                                : cell.hovered ? KM.Palette.surface
+                                : KM.Palette.foreground
                         }
 
                         KM.AppIcon {
