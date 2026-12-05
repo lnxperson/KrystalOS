@@ -91,8 +91,8 @@ PanelWindow {
             ? parent.width - width - KM.Metrics.spaceSm
             : Math.round((parent.width - width) / 2)
         y: root.shown ? KM.KrystalDockSettings.panelHeight + 10 : -height - 14
-        width: root.calendar ? 360 : 344
-        height: root.calendar ? 380 : 272
+        width: 360
+        height: 380
         radius: 16
         color: KM.Environment.glass
             ? "#b31b222c" : KM.Palette.surface

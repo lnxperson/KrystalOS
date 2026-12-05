@@ -368,9 +368,12 @@ clicking a number switches the compositor desktop and the current one is
 highlighted. The centre holds the date and time; clicking it opens a month
 calendar that slides down from the panel and slides back up when dismissed. On
 the right are system-tray icons and a live CPU/RAM monitor. Tray icons open their
-DBusMenu in a popup, and the status monitor opens a placeholder quick-actions
-popup aligned under the right side of the panel. The calendar and quick-actions
-cards use the same backdrop blur as the titlebars and dock.
+DBusMenu in a popup, and the status monitor opens the quick-actions popup aligned
+under the right side of the panel. Quick actions place a 2x2 Network/Bluetooth
+box on the left and stacked Dark mode and Focus toggles on the right, followed by
+volume and brightness sliders and Screenshot, Settings, Lock and Power buttons.
+The toggles and action buttons are placeholders for now. The calendar and
+quick-actions cards use the same backdrop blur as the titlebars and dock.
 
 `krystalos-workspaces` abstracts KWin virtual desktops and sway workspaces, and
 `krystalos-status` streams CPU and memory percentages from `/proc`. The panel

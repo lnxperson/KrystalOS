@@ -1,117 +1,303 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Placeholder quick-action popup for the panel status monitor. Bluetooth,
-// Wi-Fi and the other controls are visual only until the real action backend
-// and the final design land.
+// Quick-actions design placeholder. Network, Bluetooth, dark mode and focus
+// toggle locally; sliders and footer actions are previews until the real
+// backends are wired.
 import QtQuick
 import qs.common as KM
 
 Item {
     id: root
 
-    width: 320
-    height: 248
+    width: 336
+    height: 356
 
-    property var actions: [
-        { label: "Wi-Fi", glyph: "≋", on: true },
-        { label: "Bluetooth", glyph: "ᛒ", on: false },
-        { label: "Night Light", glyph: "◐", on: false },
-        { label: "Sound", glyph: "◖", on: true }
+    property bool networkOn: true
+    property bool bluetoothOn: false
+    property bool darkMode: false
+    property bool focusMode: false
+    readonly property var footerActions: [
+        { glyph: "⛶", label: "Screenshot" },
+        { glyph: "⚙", label: "Settings" },
+        { glyph: "◉", label: "Lock" },
+        { glyph: "⏻", label: "Power" }
     ]
 
     Column {
         anchors.fill: parent
         spacing: KM.Metrics.spaceSm
 
-        Item {
+        // Top block: a 2x2 Network/Bluetooth box on the left and two 2x1
+        // toggles on the right.
+        Row {
             width: parent.width
-            height: 30
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Quick actions"
-                color: KM.Palette.foreground
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-            }
-
-            Text {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: "placeholder"
-                color: KM.Palette.foreground
-                opacity: 0.45
-                font.pixelSize: 10
-            }
-        }
-
-        Grid {
-            width: parent.width
-            columns: 2
+            height: 160
             spacing: KM.Metrics.spaceSm
 
-            Repeater {
-                model: root.actions
+            Rectangle {
+                width: 160
+                height: 160
+                radius: 14
+                color: KM.Palette.controlHover
+                border {
+                    width: 1
+                    color: KM.Palette.pillBorder
+                }
+
+                Column {
+                    anchors {
+                        fill: parent
+                        margins: 6
+                    }
+                    spacing: 6
+
+                    Rectangle {
+                        width: parent.width
+                        height: 71
+                        radius: 10
+                        color: root.networkOn ? KM.Palette.accent
+                            : KM.Palette.controlHover
+                        border {
+                            width: 1
+                            color: root.networkOn ? KM.Palette.accent
+                                : KM.Palette.pillBorder
+                        }
+
+                        Row {
+                            anchors {
+                                left: parent.left
+                                leftMargin: KM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 8
+                            Text {
+                                text: "≋"
+                                color: root.networkOn ? KM.Palette.surface
+                                    : KM.Palette.foreground
+                                font.pixelSize: 20
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                Text {
+                                    text: "Network"
+                                    color: root.networkOn ? KM.Palette.surface
+                                        : KM.Palette.foreground
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    text: root.networkOn ? "On" : "Off"
+                                    color: root.networkOn ? KM.Palette.surface
+                                        : KM.Palette.foreground
+                                    opacity: 0.7
+                                    font.pixelSize: 9
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.networkOn = !root.networkOn
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: 71
+                        radius: 10
+                        color: root.bluetoothOn ? KM.Palette.accent
+                            : KM.Palette.controlHover
+                        border {
+                            width: 1
+                            color: root.bluetoothOn ? KM.Palette.accent
+                                : KM.Palette.pillBorder
+                        }
+
+                        Row {
+                            anchors {
+                                left: parent.left
+                                leftMargin: KM.Metrics.spaceSm
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 8
+                            Text {
+                                text: "ᛒ"
+                                color: root.bluetoothOn ? KM.Palette.surface
+                                    : KM.Palette.foreground
+                                font.pixelSize: 20
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                Text {
+                                    text: "Bluetooth"
+                                    color: root.bluetoothOn ? KM.Palette.surface
+                                        : KM.Palette.foreground
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    text: root.bluetoothOn ? "On" : "Off"
+                                    color: root.bluetoothOn ? KM.Palette.surface
+                                        : KM.Palette.foreground
+                                    opacity: 0.7
+                                    font.pixelSize: 9
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.bluetoothOn = !root.bluetoothOn
+                        }
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width - 160 - KM.Metrics.spaceSm
+                height: 160
+                spacing: KM.Metrics.spaceSm
 
                 Rectangle {
-                    id: tile
-                    required property int index
-                    readonly property var entry: root.actions[index] || ({})
-                    width: (parent.width - parent.spacing) / 2
-                    height: 82
+                    width: parent.width
+                    height: 76
                     radius: 12
-                    color: tile.entry.on ? KM.Palette.accent : KM.Palette.controlHover
-                    opacity: tile.entry.on ? 0.85 : 0.65
+                    color: root.darkMode ? KM.Palette.accent
+                        : KM.Palette.controlHover
                     border {
                         width: 1
-                        color: tile.entry.on ? KM.Palette.accent
+                        color: root.darkMode ? KM.Palette.accent
                             : KM.Palette.pillBorder
                     }
 
-                    Column {
+                    Row {
                         anchors {
                             left: parent.left
-                            leftMargin: KM.Metrics.spaceMd
+                            leftMargin: KM.Metrics.spaceSm
                             verticalCenter: parent.verticalCenter
                         }
-                        spacing: 4
-
+                        spacing: 8
                         Text {
-                            text: tile.entry.glyph || ""
-                            color: tile.entry.on ? KM.Palette.surface
+                            text: "◐"
+                            color: root.darkMode ? KM.Palette.surface
                                 : KM.Palette.foreground
-                            font.pixelSize: 22
+                            font.pixelSize: 20
                         }
-                        Text {
-                            text: tile.entry.label || ""
-                            color: tile.entry.on ? KM.Palette.surface
-                                : KM.Palette.foreground
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            text: tile.entry.on ? "On" : "Off"
-                            color: tile.entry.on ? KM.Palette.surface
-                                : KM.Palette.foreground
-                            opacity: 0.65
-                            font.pixelSize: 9
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text {
+                                text: "Dark mode"
+                                color: root.darkMode ? KM.Palette.surface
+                                    : KM.Palette.foreground
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                text: root.darkMode ? "On" : "Off"
+                                color: root.darkMode ? KM.Palette.surface
+                                    : KM.Palette.foreground
+                                opacity: 0.7
+                                font.pixelSize: 9
+                            }
                         }
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            const next = root.actions.slice();
-                            next[tile.index] = {
-                                label: tile.entry.label,
-                                glyph: tile.entry.glyph,
-                                on: !tile.entry.on
-                            };
-                            root.actions = next;
+                        onClicked: root.darkMode = !root.darkMode
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 76
+                    radius: 12
+                    color: root.focusMode ? KM.Palette.accent
+                        : KM.Palette.controlHover
+                    border {
+                        width: 1
+                        color: root.focusMode ? KM.Palette.accent
+                            : KM.Palette.pillBorder
+                    }
+
+                    Row {
+                        anchors {
+                            left: parent.left
+                            leftMargin: KM.Metrics.spaceSm
+                            verticalCenter: parent.verticalCenter
                         }
+                        spacing: 8
+                        Text {
+                            text: "◉"
+                            color: root.focusMode ? KM.Palette.surface
+                                : KM.Palette.foreground
+                            font.pixelSize: 20
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text {
+                                text: "Focus"
+                                color: root.focusMode ? KM.Palette.surface
+                                    : KM.Palette.foreground
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                text: "Notifications off"
+                                color: root.focusMode ? KM.Palette.surface
+                                    : KM.Palette.foreground
+                                opacity: 0.7
+                                font.pixelSize: 9
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.focusMode = !root.focusMode
+                    }
+                }
+            }
+        }
+
+        KM.KrystalPanelSlider {
+            width: parent.width
+            glyph: "◖"
+            label: "Volume"
+            value: 0.62
+        }
+
+        KM.KrystalPanelSlider {
+            width: parent.width
+            glyph: "☀"
+            label: "Brightness"
+            value: 0.82
+        }
+
+        Row {
+            width: parent.width
+            height: 72
+            spacing: KM.Metrics.spaceSm
+
+            Repeater {
+                model: root.footerActions
+
+                KM.KrystalPanelActionTile {
+                    required property int index
+                    readonly property var action: root.footerActions[index] || ({})
+                    width: (parent.width - KM.Metrics.spaceSm * 3) / 4
+                    height: 72
+                    glyph: action.glyph || ""
+                    label: action.label || ""
+                    onActivated: {
+                        console.log("[KrystalOS] quick action "
+                            + (action.label || ""));
+                        KM.KrystalDockState.closePanelPopup();
                     }
                 }
             }

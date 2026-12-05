@@ -880,13 +880,16 @@ grep -q 'KM.KrystalPanelWindow' \
     || fail "shells do not start the top panel"
 grep -q 'aboveWindows: true' "${panel_window}" \
     && grep -q 'KM.KrystalDockSettings.panelHeight' "${panel_window}" \
-    || fail "panel window is not a top layer-shell bar"
+    && grep -q 'exclusionMode: ExclusionMode.Auto' "${panel_window}" \
+    && grep -q 'exclusiveZone' "${panel_window}" \
+    || fail "panel window is not a reserved top layer-shell bar"
 grep -q 'kind: "start"' "${panel}" \
+    && grep -q 'width: workspaces.implicitWidth' "${panel}" \
     && grep -q 'KM.KrystalPanelWorkspaces' "${panel}" \
     && grep -q 'KrystalPanelTray' "${panel}" \
     && grep -q 'KrystalPanelStatus' "${panel}" \
     && grep -q 'togglePanelPopup("calendar")' "${panel}" \
-    || fail "panel layout is missing a launcher, workspaces, tray or status"
+    || fail "panel layout is missing a launcher, workspaces, tray or status pills"
 grep -q 'workspaceCount: 10' "${panel_workspaces}" \
     && grep -q 'krystalos-workspaces' "${panel_workspaces}" \
     && grep -q 'krystalos-workspaces' "${krystalos_root}/install.sh" \
@@ -902,9 +905,23 @@ grep -q 'SystemTray.items' "${panel_tray}" \
 grep -q 'KrystalCalendarPopup' "${panel_popup}" \
     && grep -q 'KrystalPanelActionsPopup' "${panel_popup}" \
     && grep -q 'Behavior on y' "${panel_popup}" \
+    && grep -q 'BackgroundEffect.blurRegion' "${panel_popup}" \
+    && grep -q 'root.actions' "${panel_popup}" \
     && grep -q 'monthNames' "${calendar_popup}" \
-    && grep -q 'placeholder' "${actions_popup}" \
-    || fail "calendar or quick-action popup is missing"
+    || fail "calendar or quick-action popup is missing blur, slide or right alignment"
+grep -q 'Network' "${actions_popup}" \
+    && grep -q 'Bluetooth' "${actions_popup}" \
+    && grep -q 'Dark mode' "${actions_popup}" \
+    && grep -q 'Focus' "${actions_popup}" \
+    && grep -q 'KrystalPanelSlider' "${actions_popup}" \
+    && grep -q 'Volume' "${actions_popup}" \
+    && grep -q 'Brightness' "${actions_popup}" \
+    && grep -q 'Screenshot' "${actions_popup}" \
+    && grep -q 'Settings' "${actions_popup}" \
+    && grep -q 'Lock' "${actions_popup}" \
+    && grep -q 'Power' "${actions_popup}" \
+    && grep -q 'KrystalPanelActionTile' "${actions_popup}" \
+    || fail "quick actions do not match the requested layout"
 grep -q 'panelPopup' "${flyout_catcher}" \
     || fail "outside clicks do not dismiss panel popups"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
@@ -1709,7 +1726,8 @@ for mode in normal light; do
                       KrystalPanelWindow KrystalPanel KrystalPanelPopupWindow \
                       KrystalPanelWorkspaces KrystalPanelStatus KrystalPanelTray \
                       KrystalPanelTrayMenu KrystalCalendarPopup \
-                      KrystalPanelActionsPopup \
+                      KrystalPanelActionsPopup KrystalPanelSlider \
+                      KrystalPanelActionTile \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \
