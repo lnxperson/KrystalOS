@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Running foreign applications shown after the shell controls and pins. Windows
-// are grouped by their compositor app id so Firefox with three windows still
-// has one dock entry. A window is never invented here: the list comes from
-// WindowModel, which tails the real compositor snapshot.
+// Running applications shown after the pins. Native KrystalOS apps are matched
+// from their window captions, and foreign windows are grouped by compositor app
+// id, so Firefox with three windows still has one dock entry. A window is never
+// invented here: the list comes from WindowModel, which tails the real
+// compositor snapshot.
 pragma Singleton
 
 import Quickshell
@@ -13,6 +14,22 @@ import qs.common as KM
 Singleton {
     id: root
 
+    // Native KrystalOS windows report their app name as the caption. The
+    // Hello card is intentionally not in KrystalNativeApps.apps, so it never
+    // becomes a dock entry.
+    function nativeAppFor(caption) {
+        const text = String(caption || "").toLowerCase();
+        if (!text)
+            return null;
+        const apps = KM.KrystalNativeApps.apps;
+        for (let i = 0; i < apps.length; i++) {
+            const name = String(apps[i].name || "").toLowerCase();
+            if (name && text.startsWith(name))
+                return apps[i];
+        }
+        return null;
+    }
+
     function build() {
         // Read both revision and apps so this function participates in the
         // QML dependency graph when either the window list or the installed
@@ -20,6 +37,46 @@ Singleton {
         const revision = KM.WindowModel.revision;
         const installed = KM.KrystalAppModel.apps;
         const windows = KM.WindowModel.windows;
+        const nativeWindows = KM.WindowModel.nativeWindows || [];
+
+        const nativeGroups = [];
+        const nativeById = {};
+        for (let i = 0; i < nativeWindows.length; i++) {
+            const row = nativeWindows[i];
+            const app = root.nativeAppFor(row.caption);
+            if (!app)
+                continue;
+
+            let group = nativeById[app.id];
+            if (!group) {
+                group = {
+                    id: "native:" + app.id,
+                    key: "native:" + app.id,
+                    appId: app.id,
+                    label: app.name,
+                    icon: app.icon,
+                    desktopId: "",
+                    desktopFile: "",
+                    nativeId: app.id,
+                    running: true,
+                    menu: "",
+                    winIds: [],
+                    pids: [],
+                    winCount: 0,
+                    active: false,
+                    minimized: true
+                };
+                nativeById[app.id] = group;
+                nativeGroups.push(group);
+            }
+
+            group.winIds.push(String(row.id));
+            if (row.pid)
+                group.pids.push(String(row.pid));
+            group.winCount = group.winIds.length;
+            group.active = group.active || row.active === true;
+            group.minimized = group.minimized && row.minimized === true;
+        }
 
         const groups = [];
         const byKey = {};
@@ -68,7 +125,8 @@ Singleton {
             group.minimized = group.minimized && row.winMinimized === true;
         }
 
-        return groups;
+        // KrystalOS apps first, then foreign applications.
+        return nativeGroups.concat(groups);
     }
 
     function activate(entry) {

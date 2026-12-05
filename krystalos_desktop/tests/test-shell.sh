@@ -827,11 +827,19 @@ grep -q 'pragma Singleton' "${dock_running}" \
     && grep -q 'KM.WindowModel.closeWindows' "${dock_running}" \
     && grep -q 'view process requested' "${dock_running}" \
     || fail "running-app dock model is missing grouping, actions or process placeholder"
+grep -q 'function nativeAppFor' "${dock_running}" \
+    && grep -q 'KM.WindowModel.nativeWindows' "${dock_running}" \
+    && grep -q 'nativeGroups.concat(groups)' "${dock_running}" \
+    && grep -q 'runningByNative' "${dock}" \
+    && grep -q 'lastNativeFingerprint' "${glass_dir}/WindowModel.qml" \
+    || fail "native KrystalOS apps are not grouped into the dock"
 grep -q 'KM.KrystalDockRunning.build()' "${dock}" \
     && grep -q 'KM.KrystalDockRunning.activate(modelData)' "${dock}" \
     && grep -q 'Qt.RightButton' "${dock}" \
     && grep -q 'contextMenu.show(dockFrame, point, modelData)' "${dock}" \
     || fail "dock does not render or activate running applications"
+grep -q 'target.nativeId || target.desktopId' "${dock_menu}" \
+    || fail "native KrystalOS apps cannot be pinned from the dock"
 grep -q 'label: "Pin to dock"' "${dock_menu}" \
     && grep -q 'label: "Unpin from dock"' "${dock_menu}" \
     && grep -q 'KM.KrystalDockPins.pin({' "${dock_menu}" \
@@ -1551,6 +1559,23 @@ Item {
             + " pinned=" + KM.KrystalDockPins.isPinned(sampleApp)
             + " count=" + KM.KrystalDockPins.entries.length);
 
+        KM.WindowModel.nativeWindows = [
+            { id: "{native-1}", caption: "Krystal Terminal", pid: 42,
+              minimized: false, active: true },
+            { id: "{native-2}", caption: "Krystal Terminal", pid: 42,
+              minimized: false, active: false },
+            { id: "{native-3}", caption: "KrystalOS Hello", pid: 42,
+              minimized: false, active: false }
+        ];
+        const nativeGroups = KM.KrystalDockRunning.build();
+        const nativeGroup = nativeGroups.find(group =>
+            group.nativeId === "terminal");
+        console.log("[NATIVE] dock=" + (nativeGroup
+            ? nativeGroup.winCount + ":" + nativeGroup.label + ":"
+                + nativeGroup.winIds[0]
+            : "missing"));
+        KM.WindowModel.nativeWindows = [];
+
         KM.KrystalDockState.beginSearch("term");
         console.log("[SEARCH] pending=" + KM.KrystalDockState.pendingSearchText
             + " menu=" + KM.KrystalDockState.menu);
@@ -1580,6 +1605,7 @@ for expected in \
     '[NATIVE] rejected=false' \
     '[PINS] pin=true pinned=true count=1' \
     '[PINS] unpin=true pinned=false count=0' \
+    '[NATIVE] dock=2:Krystal Terminal:{native-1}' \
     '[SEARCH] pending=term menu=search' \
     '[SEARCH] query=term pending-after='; do
     grep -Fq "${expected}" <<<"${dock_state_output}" \

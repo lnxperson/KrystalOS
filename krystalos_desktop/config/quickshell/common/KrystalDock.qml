@@ -34,17 +34,25 @@ Item {
         const running = root.runningEntries;
 
         const runningByDesktop = {};
+        const runningByNative = {};
         for (const group of running) {
             if (group.desktopId)
                 runningByDesktop[group.desktopId] = group;
+            if (group.nativeId)
+                runningByNative[group.nativeId] = group;
         }
 
         const pinnedDesktop = {};
+        const pinnedNative = {};
         const decoratedPins = [];
         for (const pin of pins) {
-            const group = pin.desktopId ? runningByDesktop[pin.desktopId] : null;
+            const group = pin.nativeId
+                ? runningByNative[pin.nativeId]
+                : (pin.desktopId ? runningByDesktop[pin.desktopId] : null);
             if (pin.desktopId)
                 pinnedDesktop[pin.desktopId] = true;
+            if (pin.nativeId)
+                pinnedNative[pin.nativeId] = true;
             decoratedPins.push({
                 id: pin.id,
                 label: pin.label,
@@ -65,8 +73,9 @@ Item {
             });
         }
 
-        const extras = running.filter(group =>
-            !group.desktopId || !pinnedDesktop[group.desktopId]);
+        const extras = running.filter(group => group.nativeId
+            ? !pinnedNative[group.nativeId]
+            : (!group.desktopId || !pinnedDesktop[group.desktopId]));
         for (const group of extras) {
             group.pinned = false;
             group.windowCount = Math.min(group.winCount, 5);
@@ -287,10 +296,12 @@ Item {
                             KM.KrystalDockState.closeDockContext();
                             if (modelData.menu) {
                                 KM.KrystalDockState.toggle(modelData.menu);
+                            } else if (modelData.running
+                                    && modelData.winIds
+                                    && modelData.winIds.length) {
+                                KM.KrystalDockRunning.activate(modelData);
                             } else if (modelData.nativeId) {
                                 KM.KrystalNativeApps.launch(modelData.nativeId);
-                            } else if (modelData.running) {
-                                KM.KrystalDockRunning.activate(modelData);
                             } else {
                                 KM.KrystalAppModel.launch(modelData);
                             }

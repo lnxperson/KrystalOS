@@ -363,10 +363,11 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 
 Two bottom-centered glass pills sit next to each other. The left pill hosts the
 generic **Start** icon and a **Search apps** bar. The right pill holds pinned
-applications and any application with open windows. Clicking a pin
-launches the real desktop entry or KrystalOS app; clicking a running app raises
-it. Running windows are grouped by their compositor app id so a browser with
-several windows still gets one icon. Each group shows one dot per open window,
+applications and every running application, including Krystal Terminal, Files,
+Calculator and Viewer. Clicking a pin launches the real desktop entry or
+KrystalOS app; clicking a running app raises it. Native KrystalOS windows are
+matched by their app caption, and foreign windows are grouped by their
+compositor app id, so a browser with several windows still gets one icon. Each group shows one dot per open window,
 capped at five, and unpinned applications get a short marker above the icon.
 Hovering shows the application name in a real popup tooltip rather than a
 rectangle clipped by the dock surface. Right-clicking an application opens a
@@ -418,8 +419,9 @@ The dock is deliberately split into small modules:
   icon and the Search bar. Dashboard has no dock button; it opens with a double
   Meta tap. `KrystalDockPins.qml` and `KrystalDockPinsStore.qml` append and persist
   the real apps chosen from Start's or the dock's context menu.
-  `KrystalDockRunning.qml` groups `WindowModel` rows into running-app entries
-  and performs activate, close and process-placeholder actions.
+  `KrystalDockRunning.qml` groups both native KrystalOS windows and foreign
+  `WindowModel` rows into running-app entries and performs activate, close and
+  process-placeholder actions.
 - `KrystalStartContextMenu.qml` keeps opening, pinning and desktop-entry actions
   out of the Start view while using the same shared app and dock state.
   `KrystalDockContextMenu.qml` is the orientation-aware menu for pinned and

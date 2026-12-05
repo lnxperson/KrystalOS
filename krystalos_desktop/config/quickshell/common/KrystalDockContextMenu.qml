@@ -47,13 +47,13 @@ KM.KrystalContextMenuWindow {
                     KM.KrystalDockPins.unpin({ id: target.id });
                 }
             });
-        } else if (target.desktopId) {
+        } else if (target.desktopId || target.nativeId) {
             actions.push({
                 label: "Pin to dock",
                 hint: "",
                 run: function() {
                     KM.KrystalDockPins.pin({
-                        id: target.desktopId,
+                        id: target.nativeId || target.desktopId,
                         name: target.label,
                         icon: target.icon,
                         desktopFile: target.desktopFile

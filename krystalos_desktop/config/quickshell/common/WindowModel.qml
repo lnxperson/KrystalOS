@@ -24,9 +24,10 @@ Singleton {
     // running-app strip) can rebuild even when only a row property changed.
     property int revision: 0
     property string lastFingerprint: ""
+    property string lastNativeFingerprint: ""
     // Native Quickshell toplevels are deliberately absent from the foreign
     // window list. The KWin bridge exposes them separately so Start shortcuts
-    // can activate an existing KrystalOS window by its title.
+    // and the dock can activate an existing KrystalOS window by its title.
     property var nativeWindows: []
 
     // KWin reports the pointer from the compositor, not from Quickshell's
@@ -124,7 +125,22 @@ Singleton {
         const nativeMarker = line.indexOf("OFNATIVE ");
         if (nativeMarker >= 0) {
             try {
-                root.nativeWindows = JSON.parse(line.slice(nativeMarker + 9));
+                const parsed = JSON.parse(line.slice(nativeMarker + 9));
+                const next = Array.isArray(parsed) ? parsed : [];
+                let signature = "";
+                for (let i = 0; i < next.length; i++) {
+                    const w = next[i];
+                    signature += w.id + ":" + w.caption + ":" + w.pid + ":"
+                        + w.minimized + ":" + w.active + ";";
+                }
+                // Activation and window changes arrive often. Only publish a
+                // new native list when something the dock uses changed, so its
+                // delegates are not recreated under the pointer.
+                if (signature !== root.lastNativeFingerprint) {
+                    root.lastNativeFingerprint = signature;
+                    root.nativeWindows = next;
+                    root.revision++;
+                }
             } catch (e) {}
             return;
         }
