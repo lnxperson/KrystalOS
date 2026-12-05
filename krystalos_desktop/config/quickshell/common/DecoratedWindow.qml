@@ -53,12 +53,22 @@ FloatingWindow {
         root.minimized = !root.minimized;
     }
 
-    onClosed: root.isClosed = true
+    onClosed: {
+        root.isClosed = true;
+        // Quickshell keeps its internal wants-visible flag set when KWin
+        // closes a toplevel, so a later `visible = true` would be ignored.
+        // Clear it here; the Start shortcut can then show the window again.
+        root.visible = false;
+    }
 
     Connections {
         target: KM.KrystalNativeApps
         function onLaunchRequested(id) {
             if (id !== root.appId || !root.appId) return;
+            // A window that was closed keeps isClosed=true. Clear it before
+            // showing so content (terminal PTY, file listing, focus sinks)
+            // starts again instead of restoring an inert surface.
+            root.isClosed = false;
             root.visible = true;
             root.minimized = false;
             // These surfaces already exist. KWin must activate the actual

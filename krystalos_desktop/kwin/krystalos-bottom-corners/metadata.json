@@ -9,7 +9,6 @@
         "Category": "Appearance",
         "Description": "Rounds only the bottom corners of normal windows.",
         "EnabledByDefault": true,
-        "Id": "krystalosbottomcorners",
         "License": "GPL-2.0-only",
         "Name": "KrystalOS Bottom Corners",
         "ServiceTypes": [

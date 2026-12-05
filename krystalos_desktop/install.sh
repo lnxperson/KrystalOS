@@ -83,15 +83,24 @@ else
 fi
 
 # Migration from the pre-rename LuminOS layout. Fresh installs have none of
-# these paths; upgrades remove them so old and new sessions cannot mix.
+# these paths; upgrades remove them so old and new sessions cannot mix. The
+# shared QML modules matter most: leaving Lumin* modules beside the renamed
+# files lets a running pre-rename shell hot-reload half of the new config.
 rm -f -- "${destdir}"/usr/local/bin/luminos-*
 rm -rf -- "${destdir}/usr/local/share/luminos"
 rm -rf -- "${destdir}/etc/xdg/luminos"
 rm -rf -- "${destdir}/etc/xdg/quickshell/luminos-normal"
 rm -rf -- "${destdir}/etc/xdg/quickshell/luminos-light"
+rm -f -- "${destdir}"/etc/xdg/quickshell/common/Lumin*.qml
+rm -f -- "${destdir}"/etc/xdg/quickshell/common/GlassLumin*.qml
+rm -f -- "${destdir}"/etc/xdg/quickshell/icons/lumin*.png
+rm -f -- "${destdir}"/etc/xdg/quickshell/wallpapers/lumin*.jpg
 rm -rf -- "${destdir}/usr/share/kwin/decorations/luminos"
 find "${destdir}/usr/lib" "${destdir}/usr/lib64" \
     -path '*/kwin/effects/plugins/libluminosbottomcorners.so' -delete \
     2>/dev/null || true
 
 printf 'Installed KrystalOS desktop base into %s\n' "${destdir:-/}"
+if [[ "${destdir}" == "/" ]]; then
+    printf 'Restart the session to load the renamed config and window modules.\n'
+fi

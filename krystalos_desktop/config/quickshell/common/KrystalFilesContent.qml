@@ -434,7 +434,12 @@ Item {
     Connections {
         target: window
         function onIsClosedChanged() {
-            if (!window.isClosed) return;
+            if (!window.isClosed) {
+                // Restored from Start: reload the directory the user left.
+                content.refresh();
+                if (keySink) keySink.forceActiveFocus();
+                return;
+            }
             listing.running = false;
             search.running = false;
             opener.running = false;

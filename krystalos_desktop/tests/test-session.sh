@@ -300,6 +300,19 @@ grep -q 'window.csd:not(.popup)' "${krystalos_root}/config/gtk/gtk.css" \
 grep -q 'config/gtk/gtk.css' "${krystalos_root}/install.sh" \
     || fail "GTK frame CSS is not installed"
 
+# Upgrades must remove the pre-rename QML modules and assets, not just the
+# branded config directories. Mixing them with the new files makes a running
+# old shell hot-reload a broken half-renamed config.
+grep -q 'common/Lumin\*.qml' "${krystalos_root}/install.sh" \
+    || fail "installer does not remove pre-rename common QML modules"
+grep -q 'icons/lumin\*.png' "${krystalos_root}/install.sh" \
+    || fail "installer does not remove pre-rename icon assets"
+grep -q -- '"${user_config_home}/luminos"' "${krystalos_root}/bin/krystalos-session" \
+    || fail "session does not migrate pre-rename user config"
+grep -q 'mv -- "${user_config_home}/luminos" "${user_config_home}/krystalos"' \
+    "${krystalos_root}/bin/krystalos-session" \
+    || fail "session does not preserve user state across the rename"
+
 effect_src="${krystalos_root}/kwin/krystalos-bottom-corners"
 [[ -f "${effect_src}/plugin.cpp" ]] \
     || fail "KWin bottom-corner effect source is missing"

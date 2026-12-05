@@ -923,6 +923,17 @@ grep -q 'KM.WindowModel.activateNative(root.title)' "${glass_dir}/DecoratedWindo
     && grep -q 'root.requestActivate()' "${glass_dir}/DecoratedWindow.qml" \
     && grep -q 'root.requestActivate()' "${glass_dir}/MovableWindow.qml" \
     || fail "native app shortcuts do not open or raise the matching window"
+# Restoring a closed window must clear isClosed, otherwise the PTY and file
+# listing stay stopped and the window comes back inert.
+grep -q 'root.isClosed = false' "${glass_dir}/DecoratedWindow.qml" \
+    || fail "Start does not restore DecoratedWindow state after close"
+grep -q 'root.visible = false' "${glass_dir}/DecoratedWindow.qml" \
+    || fail "a compositor close leaves the window unable to reopen"
+grep -q 'if (!shell.running) shell.running = true' \
+    "${glass_dir}/KrystalTerminalContent.qml" \
+    || fail "Krystal Terminal does not restart its PTY when reopened"
+grep -q 'content.refresh()' "${glass_dir}/KrystalFilesContent.qml" \
+    || fail "Krystal Files does not reload its listing when reopened"
 grep -q 'function openBlank' "${glass_dir}/Viewer.qml" \
     || fail "Krystal Viewer has no untitled session for its Start shortcut"
 for mode in normal light; do

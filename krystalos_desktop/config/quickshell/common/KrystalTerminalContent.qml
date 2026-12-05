@@ -107,9 +107,14 @@ Item {
     Connections {
         target: window
         function onIsClosedChanged() {
-            if (!window.isClosed) return;
-            shell.running = false;
-            console.log("[KrystalOS] Krystal Terminal closed");
+            if (window.isClosed) {
+                shell.running = false;
+                console.log("[KrystalOS] Krystal Terminal closed");
+                return;
+            }
+            // Restart the PTY when Start restores a window that was closed.
+            if (!shell.running) shell.running = true;
+            if (keySink) keySink.forceActiveFocus();
         }
     }
 
