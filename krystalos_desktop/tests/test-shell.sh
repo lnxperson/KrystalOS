@@ -956,12 +956,21 @@ grep -q 'id: "settings"' "${glass_dir}/KrystalNativeApps.qml" \
         "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
     || fail "Krystal Settings is not wired into both shells"
 grep -q 'KrystalSettingsAppearancePage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsThemesPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsPanelPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsDockPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsDefaultAppsPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsCalendarPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsEffectsPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsCapturePage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsBootloaderPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsAboutPage' "${glass_dir}/KrystalSettingsContent.qml" \
     || fail "Krystal Settings is missing setting categories"
+grep -q 'Recording & screenshots' "${glass_dir}/KrystalSettingsCapturePage.qml" \
+    && grep -q 'Bootloader' "${glass_dir}/KrystalSettingsBootloaderPage.qml" \
+    && grep -q 'searchInput' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'navHighlight' "${glass_dir}/KrystalSettingsContent.qml" \
+    || fail "Krystal Settings is missing search, nav motion or placeholder pages"
 grep -q 'onSaveRequested' "${glass_dir}/KrystalSettingsStore.qml" \
     && grep -q 'signal saveRequested' "${glass_dir}/KrystalSettings.qml" \
     && grep -q 'serialize()' "${glass_dir}/KrystalSettingsStore.qml" \
@@ -1794,6 +1803,8 @@ for mode in normal light; do
                       KrystalSettingsAppearancePage KrystalSettingsPanelPage \
                       KrystalSettingsDockPage KrystalSettingsDefaultAppsPage \
                       KrystalSettingsCalendarPage KrystalSettingsAboutPage \
+                      KrystalSettingsThemesPage KrystalSettingsEffectsPage \
+                      KrystalSettingsCapturePage KrystalSettingsBootloaderPage \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \

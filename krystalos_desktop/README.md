@@ -367,6 +367,7 @@ values through the same singletons the shell uses, so changes apply immediately:
 
 - **Appearance:** normal/light wallpaper paths, accent presets and custom hex,
   pill opacity, panel and control radii.
+- **Themes:** ready-made appearance presets with a live mini-panel preview.
 - **Panel:** top/bottom position, panel/pill height, side margin, font and icon
   sizes, workspace count, visible elements and the clock format.
 - **Dock:** show/hide, edge, height, backplate/icon size, icon radius, spacing,
@@ -375,7 +376,16 @@ values through the same singletons the shell uses, so changes apply immediately:
   chosen from the installed desktop entries.
 - **Calendar & clock:** header formats, calendar size, notification column and
   media-footer visibility.
+- **Effects:** preview controls for blur, shadows, animations and window radii.
+- **Recording & screenshots:** preview controls for screenshot format/folder,
+  frame rate, audio and the replay buffer.
+- **Bootloader:** preview controls for boot timeout, default entry, Secure Boot
+  and the boot splash.
 - **About:** session details, config path and a reset-all action.
+
+The shell uses the cyan1de-style header, searchable sidebar with a sliding
+highlight, and a fade between pages. Effects, capture and bootloader are clearly
+marked previews until their privileged backends are wired.
 
 Settings are written to `~/.config/krystalos/settings.json` and reapplied on
 startup by `KrystalSettingsStore.qml`. The pages and controls are separate QML

@@ -8,6 +8,8 @@ pragma Singleton
 import Quickshell
 
 Singleton {
+    id: root
+
     property string browser: ""
     property string terminal: ""
     property string files: ""

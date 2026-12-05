@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Shared page header and content column for Krystal Settings.
+// Shared content column for Krystal Settings. The title and description are
+// surfaced by the shell header, so the page itself starts directly with cards.
 import QtQuick
 import qs.common as KM
 
@@ -14,23 +15,6 @@ Column {
 
     width: parent ? parent.width : 0
     spacing: 12
-
-    Text {
-        text: root.title
-        color: KM.Palette.foreground
-        font.pixelSize: 22
-        font.weight: Font.DemiBold
-    }
-
-    Text {
-        width: parent.width
-        text: root.description
-        color: KM.Palette.foreground
-        opacity: 0.55
-        font.pixelSize: 11
-        wrapMode: Text.Wrap
-        visible: text.length > 0
-    }
 
     Column {
         id: body
