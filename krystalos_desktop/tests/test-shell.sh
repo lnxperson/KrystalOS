@@ -888,11 +888,13 @@ grep -q 'aboveWindows: true' "${panel_window}" \
     || fail "panel window is not a reserved top layer-shell bar"
 grep -q 'kind: "start"' "${panel}" \
     && grep -q 'width: workspaces.implicitWidth' "${panel}" \
+    && grep -q 'color: KM.KrystalPanelTheme.panelFill' "${panel}" \
+    && grep -q 'panelFill: "transparent"' "${glass_dir}/KrystalPanelTheme.qml" \
     && grep -q 'KM.KrystalPanelWorkspaces' "${panel}" \
     && grep -q 'KrystalPanelTray' "${panel}" \
     && grep -q 'KrystalPanelStatus' "${panel}" \
     && grep -q 'togglePanelPopup("calendar")' "${panel}" \
-    || fail "panel layout is missing a launcher, workspaces, tray or status pills"
+    || fail "panel layout is missing pills, transparency or controls"
 grep -q 'workspaceCount: 10' "${panel_workspaces}" \
     && grep -q 'krystalos-workspaces' "${panel_workspaces}" \
     && grep -q 'krystalos-workspaces' "${krystalos_root}/install.sh" \
@@ -902,13 +904,20 @@ grep -q 'krystalos-status' "${panel_status}" \
     && grep -q 'krystalos-status' "${krystalos_root}/install.sh" \
     || fail "status monitor has no CPU/RAM source or action popup"
 grep -q 'SystemTray.items' "${panel_tray}" \
+    && grep -q 'source: modelData && modelData.icon' "${panel_tray}" \
+    && grep -q 'Qt.RightButton' "${panel_tray}" \
     && grep -q 'QsMenuOpener' "${panel_tray_menu}" \
-    && grep -q 'sendTriggered' "${panel_tray_menu}" \
-    || fail "app tray does not open real system-tray menus"
+    && grep -q 'opener.menu = root.currentMenu' "${panel_tray_menu}" \
+    && ! grep -q 'item.menu.menu' "${panel_tray_menu}" \
+    && grep -q 'entry.triggered()' "${panel_tray_menu}" \
+    || fail "app tray icons or real DBusMenu popups are broken"
 grep -q 'KrystalCalendarPopup' "${panel_popup}" \
     && grep -q 'KrystalPanelActionsPopup' "${panel_popup}" \
     && grep -q 'Behavior on reveal' "${panel_popup}" \
     && grep -q 'motionEnterScale' "${panel_popup}" \
+    && grep -q 'transform: Translate' "${panel_popup}" \
+    && grep -q 'motionEnterOffset' "${panel_popup}" \
+    && grep -q 'motionFast + 20' "${panel_popup}" \
     && grep -q 'BackgroundEffect.blurRegion' "${panel_popup}" \
     && grep -q 'root.actions' "${panel_popup}" \
     && grep -q 'closePanelPopup' "${panel_popup}" \

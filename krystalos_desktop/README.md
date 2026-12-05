@@ -362,7 +362,8 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 ## Top panel
 
 A full-width panel sits above the first screen and reserves the top strip, so
-maximized windows stop below it. Each element sits in its own rounded pill. On
+maximized windows stop below it. The bar itself is transparent (only a faint
+blurred tint); each element sits in its own rounded pill. On
 the left are a placeholder app-launcher button and ten numbered workspaces;
 clicking a number switches the compositor desktop and the current one is
 highlighted. The centre holds the date and time; clicking it opens the cyan1de

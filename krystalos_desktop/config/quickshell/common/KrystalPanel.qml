@@ -12,7 +12,7 @@ Rectangle {
 
     property date now: new Date()
 
-    color: KM.KrystalPanelTheme.surface
+    color: KM.KrystalPanelTheme.panelFill
 
     Rectangle {
         anchors {

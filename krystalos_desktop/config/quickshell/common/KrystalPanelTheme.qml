@@ -23,9 +23,11 @@ Singleton {
     readonly property int calendarWidth: 680
     readonly property int calendarHeight: 520
 
-    // Palette
+    // Palette. The panel bar stays transparent so the compositor blur shows the
+    // desktop; pills are only a faint tint above that blur.
+    readonly property color panelFill: "transparent"
     readonly property color surface: light ? "#f5f6f8" : "#11141b"
-    readonly property color pill: light ? "#ffffff" : "#121722"
+    readonly property color pill: light ? "#d9ffffff" : "#4d121722"
     readonly property color pillBorder: light ? "#d0d7de" : "#2b3547"
     readonly property color text: light ? "#1c2430" : "#cdd6e6"
     readonly property color subtext: light ? "#4b5563" : "#8b96ab"

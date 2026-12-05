@@ -104,8 +104,7 @@ PanelWindow {
         x: root.actions
             ? parent.width - width - KM.KrystalPanelTheme.sideMargin
             : Math.round((parent.width - width) / 2)
-        y: -height - 14
-            + root.reveal * (KM.KrystalPanelTheme.panelHeight + 24 + height)
+        y: KM.KrystalPanelTheme.panelHeight + 10
         width: root.calendar
             ? KM.KrystalPanelTheme.calendarWidth : 360
         height: root.calendar
@@ -120,6 +119,9 @@ PanelWindow {
         opacity: root.reveal
         scale: KM.KrystalPanelTheme.motionEnterScale
             + (1 - KM.KrystalPanelTheme.motionEnterScale) * root.reveal
+        transform: Translate {
+            y: -(1 - root.reveal) * KM.KrystalPanelTheme.motionEnterOffset
+        }
 
         KM.KrystalCalendarPopup {
             anchors.centerIn: parent

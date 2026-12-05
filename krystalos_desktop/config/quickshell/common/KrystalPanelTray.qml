@@ -34,7 +34,6 @@ Rectangle {
 
             Item {
                 id: iconItem
-                property var modelData
                 width: 25
                 height: 25
 
@@ -43,8 +42,8 @@ Rectangle {
                     anchors.centerIn: parent
                     width: 18
                     height: 18
-                    source: iconItem.modelData && iconItem.modelData.icon
-                        ? Quickshell.iconPath(iconItem.modelData.icon, true) : ""
+                    source: modelData && modelData.icon
+                        ? modelData.icon : ""
                     sourceSize.width: 18
                     sourceSize.height: 18
                     fillMode: Image.PreserveAspectFit
@@ -60,7 +59,7 @@ Rectangle {
                     color: KM.KrystalPanelTheme.hover
                     Text {
                         anchors.centerIn: parent
-                        text: ((iconItem.modelData && iconItem.modelData.title)
+                        text: ((modelData && modelData.title)
                             || "?").slice(0, 1)
                         color: KM.KrystalPanelTheme.text
                         font.pixelSize: 10
@@ -79,9 +78,17 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (iconItem.modelData)
-                            trayMenu.show(iconItem, iconItem.modelData);
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        | Qt.MiddleButton
+                    onClicked: event => {
+                        if (!modelData)
+                            return;
+                        if (event.button === Qt.MiddleButton
+                                && modelData.secondaryActivate) {
+                            modelData.secondaryActivate();
+                            return;
+                        }
+                        trayMenu.show(modelData);
                     }
                 }
             }
