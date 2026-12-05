@@ -12,6 +12,7 @@ install -Dm755 "${krystalos_root}/bin/krystalos-shell"          "${destdir}/usr/
 install -Dm755 "${krystalos_root}/bin/krystalos-session"        "${destdir}/usr/local/bin/krystalos-session"
 install -Dm755 "${krystalos_root}/bin/krystalos-window-action"  "${destdir}/usr/local/bin/krystalos-window-action"
 install -Dm755 "${krystalos_root}/bin/krystalos-app-scan"       "${destdir}/usr/local/bin/krystalos-app-scan"
+install -Dm755 "${krystalos_root}/bin/krystalos-meta-tap"       "${destdir}/usr/local/bin/krystalos-meta-tap"
 
 install -Dm644 "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
     "${destdir}/etc/xdg/quickshell/krystalos-normal/shell.qml"

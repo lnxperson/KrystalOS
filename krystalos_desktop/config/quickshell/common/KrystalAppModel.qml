@@ -55,4 +55,40 @@ Singleton {
             return;
         Quickshell.execDetached({ command: ["gio", "launch", app.desktopFile] });
     }
+
+    // Window classes and desktop-entry basenames do not always match exactly:
+    // Firefox reports "firefox" while KDE apps report the reverse-DNS class.
+    // Normalise both sides before comparing so the dock can reuse the entry's
+    // real name and icon for a running window.
+    function normalizeWindowClass(value) {
+        let text = String(value || "").trim().toLowerCase();
+        const slash = text.lastIndexOf("/");
+        if (slash >= 0)
+            text = text.slice(slash + 1);
+        if (text.endsWith(".desktop"))
+            text = text.slice(0, -8);
+        return text;
+    }
+
+    function matchWindow(appId) {
+        const needle = root.normalizeWindowClass(appId);
+        if (!needle)
+            return null;
+
+        let fuzzy = null;
+        for (let i = 0; i < root.apps.length; i++) {
+            const app = root.apps[i];
+            const desktopId = root.normalizeWindowClass(app.id);
+            const startupClass = root.normalizeWindowClass(app.startupWMClass);
+            if (desktopId === needle || startupClass === needle)
+                return app;
+
+            // Reverse-DNS desktop ids such as org.kde.konsole still have to
+            // match a window class of "konsole".
+            const tail = desktopId.slice(desktopId.lastIndexOf(".") + 1);
+            if (!fuzzy && (tail === needle || desktopId === needle + ".desktop"))
+                fuzzy = app;
+        }
+        return fuzzy;
+    }
 }

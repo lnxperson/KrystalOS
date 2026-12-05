@@ -74,6 +74,7 @@ function ofWindowData(w, reason) {
         id: String(w.internalId),
         caption: w.caption,
         resClass: w.resourceClass,
+        pid: w.pid || 0,
         x: g.x,
         y: g.y,
         width: g.width,

@@ -60,6 +60,7 @@ done
 
 # Normal Mode generates a short KWin script, runs it and unloads it again.
 KRYSTALOS_MODE=normal "${helper}" close '{abc-123}'
+KRYSTALOS_MODE=normal "${helper}" close '{abc-123},{def-456}'
 KRYSTALOS_MODE=normal "${helper}" minimize '{abc-123}'
 KRYSTALOS_MODE=normal "${helper}" maximize '{abc-123}'
 KRYSTALOS_MODE=normal "${helper}" restore '{abc-123}'
@@ -80,6 +81,11 @@ grep -q 'target.frameGeometry = { x: 40, y: -20' "${tmpdir}/kwin-scripts" \
     || fail "vibrating interactive move was reintroduced"
 grep -q 'id = "{abc-123}"' "${tmpdir}/kwin-scripts" \
     || fail "window id was not passed to the KWin script"
+grep -q 'id = "{abc-123},{def-456}"' "${tmpdir}/kwin-scripts" \
+    && grep -q 'var ids = id.split(",")' "${tmpdir}/kwin-scripts" \
+    || fail "grouped window ids were not passed to the KWin script"
+grep -q 'w.resourceClass === "org.quickshell"' "${tmpdir}/kwin-scripts" \
+    || fail "window snapshot leaks Quickshell's own toplevels into the dock"
 grep -q 'Script9 org.kde.kwin.Script.run' "${tmpdir}/qdbus-calls" \
     || fail "generated KWin script was not run"
 grep -q 'unloadScript krystalos_action_' "${tmpdir}/qdbus-calls" \

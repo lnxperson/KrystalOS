@@ -54,7 +54,7 @@ case "${action}" in
     minimize) body='target.minimized = true;' ;;
     restore)  body='target.minimized = false; workspace.activeWindow = target;' ;;
     maximize) body='if (target.maximizeMode === 3) { target.setMaximize(false, false); } else { target.setMaximize(true, true); }' ;;
-    activate) body='workspace.activeWindow = target;' ;;
+    activate) body='target.minimized = false; workspace.activeWindow = target;' ;;
     # KWin's slotWindowMove() starts an interactive grab that vibrates when
     # called from a script, so it is deliberately not used. Native decorations
     # let KWin handle drag itself. This direct move is only for the fallback
@@ -80,7 +80,8 @@ function ofSnapshot() {
     var windows = workspace.windowList();
     for (var i = 0; i < windows.length; i++) {
         var w = windows[i];
-        if (w.resourceClass === "quickshell") continue;
+        if (w.resourceClass === "quickshell"
+                || w.resourceClass === "org.quickshell") continue;
         if (!w.resourceClass && !w.caption) continue;
         var g = w.frameGeometry;
         out.push({
@@ -88,6 +89,7 @@ function ofSnapshot() {
             id: String(w.internalId),
             caption: w.caption,
             resClass: w.resourceClass,
+            pid: w.pid || 0,
             x: g.x,
             y: g.y,
             width: g.width,
@@ -103,16 +105,17 @@ function ofSnapshot() {
 }
 
 var id = "${escaped_id}";
-if (id.length > 0) {
-    var windows = workspace.windowList();
-    var target = null;
-    for (var i = 0; i < windows.length; i++) {
-        if (String(windows[i].internalId) === id) {
-            target = windows[i];
-            break;
-        }
+var ids = id.split(",");
+var windows = workspace.windowList();
+var targets = [];
+for (var i = 0; i < windows.length; i++) {
+    if (ids.indexOf(String(windows[i].internalId)) >= 0) {
+        targets.push(windows[i]);
     }
-    if (target) { ${body} }
+}
+for (var t = 0; t < targets.length; t++) {
+    var target = targets[t];
+    ${body}
 }
 ofSnapshot();
 EOF

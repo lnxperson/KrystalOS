@@ -31,7 +31,10 @@ Scope {
             "bash", "-c",
             "log=\"${KRYSTALOS_KWIN_LOG:-$XDG_RUNTIME_DIR/krystalos/kwin.log}\"; " +
             "for i in $(seq 1 30); do [ -f \"$log\" ] && break; sleep 0.1; done; " +
-            "[ -f \"$log\" ] || exit 0; exec tail -n 50 -F \"$log\""
+            "[ -f \"$log\" ] || exit 0; " +
+            // Only new key lines matter. Replaying the tail on shell reload
+            // would toggle every shortcut that happened before the restart.
+            "exec tail -n 0 -F \"$log\""
         ]
         stdout: SplitParser {
             onRead: data => root.handleLine(data)

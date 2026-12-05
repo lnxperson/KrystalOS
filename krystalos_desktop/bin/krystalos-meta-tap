@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+#
+# Light Mode Meta-tap handler. Sway can bind the release of Super_L but has no
+# built-in double-tap detection, so track the previous release in the runtime
+# directory: one tap opens Start, a second tap inside the threshold opens
+# Dashboard instead.
+set -euo pipefail
+
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+state_dir="${XDG_RUNTIME_DIR}/krystalos"
+mkdir -p -- "${state_dir}"
+state_file="${state_dir}/meta-tap"
+threshold="${KRYSTALOS_META_DOUBLE_TAP_MS:-350}"
+
+# Two key releases can arrive almost together; serialise the read/write so the
+# second invocation always sees the first timestamp.
+if command -v flock >/dev/null 2>&1; then
+    exec 9>"${state_dir}/meta-tap.lock"
+    flock 9
+fi
+
+now="$(date +%s%3N)"
+last=0
+if [[ -r "${state_file}" ]]; then
+    read -r last <"${state_file}" || last=0
+fi
+
+menu="start"
+if [[ "${last}" =~ ^[0-9]+$ ]] && (( now >= last && now - last <= threshold )); then
+    rm -f -- "${state_file}"
+    menu="dashboard"
+else
+    printf '%s\n' "${now}" >"${state_file}"
+fi
+
+if [[ -n "${KRYSTALOS_SHELL_PATH:-}" ]]; then
+    exec qs ipc -p "${KRYSTALOS_SHELL_PATH}" call dock toggle "${menu}"
+fi
+exec qs ipc -c krystalos-light call dock toggle "${menu}"

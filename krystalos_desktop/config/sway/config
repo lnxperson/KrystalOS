@@ -15,8 +15,9 @@ default_floating_border none
 # Dock/menu shortcuts. Use the dev shell path when provided; otherwise target
 # the installed krystalos-light config name.
 set $qs_ipc sh -c 'qs ipc ${KRYSTALOS_SHELL_PATH:+-p "$KRYSTALOS_SHELL_PATH"} ${KRYSTALOS_SHELL_PATH:+call dock toggle} ${KRYSTALOS_SHELL_PATH:- -c krystalos-light call dock toggle}'
-bindsym --release Super_L exec sh -c 'qs ipc ${KRYSTALOS_SHELL_PATH:+-p "$KRYSTALOS_SHELL_PATH"} ${KRYSTALOS_SHELL_PATH:- -c krystalos-light} call dock toggle start'
-bindsym $mod+d exec sh -c 'qs ipc ${KRYSTALOS_SHELL_PATH:+-p "$KRYSTALOS_SHELL_PATH"} ${KRYSTALOS_SHELL_PATH:- -c krystalos-light} call dock toggle dashboard'
+# Sway cannot express a double tap of a modifier-only key, so the helper tracks
+# Super_L releases: one tap opens Start, two quick taps open Dashboard.
+bindsym --release Super_L exec krystalos-meta-tap
 bindsym $mod+s exec sh -c 'qs ipc ${KRYSTALOS_SHELL_PATH:+-p "$KRYSTALOS_SHELL_PATH"} ${KRYSTALOS_SHELL_PATH:- -c krystalos-light} call dock toggle search'
 
 bindsym $mod+Return exec foot

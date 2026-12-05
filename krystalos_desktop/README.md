@@ -364,8 +364,18 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 A bottom-centered glass pill hosts three shell launchers: **Start**, **Search**
 and **Dashboard**. Apps pinned from Start's right-click menu appear immediately
 to their right; clicking a pin launches the real desktop entry or KrystalOS app.
+Any other application with open windows appears after the pins, grouped by its
+compositor app id so a browser with several windows still gets one icon. Clicking
+a running app raises it, and right-clicking it opens **Close app** and
+**View process**. View process is a placeholder that already records the real
+PIDs from the window bridge until the task manager lands.
+
 Its backplates are 52 px rounded squares with 15 px corners, and the square
 bundled artwork sits inside them at 38 px; the pill is 68 px high.
+
+One Meta tap opens Start and two quick Meta taps open Dashboard in both modes.
+Normal Mode detects the pair in the KWin input spy; Light Mode uses the
+`krystalos-meta-tap` helper because sway cannot bind a modifier-only double tap.
 
 - **Start** mirrors the Windows 11 layout: a search box, a `Pinned apps` heading
   with an `All apps` link, an eight-column grid of installed applications with
@@ -399,9 +409,12 @@ The dock is deliberately split into small modules:
   value.
 - `KrystalDockApps.qml` owns only the three shell entries: Start, Search and
   Dashboard. `KrystalDockPins.qml` and `KrystalDockPinsStore.qml` append and persist
-  the real apps chosen from Start's context menu.
+  the real apps chosen from Start's context menu. `KrystalDockRunning.qml`
+  groups `WindowModel` rows into running-app entries and performs activate,
+  close and process-placeholder actions.
 - `KrystalStartContextMenu.qml` keeps opening, pinning and desktop-entry actions
   out of the Start view while using the same shared app and dock state.
+  `KrystalDockContextMenu.qml` is the orientation-aware menu for running apps.
 - `krystalos-app-scan` reads real `.desktop` files from `$XDG_DATA_HOME/applications`
   and `$XDG_DATA_DIRS/*/applications`, honouring `NoDisplay`, `Hidden`,
   `TryExec`, `OnlyShowIn` and desktop-ID overrides. `KrystalAppScanner.qml` runs

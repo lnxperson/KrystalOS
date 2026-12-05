@@ -715,6 +715,8 @@ grep -q 'root.startSystemResize(edges)' "${decorated}" \
     || fail "Normal Mode app base cannot start a compositor resize"
 grep -q 'org.quickshell' "${krystalos_root}/config/kwin/krystalos-window-bridge.js" \
     || fail "KWin bridge does not recognise native KrystalOS toplevels"
+grep -q 'w.resClass === "org.quickshell"' "${glass_dir}/WindowModel.qml" \
+    || fail "window model treats native KrystalOS toplevels as foreign apps"
 grep -q 'print("OFNATIVE "' "${krystalos_root}/config/kwin/krystalos-window-bridge.js" \
     || fail "KWin bridge does not expose native window ids for activation"
 grep -q 'function activateNative(title)' "${glass_dir}/WindowModel.qml" \
@@ -737,6 +739,8 @@ dock_state="${glass_dir}/KrystalDockState.qml"
 dock_apps="${glass_dir}/KrystalDockApps.qml"
 dock_pins="${glass_dir}/KrystalDockPins.qml"
 dock_pins_store="${glass_dir}/KrystalDockPinsStore.qml"
+dock_running="${glass_dir}/KrystalDockRunning.qml"
+dock_menu="${glass_dir}/KrystalDockContextMenu.qml"
 dock="${glass_dir}/KrystalDock.qml"
 dock_window="${glass_dir}/KrystalDockWindow.qml"
 flyout="${glass_dir}/KrystalLauncherWindow.qml"
@@ -787,10 +791,33 @@ grep -q 'KM.KrystalDockPinsStore {}' \
     "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
     || fail "shells do not load persisted dock pins"
 grep -q 'KM.KrystalDockApps.dockEntries' "${dock}" \
-    && grep -q 'concat(KM.KrystalDockPins.entries)' "${dock}" \
+    && grep -q 'KM.KrystalDockPins.entries' "${dock}" \
     && grep -q 'KM.KrystalAppModel.launch(modelData)' "${dock}" \
     && grep -q 'KM.KrystalNativeApps.launch(modelData.nativeId)' "${dock}" \
     || fail "dock does not place pinned apps after the three shell controls"
+
+# Running foreign applications must appear in the dock, grouped by app class,
+# without duplicating an app that is already pinned. The right-click menu owns
+# the two requested actions and the process action stays a clear placeholder
+# until a task manager exists.
+grep -q 'pragma Singleton' "${dock_running}" \
+    && grep -q 'KM.WindowModel.revision' "${dock_running}" \
+    && grep -q 'KM.KrystalAppModel.matchWindow' "${dock_running}" \
+    && grep -q 'group.winIds.push' "${dock_running}" \
+    && grep -q 'KM.WindowModel.activateWindows' "${dock_running}" \
+    && grep -q 'KM.WindowModel.closeWindows' "${dock_running}" \
+    && grep -q 'view process requested' "${dock_running}" \
+    || fail "running-app dock model is missing grouping, actions or process placeholder"
+grep -q 'KM.KrystalDockRunning.build()' "${dock}" \
+    && grep -q 'KM.KrystalDockRunning.activate(modelData)' "${dock}" \
+    && grep -q 'Qt.RightButton' "${dock}" \
+    && grep -q 'contextMenu.show(dockFrame, point, modelData)' "${dock}" \
+    || fail "dock does not render or activate running applications"
+grep -q 'label: "Close app"' "${dock_menu}" \
+    && grep -q 'label: "View process"' "${dock_menu}" \
+    && grep -q 'KM.KrystalDockRunning.close(target)' "${dock_menu}" \
+    && grep -q 'KM.KrystalDockRunning.viewProcess(target)' "${dock_menu}" \
+    || fail "running-app context menu is missing Close app or View process"
 grep -Fq 'readonly property alias dockItem' "${dock}" \
     || fail "dock does not expose its blur surface"
 ! grep -q 'AnchorChanges' "${dock}" \
@@ -1093,6 +1120,7 @@ Name=Sample User App
 GenericName=Sample Tool
 Comment=A local desktop entry
 Icon=utilities-terminal
+StartupWMClass=SampleWmClass
 Exec=/bin/true
 DESKTOP
 cat >"${app_scan_root}/user/applications/hidden.desktop" <<'DESKTOP'
@@ -1131,6 +1159,7 @@ app_scan_output="$(
 [[ "$(wc -l <<<"${app_scan_output}")" -eq 2 ]] \
     || fail "app scanner did not filter and deduplicate desktop entries: ${app_scan_output}"
 grep -Fq '"name":"Sample User App"' <<<"${app_scan_output}" \
+    && grep -Fq '"startupWMClass":"SampleWmClass"' <<<"${app_scan_output}" \
     && grep -Fq "${app_scan_root}/user/applications/sample.desktop" <<<"${app_scan_output}" \
     || fail "user desktop entry did not override the system entry"
 grep -Fq '"name":"Other App"' <<<"${app_scan_output}" \
@@ -1392,24 +1421,37 @@ grep -q 'Qt::Key_S' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp"
     || fail "KWin Meta spy does not handle Super+S"
 grep -q 'emitShortcut("search")' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
     || fail "KWin Super+S does not report search"
-grep -q 'Qt::Key_D' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
-    || fail "KWin Meta spy does not handle Super+D"
+grep -q 'doubleTapMs' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
+    && grep -q 'handleMetaTap' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
+    && grep -q 'm_lastTap.elapsed() <= doubleTapMs' \
+        "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
+    || fail "KWin Meta spy has no double-tap detection"
 grep -q 'emitShortcut("dashboard")' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
-    || fail "KWin Super+D does not report the dashboard"
+    || fail "KWin double Meta does not report the dashboard"
+! grep -q 'Qt::Key_D' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
+    || fail "Super+D dashboard shortcut is still present"
 grep -q 'installInputEventSpy' "${krystalos_root}/kwin/krystalos-bottom-corners/plugin.cpp" \
     || fail "KWin Meta tap spy is not installed"
 ! grep -q 'registerShortcut' "${krystalos_root}/config/kwin/krystalos-window-bridge.js" \
     || fail "KWin bridge must not duplicate the native shortcut handling"
 grep -q 'OFKEY ' "${glass_dir}/KrystalShortcutWatcher.qml" \
     || fail "shortcut watcher does not handle KWin shortcut events"
+grep -q 'tail -n 0 -F' "${glass_dir}/KrystalShortcutWatcher.qml" \
+    || fail "shortcut watcher replays old shortcuts after a shell reload"
 grep -q 'KrystalShortcutWatcher {}' "${krystalos_root}/config/quickshell/krystalos-normal/shell.qml" \
     || fail "Normal Mode does not run the shortcut watcher"
-grep -q 'bindsym --release Super_L' "${krystalos_root}/config/sway/config" \
-    || fail "sway config missing Super start shortcut"
+grep -q 'bindsym --release Super_L exec krystalos-meta-tap' \
+    "${krystalos_root}/config/sway/config" \
+    || fail "sway config does not route Super taps through the double-tap helper"
 grep -q 'bindsym $mod+s' "${krystalos_root}/config/sway/config" \
     || fail "sway config missing Super+S search shortcut"
-grep -q 'bindsym $mod+d' "${krystalos_root}/config/sway/config" \
-    || fail "sway config missing Super+D dashboard shortcut"
+! grep -q 'bindsym $mod+d' "${krystalos_root}/config/sway/config" \
+    || fail "sway config still binds Super+D to the dashboard"
+grep -q 'KRYSTALOS_META_DOUBLE_TAP_MS' "${krystalos_root}/bin/krystalos-meta-tap" \
+    && grep -q 'menu="dashboard"' "${krystalos_root}/bin/krystalos-meta-tap" \
+    || fail "light-mode Meta tap helper has no double-tap handling"
+grep -q 'bin/krystalos-meta-tap' "${krystalos_root}/install.sh" \
+    || fail "installer does not ship the Meta tap helper"
 ! grep -R -i -q 'openflow\|of_android\|qs.common as OF' \
     "${krystalos_root}/config/quickshell" \
     || fail "old OpenFlow naming leaked into the KrystalOS shell"
@@ -1511,6 +1553,7 @@ for mode in normal light; do
                       KrystalContextMenuWindow \
                       FileIcons FileIcon KrystalDockSettings KrystalDockState \
                       KrystalDockApps KrystalDockPins KrystalDockPinsStore \
+                      KrystalDockRunning KrystalDockContextMenu \
                       KrystalNativeApps KrystalAppModel KrystalAppScanner \
                       KrystalRecentModel KrystalRecentScanner \
                        KrystalIcons KrystalIcon \

@@ -20,6 +20,10 @@ Singleton {
     readonly property alias windows: windowModel
 
     property int lastCount: -1
+    // Bumped after every snapshot so views that group windows (the dock's
+    // running-app strip) can rebuild even when only a row property changed.
+    property int revision: 0
+    property string lastFingerprint: ""
     // Native Quickshell toplevels are deliberately absent from the foreign
     // window list. The KWin bridge exposes them separately so Start shortcuts
     // can activate an existing KrystalOS window by its title.
@@ -74,6 +78,21 @@ Singleton {
             lastCount = windowModel.count;
             console.log(`[KrystalOS] foreign windows: ${lastCount}`);
         }
+
+        // Light Mode polls sway every 350 ms. Rebuilding the dock's running
+        // group on an unchanged snapshot would recreate its delegates under
+        // the pointer, so only bump revision when something visible changed.
+        let signature = "";
+        for (let i = 0; i < windowModel.count; i++) {
+            const row = windowModel.get(i);
+            signature += row.winId + ":" + row.winAppId + ":" + row.winPid
+                + ":" + row.winTitle + ":" + row.winActive + ":"
+                + row.winMinimized + ";";
+        }
+        if (signature !== root.lastFingerprint) {
+            root.lastFingerprint = signature;
+            root.revision++;
+        }
     }
 
     function queueCursor(x, y) {
@@ -124,7 +143,11 @@ Singleton {
         const out = [];
         for (let i = 0; i < list.length; i++) {
             const w = list[i];
-            if (!w || w.resClass === "quickshell") continue;
+            // Quickshell layer surfaces and its native toplevels are shell
+            // windows, not foreign applications. The bridge already hides
+            // them, but window-action snapshots must not reintroduce them.
+            if (!w || w.resClass === "quickshell"
+                    || w.resClass === "org.quickshell") continue;
             if (!w.resClass && !w.caption) continue;
             if (w.normalWindow === false) continue;
             if (w.onCurrentDesktop === false) continue;
@@ -134,6 +157,7 @@ Singleton {
                 winId: String(w.id),
                 winTitle: w.caption || "",
                 winAppId: w.resClass || "",
+                winPid: w.pid || 0,
                 winX: Math.round(w.x),
                 winY: Math.round(w.y),
                 winWidth: Math.round(w.width),
@@ -175,6 +199,7 @@ Singleton {
                     winId: String(node.id),
                     winTitle: node.name || "",
                     winAppId: appId,
+                    winPid: node.pid || 0,
                     winX: Math.round(node.rect.x),
                     winY: Math.round(node.rect.y),
                     winWidth: Math.round(node.rect.width),
@@ -207,8 +232,12 @@ Singleton {
         if (actionProcess.running) return;
 
         const command = ["krystalos-window-action", action];
-        if (id !== undefined && id !== null && String(id).length > 0) {
-            command.push(String(id));
+        // A running dock entry can span several windows. Pass them as one
+        // comma-separated target so the helper can act on the whole group in
+        // a single KWin script instead of racing the process guard.
+        const target = Array.isArray(id) ? id.map(String).join(",") : id;
+        if (target !== undefined && target !== null && String(target).length > 0) {
+            command.push(String(target));
         }
         if (x !== undefined && y !== undefined) {
             command.push(String(x), String(y));
@@ -221,6 +250,8 @@ Singleton {
     function restoreWindow(id) { runAction("restore", id); }
     function toggleMaximize(id) { runAction("maximize", id); }
     function activate(id) { runAction("activate", id); }
+    function closeWindows(ids) { runAction("close", ids); }
+    function activateWindows(ids) { runAction("activate", ids); }
 
     // Raise one of our own KWin-managed toplevels. Quickshell's requestActivate
     // only requests keyboard focus; asking KWin to activate the window also

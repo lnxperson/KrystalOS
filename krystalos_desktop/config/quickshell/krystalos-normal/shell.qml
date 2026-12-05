@@ -43,9 +43,9 @@ Scope {
     // controls in the dock.
     KM.KrystalDockPinsStore {}
 
-    // Global KWin shortcuts (Meta, Meta+S, Meta+D) arrive as OFKEY lines in the
-    // bridge log. Keep this outside WindowModel so Normal Mode still reacts
-    // when KWin draws every titlebar itself.
+    // Global KWin shortcuts (Meta, double Meta, Meta+S) arrive as OFKEY lines
+    // in the bridge log. Keep this outside WindowModel so Normal Mode still
+    // reacts when KWin draws every titlebar itself.
     KM.KrystalShortcutWatcher {}
 
     // Background first, then the card above it. No panels, dock or launchers.

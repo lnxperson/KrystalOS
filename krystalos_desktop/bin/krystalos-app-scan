@@ -57,7 +57,7 @@ for dir in "${dirs[@]}"; do
         # fields stay in their original positions. Tab would collapse them.
         IFS=$'\037' read -r name localized_name generic localized_generic icon \
             exec categories type no_display hidden try_exec only_show not_show \
-            dbus comment < <(
+            dbus comment wm_class < <(
             awk -F= \
                 -v lang="${LANG%%.*}" \
                 -v lang_short="${LANG%%_*}" \
@@ -84,6 +84,7 @@ for dir in "${dirs[@]}"; do
                     else if (key == "OnlyShowIn" && only_show == "") only_show = value
                     else if (key == "NotShowIn" && not_show == "") not_show = value
                     else if (key == "DBusActivatable" && dbus == "") dbus = value
+                    else if (key == "StartupWMClass" && wm_class == "") wm_class = value
                     else if (key ~ /^Name\[/ && localized_name == "") {
                         tag = substr(key, 6, length(key) - 6)
                         if (tag == lang || (lang_short != "" && tag == lang_short))
@@ -96,10 +97,10 @@ for dir in "${dirs[@]}"; do
                     }
                 }
                 END {
-                    printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", \
+                    printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", \
                         name, localized_name, generic, localized_generic, icon, \
                         exec, categories, type, no_display, hidden, try_exec, \
-                        only_show, not_show, dbus, comment
+                        only_show, not_show, dbus, comment, wm_class
                 }
             ' "${file}"
         )
@@ -127,7 +128,7 @@ for dir in "${dirs[@]}"; do
         fi
 
         seen[$id]=1
-        printf '{"id":"%s","name":"%s","genericName":"%s","comment":"%s","icon":"%s","exec":"%s","categories":"%s","desktopFile":"%s"}\n' \
+        printf '{"id":"%s","name":"%s","genericName":"%s","comment":"%s","icon":"%s","exec":"%s","categories":"%s","desktopFile":"%s","startupWMClass":"%s"}\n' \
             "$(json_escape "${id}")" \
             "$(json_escape "${name}")" \
             "$(json_escape "${generic:-}")" \
@@ -135,6 +136,7 @@ for dir in "${dirs[@]}"; do
             "$(json_escape "${icon:-}")" \
             "$(json_escape "${exec:-}")" \
             "$(json_escape "${categories:-}")" \
-            "$(json_escape "${file}")"
+            "$(json_escape "${file}")" \
+            "$(json_escape "${wm_class:-}")"
     done
 done

@@ -7,6 +7,7 @@
 // title bar draws its own rounded upper corners; the window frame only needs
 // its two lower corners curved.
 
+#include <QElapsedTimer>
 #include <QSet>
 
 #include <cstdio>
@@ -24,8 +25,12 @@ namespace KrystalOS
 {
 // KWin's script shortcut API does not deliver Meta-based combinations
 // reliably in a bare session, and it cannot register a modifier-only shortcut
-// such as Meta at all. Observe the real key stream instead and report the three
+// such as Meta at all. Observe the real key stream instead and report the
 // KrystalOS shortcuts through the same log bridge Quickshell already tails.
+//
+// A single Meta tap opens Start. Tapping Meta twice quickly opens Dashboard;
+// the first tap already opened Start, so the second switches menus instead of
+// leaving two overlays open.
 class MetaTapSpy final : public KWin::InputEventSpy
 {
 public:
@@ -44,7 +49,7 @@ public:
                 m_metaDown = false;
                 m_used = false;
                 if (tapped) {
-                    emitShortcut("start");
+                    handleMetaTap();
                 }
             }
             return;
@@ -56,30 +61,48 @@ public:
                                              | Qt::AltModifier
                                              | Qt::ShiftModifier));
             if (plainMeta && event->key == Qt::Key_S) {
-                m_used = true;
+                useMeta();
                 emitShortcut("search");
-                return;
-            }
-            if (plainMeta && event->key == Qt::Key_D) {
-                m_used = true;
-                emitShortcut("dashboard");
                 return;
             }
         }
 
         if (m_metaDown && event->state != KWin::KeyboardKeyState::Released) {
-            m_used = true;
+            useMeta();
         }
     }
 
     void pointerButton(KWin::PointerButtonEvent *event) override
     {
         if (m_metaDown && event && event->state == KWin::PointerButtonState::Pressed) {
-            m_used = true;
+            useMeta();
         }
     }
 
 private:
+    static constexpr int doubleTapMs = 350;
+
+    void useMeta()
+    {
+        m_used = true;
+        // A Meta combo is not part of a double tap, so the next lone tap
+        // starts a fresh pair.
+        m_lastTap.invalidate();
+    }
+
+    void handleMetaTap()
+    {
+        const bool doubleTap = m_lastTap.isValid()
+            && m_lastTap.elapsed() <= doubleTapMs;
+        if (doubleTap) {
+            m_lastTap.invalidate();
+            emitShortcut("dashboard");
+            return;
+        }
+        m_lastTap.start();
+        emitShortcut("start");
+    }
+
     static void emitShortcut(const char *name)
     {
         std::fprintf(stderr, "OFKEY {\"name\":\"%s\"}\n", name);
@@ -88,6 +111,7 @@ private:
 
     bool m_metaDown = false;
     bool m_used = false;
+    QElapsedTimer m_lastTap;
 };
 
 class BottomCornersEffect final : public KWin::Effect

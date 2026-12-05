@@ -329,10 +329,9 @@ Blinking=false
 Bouncing=false
 EOF
 
-    # Override default KWin shortcuts that conflict with KrystalOS dock menus.
-    # Show Desktop (Meta+D) makes the whole desktop slide away; KrystalOS uses
-    # Meta+D for Dashboard. The native KWin effect handles KrystalOS shortcuts,
-    # but the default has to be neutralised before KWin grabs it.
+    # KrystalOS uses Meta for Start and a double Meta tap for Dashboard. KWin's
+    # Show Desktop (Meta+D) would hide every window and is not part of that
+    # shortcut set, so keep it unbound in the private session config.
     cat >"${kwin_config_home}/kglobalshortcutsrc" <<'EOF'
 [kwin]
 Show Desktop=none,Meta+D,Peek at Desktop
