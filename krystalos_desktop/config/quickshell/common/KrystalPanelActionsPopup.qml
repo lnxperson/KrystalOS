@@ -58,15 +58,15 @@ Item {
                 Rectangle {
                     id: tile
                     required property int index
-                    property var modelData
+                    readonly property var entry: root.actions[index] || ({})
                     width: (parent.width - parent.spacing) / 2
                     height: 82
                     radius: 12
-                    color: modelData.on ? KM.Palette.accent : KM.Palette.controlHover
-                    opacity: modelData.on ? 0.85 : 0.65
+                    color: tile.entry.on ? KM.Palette.accent : KM.Palette.controlHover
+                    opacity: tile.entry.on ? 0.85 : 0.65
                     border {
                         width: 1
-                        color: modelData.on ? KM.Palette.accent
+                        color: tile.entry.on ? KM.Palette.accent
                             : KM.Palette.pillBorder
                     }
 
@@ -79,21 +79,21 @@ Item {
                         spacing: 4
 
                         Text {
-                            text: tile.modelData.glyph
-                            color: tile.modelData.on ? KM.Palette.surface
+                            text: tile.entry.glyph || ""
+                            color: tile.entry.on ? KM.Palette.surface
                                 : KM.Palette.foreground
                             font.pixelSize: 22
                         }
                         Text {
-                            text: tile.modelData.label
-                            color: tile.modelData.on ? KM.Palette.surface
+                            text: tile.entry.label || ""
+                            color: tile.entry.on ? KM.Palette.surface
                                 : KM.Palette.foreground
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
                         }
                         Text {
-                            text: tile.modelData.on ? "On" : "Off"
-                            color: tile.modelData.on ? KM.Palette.surface
+                            text: tile.entry.on ? "On" : "Off"
+                            color: tile.entry.on ? KM.Palette.surface
                                 : KM.Palette.foreground
                             opacity: 0.65
                             font.pixelSize: 9
@@ -106,9 +106,9 @@ Item {
                         onClicked: {
                             const next = root.actions.slice();
                             next[tile.index] = {
-                                label: tile.modelData.label,
-                                glyph: tile.modelData.glyph,
-                                on: !tile.modelData.on
+                                label: tile.entry.label,
+                                glyph: tile.entry.glyph,
+                                on: !tile.entry.on
                             };
                             root.actions = next;
                         }

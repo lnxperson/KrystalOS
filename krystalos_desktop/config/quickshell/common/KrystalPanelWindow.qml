@@ -15,7 +15,10 @@ PanelWindow {
     screen: modelData
 
     aboveWindows: true
-    exclusionMode: ExclusionMode.Ignore
+    // Reserve the top strip so maximized windows stop at the panel instead of
+    // drawing underneath it.
+    exclusionMode: ExclusionMode.Auto
+    exclusiveZone: KM.KrystalDockSettings.panelHeight
     focusable: false
     surfaceFormat.opaque: false
     color: "transparent"

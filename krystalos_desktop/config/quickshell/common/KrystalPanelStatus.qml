@@ -15,9 +15,14 @@ Rectangle {
     property int mem: 0
 
     implicitWidth: label.implicitWidth + KM.Metrics.spaceMd * 2
-    implicitHeight: 26
-    radius: 8
-    color: hover.containsMouse ? KM.Palette.controlHover : "transparent"
+    implicitHeight: 28
+    radius: 9
+    color: KM.Palette.controlHover
+    opacity: hover.containsMouse ? 1 : 0.72
+    border {
+        width: 1
+        color: hover.containsMouse ? KM.Palette.accent : KM.Palette.pillBorder
+    }
 
     Process {
         id: statusProcess

@@ -8,60 +8,83 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import qs.common as KM
 
-Row {
+Rectangle {
     id: root
 
-    spacing: 3
+    readonly property int itemCount: repeater.count
+    visible: itemCount > 0
 
-    Repeater {
-        model: SystemTray.items
+    implicitWidth: row.implicitWidth + KM.Metrics.spaceSm
+    implicitHeight: 28
+    radius: 9
+    color: KM.Palette.controlHover
+    opacity: 0.72
+    border {
+        width: 1
+        color: KM.Palette.pillBorder
+    }
 
-        Item {
-            id: iconItem
-            property var modelData
-            width: 25
-            height: 25
+    Row {
+        id: row
+        anchors.centerIn: parent
+        spacing: 3
 
-            Image {
-                id: trayImage
-                anchors.centerIn: parent
-                width: 18
-                height: 18
-                source: iconItem.modelData.icon
-                    ? Quickshell.iconPath(iconItem.modelData.icon, true) : ""
-                sourceSize.width: 18
-                sourceSize.height: 18
-                fillMode: Image.PreserveAspectFit
-                visible: source !== "" && status !== Image.Error
-            }
+        Repeater {
+            id: repeater
+            model: SystemTray.items
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: 18
-                height: 18
-                radius: 9
-                visible: !trayImage.visible
-                color: KM.Palette.controlHover
-                Text {
+            Item {
+                id: iconItem
+                property var modelData
+                width: 25
+                height: 25
+
+                Image {
+                    id: trayImage
                     anchors.centerIn: parent
-                    text: (iconItem.modelData.title || "?").slice(0, 1)
-                    color: KM.Palette.foreground
-                    font.pixelSize: 10
+                    width: 18
+                    height: 18
+                    source: iconItem.modelData && iconItem.modelData.icon
+                        ? Quickshell.iconPath(iconItem.modelData.icon, true) : ""
+                    sourceSize.width: 18
+                    sourceSize.height: 18
+                    fillMode: Image.PreserveAspectFit
+                    visible: source !== "" && status !== Image.Error
                 }
-            }
 
-            Rectangle {
-                anchors.fill: parent
-                radius: 7
-                color: mouse.containsMouse ? KM.Palette.controlHover : "transparent"
-            }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 18
+                    height: 18
+                    radius: 9
+                    visible: !trayImage.visible
+                    color: KM.Palette.controlHover
+                    Text {
+                        anchors.centerIn: parent
+                        text: ((iconItem.modelData && iconItem.modelData.title)
+                            || "?").slice(0, 1)
+                        color: KM.Palette.foreground
+                        font.pixelSize: 10
+                    }
+                }
 
-            MouseArea {
-                id: mouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: trayMenu.show(iconItem, iconItem.modelData)
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 7
+                    color: mouse.containsMouse
+                        ? KM.Palette.controlHover : "transparent"
+                }
+
+                MouseArea {
+                    id: mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (iconItem.modelData)
+                            trayMenu.show(iconItem, iconItem.modelData);
+                    }
+                }
             }
         }
     }

@@ -164,7 +164,7 @@ PopupWindow {
                         property var modelData
                         width: content.width
                         height: root.synthetic
-                            ? 34 : (modelData.isSeparator ? 9 : 30)
+                            ? 34 : ((modelData && modelData.isSeparator) ? 9 : 30)
 
                         Rectangle {
                             anchors {
@@ -173,15 +173,18 @@ PopupWindow {
                                 verticalCenter: parent.verticalCenter
                             }
                             height: 1
-                            visible: !root.synthetic && modelData.isSeparator
+                            visible: !root.synthetic && modelData
+                                && modelData.isSeparator
                             color: KM.Palette.pillBorder
                         }
 
                         Rectangle {
                             anchors.fill: parent
-                            visible: !root.synthetic && !modelData.isSeparator
+                            visible: !root.synthetic && modelData
+                                && !modelData.isSeparator
                             radius: 7
-                            color: rowMouse.containsMouse && modelData.enabled !== false
+                            color: rowMouse.containsMouse && modelData
+                                && modelData.enabled !== false
                                 ? KM.Palette.controlHover : "transparent"
                         }
 
@@ -195,10 +198,10 @@ PopupWindow {
                             }
                             text: root.synthetic
                                 ? ("Activate " + (root.trayItem ? root.trayItem.title : "app"))
-                                : modelData.text
+                                : (modelData ? modelData.text : "")
                             color: KM.Palette.foreground
-                            opacity: root.synthetic || modelData.enabled !== false
-                                ? 1 : 0.4
+                            opacity: root.synthetic || !modelData
+                                || modelData.enabled !== false ? 1 : 0.4
                             elide: Text.ElideRight
                             font.pixelSize: 11
                         }
@@ -209,7 +212,8 @@ PopupWindow {
                                 rightMargin: KM.Metrics.spaceSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            visible: !root.synthetic && modelData.hasChildren
+                            visible: !root.synthetic && modelData
+                                && modelData.hasChildren
                             text: "›"
                             color: KM.Palette.foreground
                             font.pixelSize: 15
@@ -221,8 +225,10 @@ PopupWindow {
                                 leftMargin: KM.Metrics.spaceSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            visible: !root.synthetic && modelData.checkState !== Qt.Unchecked
-                            text: modelData.checkState === Qt.Checked ? "✓" : "•"
+                            visible: !root.synthetic && modelData
+                                && modelData.checkState !== Qt.Unchecked
+                            text: modelData && modelData.checkState === Qt.Checked
+                                ? "✓" : "•"
                             color: KM.Palette.accent
                             font.pixelSize: 11
                         }

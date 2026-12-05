@@ -3,7 +3,8 @@
 //
 // Calendar and quick-action popups for the top panel. The surface is full
 // screen but its input mask is only the floating card, so clicks outside reach
-// the shared catcher and dismiss the popup.
+// the shared catcher and dismiss the popup. The popup keeps its old content
+// while sliding back into the panel.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -15,13 +16,15 @@ PanelWindow {
     property var modelData
     screen: modelData
 
-    readonly property string kind: KM.KrystalDockState.panelPopup
-    readonly property bool calendar: kind === "calendar"
-    readonly property bool actions: kind === "actions"
-    readonly property bool open: calendar || actions
+    readonly property string requestedKind: KM.KrystalDockState.panelPopup
+    property string activeKind: ""
+    property bool closing: false
     property bool shown: false
 
-    visible: root.open
+    readonly property bool calendar: activeKind === "calendar"
+    readonly property bool actions: activeKind === "actions"
+
+    visible: root.requestedKind !== "" || root.closing
     aboveWindows: true
     exclusionMode: ExclusionMode.Ignore
     focusable: false
@@ -37,12 +40,35 @@ PanelWindow {
 
     mask: popupMask
 
-    onVisibleChanged: {
-        if (root.visible) {
+    Timer {
+        id: closeTimer
+        interval: 240
+        repeat: false
+        onTriggered: {
+            root.closing = false;
+            root.activeKind = "";
+        }
+    }
+
+    onRequestedKindChanged: {
+        if (root.requestedKind !== "") {
+            closeTimer.stop();
+            const reopening = root.activeKind === "" || root.closing;
+            root.closing = false;
+            root.activeKind = root.requestedKind;
+            if (reopening) {
+                root.shown = false;
+                Qt.callLater(() => {
+                    if (root.requestedKind !== "")
+                        root.shown = true;
+                });
+            } else {
+                root.shown = true;
+            }
+        } else if (root.activeKind !== "") {
+            root.closing = true;
             root.shown = false;
-            Qt.callLater(() => root.shown = true);
-        } else {
-            root.shown = false;
+            closeTimer.restart();
         }
     }
 
@@ -61,13 +87,15 @@ PanelWindow {
 
     Rectangle {
         id: popupPanel
-        x: Math.round((parent.width - width) / 2)
+        x: root.actions
+            ? parent.width - width - KM.Metrics.spaceSm
+            : Math.round((parent.width - width) / 2)
         y: root.shown ? KM.KrystalDockSettings.panelHeight + 10 : -height - 14
         width: root.calendar ? 360 : 344
         height: root.calendar ? 380 : 272
         radius: 16
         color: KM.Environment.glass
-            ? "#f01b222c" : KM.Palette.surface
+            ? "#b31b222c" : KM.Palette.surface
         border {
             width: 1
             color: KM.Palette.pillBorder

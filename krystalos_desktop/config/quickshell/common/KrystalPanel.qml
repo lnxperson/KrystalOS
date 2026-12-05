@@ -36,15 +36,19 @@ Rectangle {
             leftMargin: KM.Metrics.spaceSm
             verticalCenter: parent.verticalCenter
         }
-        spacing: KM.Metrics.spaceSm
+        spacing: KM.Metrics.spaceXs
 
         Rectangle {
             id: launcher
-            width: 26
-            height: 26
-            radius: 7
-            color: launcherMouse.containsMouse
-                ? KM.Palette.controlHover : "transparent"
+            width: 30
+            height: 28
+            radius: 9
+            color: KM.Palette.controlHover
+            opacity: launcherMouse.containsMouse ? 1 : 0.72
+            border {
+                width: 1
+                color: KM.Palette.pillBorder
+            }
 
             KM.DockIcon {
                 anchors.centerIn: parent
@@ -62,18 +66,37 @@ Rectangle {
             }
         }
 
-        KM.KrystalPanelWorkspaces {}
+        Rectangle {
+            width: workspaces.implicitWidth + KM.Metrics.spaceSm
+            height: 28
+            radius: 9
+            color: KM.Palette.controlHover
+            opacity: 0.72
+            border {
+                width: 1
+                color: KM.Palette.pillBorder
+            }
+
+            KM.KrystalPanelWorkspaces {
+                id: workspaces
+                anchors.centerIn: parent
+            }
+        }
     }
 
     Rectangle {
         id: calendarButton
         anchors.centerIn: parent
         width: calendarLabel.implicitWidth + KM.Metrics.spaceMd * 2
-        height: 26
-        radius: 8
-        color: calendarMouse.containsMouse
-                || KM.KrystalDockState.panelPopup === "calendar"
-            ? KM.Palette.controlHover : "transparent"
+        height: 28
+        radius: 9
+        color: KM.Palette.controlHover
+        opacity: calendarMouse.containsMouse ? 1 : 0.78
+        border {
+            width: 1
+            color: KM.KrystalDockState.panelPopup === "calendar"
+                ? KM.Palette.accent : KM.Palette.pillBorder
+        }
 
         Text {
             id: calendarLabel
