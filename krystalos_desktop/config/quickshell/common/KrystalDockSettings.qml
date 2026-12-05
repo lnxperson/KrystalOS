@@ -19,6 +19,9 @@ Singleton {
     property real iconRadius: 15
     property real spacing: 12
     property real hoverScale: 1.16
+    // The dock's search control is a bar rather than a square button.
+    property real searchBarWidth: 190
+    property real searchBarHeight: 40
 
     property bool showTooltips: true
     property real tooltipDelay: 260

@@ -772,8 +772,16 @@ grep -q 'function toggleOrOpen' "${dock_state}" \
     || fail "dock state has no keyboard shortcut helper"
 grep -Fq '"start"' "${dock_apps}" \
     && grep -Fq '"search"' "${dock_apps}" \
-    && grep -Fq '"dashboard"' "${dock_apps}" \
-    || fail "dock is missing its three placeholder entries"
+    && grep -Fq 'icon: "startmenu"' "${dock_apps}" \
+    && grep -Fq 'searchBar: true' "${dock_apps}" \
+    || fail "dock is missing its Start and Search controls"
+! grep -Fq '"dashboard"' "${dock_apps}" \
+    || fail "the Dashboard entry is still in the dock controls"
+grep -q 'case "startmenu"' "${glass_dir}/KrystalIcon.qml" \
+    || fail "the dock Start icon is not the generic menu glyph"
+grep -q 'cell.searchBar' "${dock}" \
+    && grep -q 'KM.KrystalDockSettings.searchBarWidth' "${dock}" \
+    || fail "the Search control is not rendered as a bar"
 grep -q 'pragma Singleton' "${dock_pins}" \
     && grep -q 'function pin(app)' "${dock_pins}" \
     && grep -q 'function unpin(app)' "${dock_pins}" \

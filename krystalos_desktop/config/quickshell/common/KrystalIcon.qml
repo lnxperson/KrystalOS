@@ -22,6 +22,7 @@ Item {
     readonly property string fallbackKind: {
         switch (root.name) {
         case "krystalos":
+        case "startmenu":
             return "start";
         case "settings":
         case "store":

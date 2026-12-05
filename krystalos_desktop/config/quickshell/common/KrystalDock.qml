@@ -104,8 +104,12 @@ Item {
 
                 Item {
                     id: cell
-                    width: Math.max(KM.KrystalDockSettings.backplateSize,
-                                    KM.KrystalDockSettings.iconSize) + KM.Metrics.spaceSm
+                    property bool searchBar: modelData.searchBar === true
+                    width: cell.searchBar
+                        ? KM.KrystalDockSettings.searchBarWidth
+                        : Math.max(KM.KrystalDockSettings.backplateSize,
+                                   KM.KrystalDockSettings.iconSize)
+                            + KM.Metrics.spaceSm
                     // The cell itself is only as tall as the icon. The row of
                     // window dots sits in the pill's bottom padding below it, so
                     // adding dots never changes the icon-to-icon spacing.
@@ -125,6 +129,7 @@ Item {
                     Rectangle {
                         id: buttonSurface
                         anchors.centerIn: parent
+                        visible: !cell.searchBar
                         width: KM.KrystalDockSettings.backplateSize
                         height: width
                         radius: KM.KrystalDockSettings.iconRadius
@@ -181,6 +186,46 @@ Item {
                         }
                     }
 
+                    // The Search control is an inset bar with a placeholder
+                    // instead of a square icon. The dock is not focusable, so
+                    // clicking it opens the focusable Search overlay.
+                    Rectangle {
+                        anchors.centerIn: parent
+                        visible: cell.searchBar
+                        width: cell.width - KM.Metrics.spaceSm
+                        height: KM.KrystalDockSettings.searchBarHeight
+                        radius: height / 2
+                        color: cell.hovered || cell.menuActive
+                            ? KM.Palette.controlHover : KM.Palette.pillTint
+                        border {
+                            width: 1
+                            color: cell.menuActive
+                                ? KM.Palette.accent : KM.Palette.pillBorder
+                        }
+
+                        Row {
+                            anchors {
+                                left: parent.left
+                                leftMargin: KM.Metrics.spaceMd
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: KM.Metrics.spaceSm
+
+                            KM.DockIcon {
+                                kind: "search"
+                                size: 16
+                                iconColor: KM.Palette.foreground
+                            }
+
+                            Text {
+                                text: modelData.label
+                                color: KM.Palette.foreground
+                                opacity: 0.65
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+
                     // Unpinned applications get a short marker above the icon;
                     // pinned apps already have a permanent home in the dock.
                     Rectangle {
@@ -206,7 +251,8 @@ Item {
                         cursorShape: Qt.PointingHandCursor
 
                         onEntered: {
-                            if (!KM.KrystalDockSettings.showTooltips)
+                            if (!KM.KrystalDockSettings.showTooltips
+                                    || cell.searchBar)
                                 return;
                             tooltip.anchorItem = cell;
                             tooltip.text = modelData.label;

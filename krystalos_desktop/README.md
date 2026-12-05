@@ -362,8 +362,8 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 ## Dock and overlays
 
 Two bottom-centered glass pills sit next to each other. The left pill hosts the
-three shell launchers: **Start**, **Search** and **Dashboard**. The right pill
-holds pinned applications and any application with open windows. Clicking a pin
+generic **Start** icon and a **Search apps** bar. The right pill holds pinned
+applications and any application with open windows. Clicking a pin
 launches the real desktop entry or KrystalOS app; clicking a running app raises
 it. Running windows are grouped by their compositor app id so a browser with
 several windows still gets one icon. Each group shows one dot per open window,
@@ -380,8 +380,9 @@ bundled artwork sits inside them at 38 px. The dotted rows sit in the pill's
 lower padding with a small gap below the backplates.
 
 One Meta tap opens Start and two quick Meta taps open Dashboard in both modes.
-Normal Mode detects the pair in the KWin input spy; Light Mode uses the
-`krystalos-meta-tap` helper because sway cannot bind a modifier-only double tap.
+Dashboard has no dock button. Normal Mode detects the pair in the KWin input
+spy; Light Mode uses the `krystalos-meta-tap` helper because sway cannot bind a
+modifier-only double tap.
 
 - **Start** mirrors the Windows 11 layout: a search box, a `Pinned apps` heading
   with an `All apps` link, an eight-column grid of installed applications with
@@ -413,8 +414,9 @@ The dock is deliberately split into small modules:
 - `KrystalDockState.qml` owns which overlay is open, plus the pending search
   character handed over when typing on Start; each button toggles one shared
   value.
-- `KrystalDockApps.qml` owns only the three shell entries: Start, Search and
-  Dashboard. `KrystalDockPins.qml` and `KrystalDockPinsStore.qml` append and persist
+- `KrystalDockApps.qml` owns only the two shell controls: the generic Start
+  icon and the Search bar. Dashboard has no dock button; it opens with a double
+  Meta tap. `KrystalDockPins.qml` and `KrystalDockPinsStore.qml` append and persist
   the real apps chosen from Start's or the dock's context menu.
   `KrystalDockRunning.qml` groups `WindowModel` rows into running-app entries
   and performs activate, close and process-placeholder actions.
