@@ -102,6 +102,13 @@ PanelWindow {
             // instead of silently re-showing a window behind the launcher.
             if (root.requestActivate) root.requestActivate();
         }
+        function onRaiseRequested(id) {
+            if (id !== root.appId || !root.appId) return;
+            root.closed = false;
+            root.collapsed = false;
+            root.visible = true;
+            if (root.requestActivate) root.requestActivate();
+        }
     }
 
     onClosedChanged: {

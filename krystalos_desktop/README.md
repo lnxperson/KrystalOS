@@ -365,7 +365,8 @@ Two bottom-centered glass pills sit next to each other. The left pill hosts the
 generic **Start** icon and a **Search apps** bar. The right pill holds pinned
 applications and every running application, including Krystal Terminal, Files,
 Calculator and Viewer. Clicking a pin launches the real desktop entry or
-KrystalOS app; clicking a running app raises it. Native KrystalOS windows are
+KrystalOS app. Clicking the focused app minimizes its windows; clicking any
+other running app restores and raises it. Native KrystalOS windows are
 matched by their app caption, and foreign windows are grouped by their
 compositor app id, so a browser with several windows still gets one icon. Each group shows one dot per open window,
 capped at five, and unpinned applications get a short marker above the icon.

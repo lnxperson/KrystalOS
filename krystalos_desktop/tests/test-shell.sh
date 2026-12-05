@@ -833,11 +833,17 @@ grep -q 'function nativeAppFor' "${dock_running}" \
     && grep -q 'runningByNative' "${dock}" \
     && grep -q 'lastNativeFingerprint' "${glass_dir}/WindowModel.qml" \
     || fail "native KrystalOS apps are not grouped into the dock"
+grep -q 'KM.KrystalNativeApps.raise(entry.nativeId)' "${dock_running}" \
+    && grep -q 'function raise(appId)' "${glass_dir}/KrystalNativeApps.qml" \
+    && grep -q 'onRaiseRequested' "${glass_dir}/DecoratedWindow.qml" \
+    && grep -q 'onRaiseRequested' "${glass_dir}/MovableWindow.qml" \
+    || fail "native KrystalOS apps cannot be restored without reopening"
 grep -q 'KM.KrystalDockRunning.build()' "${dock}" \
-    && grep -q 'KM.KrystalDockRunning.activate(modelData)' "${dock}" \
+    && grep -q 'KM.KrystalDockRunning.toggle(modelData)' "${dock}" \
+    && grep -q 'KM.WindowModel.minimizeWindows' "${dock_running}" \
     && grep -q 'Qt.RightButton' "${dock}" \
     && grep -q 'contextMenu.show(dockFrame, point, modelData)' "${dock}" \
-    || fail "dock does not render or activate running applications"
+    || fail "dock does not minimize or restore running applications"
 grep -q 'target.nativeId || target.desktopId' "${dock_menu}" \
     || fail "native KrystalOS apps cannot be pinned from the dock"
 grep -q 'label: "Pin to dock"' "${dock_menu}" \

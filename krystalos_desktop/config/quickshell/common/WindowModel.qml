@@ -267,6 +267,7 @@ Singleton {
     function toggleMaximize(id) { runAction("maximize", id); }
     function activate(id) { runAction("activate", id); }
     function closeWindows(ids) { runAction("close", ids); }
+    function minimizeWindows(ids) { runAction("minimize", ids); }
     function activateWindows(ids) { runAction("activate", ids); }
 
     // Raise one of our own KWin-managed toplevels. Quickshell's requestActivate

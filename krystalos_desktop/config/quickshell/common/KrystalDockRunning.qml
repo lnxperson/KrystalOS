@@ -136,6 +136,23 @@ Singleton {
         return true;
     }
 
+    // Taskbar behaviour: clicking the focused app minimizes its window group;
+    // clicking any other running app restores and raises it.
+    function toggle(entry) {
+        if (!entry || !entry.winIds || !entry.winIds.length)
+            return false;
+        if (entry.active === true && entry.minimized !== true) {
+            KM.WindowModel.minimizeWindows(entry.winIds);
+        } else if (entry.nativeId) {
+            // KWin's script API cannot reliably unminimize a Quickshell
+            // toplevel; ask the shell-owned window to restore itself.
+            KM.KrystalNativeApps.raise(entry.nativeId);
+        } else {
+            KM.WindowModel.activateWindows(entry.winIds);
+        }
+        return true;
+    }
+
     function close(entry) {
         if (!entry || !entry.winIds || !entry.winIds.length)
             return false;

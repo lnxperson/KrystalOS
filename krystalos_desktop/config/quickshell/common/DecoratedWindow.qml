@@ -77,5 +77,13 @@ FloatingWindow {
             if (!KM.WindowModel.activateNative(root.title) && root.requestActivate)
                 root.requestActivate();
         }
+        function onRaiseRequested(id) {
+            if (id !== root.appId || !root.appId) return;
+            root.isClosed = false;
+            root.visible = true;
+            root.minimized = false;
+            if (!KM.WindowModel.activateNative(root.title) && root.requestActivate)
+                root.requestActivate();
+        }
     }
 }

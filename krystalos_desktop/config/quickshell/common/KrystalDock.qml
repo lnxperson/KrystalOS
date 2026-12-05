@@ -299,7 +299,7 @@ Item {
                             } else if (modelData.running
                                     && modelData.winIds
                                     && modelData.winIds.length) {
-                                KM.KrystalDockRunning.activate(modelData);
+                                KM.KrystalDockRunning.toggle(modelData);
                             } else if (modelData.nativeId) {
                                 KM.KrystalNativeApps.launch(modelData.nativeId);
                             } else {

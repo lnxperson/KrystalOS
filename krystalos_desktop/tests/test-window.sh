@@ -62,6 +62,7 @@ done
 KRYSTALOS_MODE=normal "${helper}" close '{abc-123}'
 KRYSTALOS_MODE=normal "${helper}" close '{abc-123},{def-456}'
 KRYSTALOS_MODE=normal "${helper}" minimize '{abc-123}'
+KRYSTALOS_MODE=normal "${helper}" minimize '{abc-123},{def-456}'
 KRYSTALOS_MODE=normal "${helper}" maximize '{abc-123}'
 KRYSTALOS_MODE=normal "${helper}" restore '{abc-123}'
 KRYSTALOS_MODE=normal "${helper}" move-to '{abc-123}' 40 -20

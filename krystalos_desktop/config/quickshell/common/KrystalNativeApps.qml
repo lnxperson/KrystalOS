@@ -25,6 +25,15 @@ Singleton {
     property int launchCount: 0
 
     signal launchRequested(string appId)
+    // Raise an already running app without opening another Viewer session.
+    signal raiseRequested(string appId)
+
+    function raise(appId) {
+        const id = String(appId || "");
+        if (root.ids.indexOf(id) < 0) return false;
+        root.raiseRequested(id);
+        return true;
+    }
 
     function launch(appId) {
         const id = String(appId || "");

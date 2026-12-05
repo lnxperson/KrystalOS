@@ -129,7 +129,10 @@ function ofDecorate(w) {
 }
 
 function ofWatch(w) {
-    if (ofIsQuickshell(w)) return;
+    // Layer-shell surfaces have no useful state for the shell. Native
+    // org.quickshell toplevels do: watch them so the dock learns when a
+    // KrystalOS app is minimized, restored, renamed or activated.
+    if (w.resourceClass === "quickshell") return;
     var id = String(w.internalId);
     if (ofWatched[id]) return;
     ofWatched[id] = true;
