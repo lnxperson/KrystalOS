@@ -1,0 +1,48 @@
+## KrystalOS desktop base — one package per line.
+## Verified in Arch core/extra on 2026-11-28.
+## Append this file to profiles/krystalos/packages.local to build an ISO
+## that includes the desktop base.
+
+# Shared: always needed, both modes
+dbus
+polkit
+# provides /usr/bin/qs, the always-on shell
+quickshell
+qt6-base
+qt6-declarative
+qt6-wayland
+qt6-svg
+# Krystal Viewer: media playback and extra image formats
+qt6-multimedia
+qt6-multimedia-ffmpeg
+qt6-imageformats
+# decodes image formats Qt has no plugin for in Krystal Viewer
+ffmpeg
+wayland
+# seat access for sway without logind
+seatd
+# Krystal Terminal is KrystalOS's native terminal; no separate fallback terminal is
+# bundled now.
+# Krystal Files uses find(1) to list directories and xdg-open(1) to launch files.
+findutils
+xdg-utils
+
+# Normal Mode: KWin compositor / window manager
+kwin
+# window decorations / Qt style for KWin
+breeze
+# qdbus6, used to load the window bridge and perform window actions
+qt6-tools
+# build the KrystalOS KWin bottom-corner effect from source
+cmake
+ninja
+extra-cmake-modules
+# X11 client support under Wayland
+xorg-xwayland
+
+# Light Mode: sway compositor / window manager
+sway
+# wallpaper setter
+swaybg
+
+## UI elements (glass, panels, dock, etc.) come later.

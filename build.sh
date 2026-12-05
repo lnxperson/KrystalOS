@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
-# Build the LuminOS live ISO with mkarchiso.
+# Build the KrystalOS live ISO with mkarchiso.
 set -euo pipefail
 
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-profile_src="${repo_dir}/profiles/luminos"
-work_dir="${LUMINOS_WORK_DIR:-${repo_dir}/build/work}"
-out_dir="${LUMINOS_OUT_DIR:-${repo_dir}/build/out}"
+profile_src="${repo_dir}/profiles/krystalos"
+work_dir="${KRYSTALOS_WORK_DIR:-${repo_dir}/build/work}"
+out_dir="${KRYSTALOS_OUT_DIR:-${repo_dir}/build/out}"
 local_packages="${profile_src}/packages.local"
 
 # mkarchiso needs root. Use sudo when invoked as a normal user.
@@ -24,11 +24,11 @@ Usage: $(basename "$0") [build|clean]
   clean  Remove all generated files under ${repo_dir}/build
 
 Optional extras:
-  - Add packages to profiles/luminos/packages.x86_64, or list them
-    one-per-line in profiles/luminos/packages.local (merged at build time,
+  - Add packages to profiles/krystalos/packages.x86_64, or list them
+    one-per-line in profiles/krystalos/packages.local (merged at build time,
     useful for local/experimental packages).
   - Set SOURCE_DATE_EPOCH for reproducible builds.
-  - Override LUMINOS_WORK_DIR / LUMINOS_OUT_DIR to move build artifacts.
+  - Override KRYSTALOS_WORK_DIR / KRYSTALOS_OUT_DIR to move build artifacts.
 EOF
 }
 

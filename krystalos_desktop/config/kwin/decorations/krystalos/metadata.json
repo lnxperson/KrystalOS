@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Decoration",
+    "KPlugin": {
+        "Id": "krystalos",
+        "Name": "KrystalOS",
+        "Description": "KrystalOS KWin decoration theme",
+        "License": "GPL-2.0-only",
+        "Authors": [
+            {
+                "Name": "lnxperson",
+                "Email": "lnxperson@users.noreply.github.com"
+            },
+            {
+                "Name": "mohamadaltailouny-ux"
+            }
+        ]
+    }
+}

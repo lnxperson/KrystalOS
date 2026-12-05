@@ -1,0 +1,588 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
+# KrystalOS session entry point: start the shell, own the compositor as a child,
+# and translate Ctrl+C into a clean shutdown.
+set -euo pipefail
+
+# Quickshell and KWin both want a session bus. Create one when missing so
+# the same bus is inherited by the shell and the compositor.
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+krystalos_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# An explicit mode (exported by krystalos-dev) wins; otherwise use the
+# persisted value. This lets two VTs run different modes at the same time.
+mode="${KRYSTALOS_MODE:-}"
+if [[ -z "${mode}" ]]; then
+    mode="$("${krystalos_root}/bin/krystalos-mode" get)"
+fi
+case "${mode}" in
+    normal|light) ;;
+    *)
+        printf 'ERROR: unknown KrystalOS mode: %s\n' "${mode}" >&2
+        exit 1
+        ;;
+esac
+
+export KRYSTALOS_MODE="${mode}"
+export XDG_CURRENT_DESKTOP="KrystalOS"
+export XDG_SESSION_TYPE="wayland"
+export QT_QPA_PLATFORM="wayland"
+
+# Both compositors must own real DRM output. An inherited WAYLAND_DISPLAY makes
+# KWin choose its nested Wayland backend, which has no outputs and no D-Bus
+# scripting service. Quickshell gets its display from krystalos-shell instead.
+unset WAYLAND_DISPLAY
+
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+if [[ ! -d "${XDG_RUNTIME_DIR}" ]]; then
+    install -d -m 700 -- "${XDG_RUNTIME_DIR}"
+fi
+
+# Keep the caller's config home before the session replaces it with an isolated
+# copy. GTK only reads user CSS from $XDG_CONFIG_HOME, so the session needs a
+# private config tree to make GTK's top-level surfaces square without touching
+# the user's real gtk.css.
+user_config_home="${XDG_CONFIG_HOME:-${HOME:-/root}/.config}"
+# Expose the real config home before XDG_CONFIG_HOME is replaced with the
+# temporary GTK CSS tree. Shell state such as dock pins must survive logout.
+export KRYSTALOS_USER_CONFIG_HOME="${user_config_home}"
+
+# Optional glass tuning. krystalos-dev points this at the repo config; an
+# installed session uses /etc/xdg/krystalos/glass.conf.
+config_dir="${KRYSTALOS_CONFIG_DIR:-/etc/xdg/krystalos}"
+glass_conf="${config_dir}/glass.conf"
+blur_strength=""
+if [[ -f "${glass_conf}" ]]; then
+    blur_strength="$(
+        sed -n 's/^[[:space:]]*blur_strength[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*$/\1/p' \
+            "${glass_conf}" | tail -n1
+    )"
+fi
+
+# Runtime scratch space shared with the shell. The KWin bridge writes JSON
+# snapshots here and WindowModel tails the file. Each session gets its own log
+# path through the environment so two VTs cannot overwrite each other.
+of_runtime="${XDG_RUNTIME_DIR}/krystalos"
+mkdir -p -- "${of_runtime}"
+kwin_log="${of_runtime}/kwin.log"
+: >"${kwin_log}"
+export KRYSTALOS_KWIN_LOG="${kwin_log}"
+
+shell_pid=""
+compositor_pid=""
+bridge_pid=""
+kwin_config_home=""
+config_home=""
+socket_marker=""
+cleaned=0
+
+terminate() {
+    local pid="${1:-}"
+    [[ -n "${pid}" ]] || return 0
+    kill -0 "${pid}" 2>/dev/null || return 0
+    kill -TERM "${pid}" 2>/dev/null || true
+    for _ in {1..20}; do
+        kill -0 "${pid}" 2>/dev/null || return 0
+        sleep 0.1
+    done
+    kill -KILL "${pid}" 2>/dev/null || true
+}
+
+cleanup() {
+    (( cleaned == 0 )) || return 0
+    cleaned=1
+    trap - INT TERM EXIT
+    terminate "${bridge_pid}"
+    terminate "${compositor_pid}"
+    terminate "${shell_pid}"
+    [[ -z "${kwin_config_home}" ]] || rm -rf -- "${kwin_config_home}"
+    [[ -z "${config_home}" ]] || rm -rf -- "${config_home}"
+    [[ -z "${socket_marker}" ]] || rm -f -- "${socket_marker}"
+    rm -f -- "${kwin_log}"
+}
+
+on_signal() {
+    cleanup
+    exit 130
+}
+
+# GTK reads user CSS only from $XDG_CONFIG_HOME/gtk-*/gtk.css. Mirror the user's
+# config into a temporary tree so existing settings stay visible, then replace
+# just gtk.css with KrystalOS's frame rule. The user's own CSS is imported first
+# and remains available through krystalos-user.css.
+prepare_config_home() {
+    config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/krystalos-config.XXXXXX")"
+
+    if [[ -d "${user_config_home}" ]]; then
+        for entry in "${user_config_home}"/* "${user_config_home}"/.[!.]* \
+            "${user_config_home}"/..?*; do
+            [[ -e "${entry}" ]] || continue
+            local base
+            base="$(basename -- "${entry}")"
+            case "${base}" in
+                gtk-3.0|gtk-4.0) continue ;;
+            esac
+            ln -s -- "${entry}" "${config_home}/${base}"
+        done
+    fi
+
+    local version gtk_dir user_gtk_dir entry base user_css
+    for version in 3.0 4.0; do
+        gtk_dir="${config_home}/gtk-${version}"
+        user_gtk_dir="${user_config_home}/gtk-${version}"
+        mkdir -p -- "${gtk_dir}"
+        user_css=0
+        if [[ -d "${user_gtk_dir}" ]]; then
+            for entry in "${user_gtk_dir}"/* "${user_gtk_dir}"/.[!.]* \
+                "${user_gtk_dir}"/..?*; do
+                [[ -e "${entry}" ]] || continue
+                base="$(basename -- "${entry}")"
+                if [[ "${base}" == "gtk.css" ]]; then
+                    ln -s -- "${entry}" "${gtk_dir}/krystalos-user.css"
+                    user_css=1
+                    continue
+                fi
+                ln -s -- "${entry}" "${gtk_dir}/${base}"
+            done
+        fi
+
+        if [[ "${user_css}" == 1 ]]; then
+            printf '@import url("krystalos-user.css");\n' >"${gtk_dir}/gtk.css"
+        else
+            : >"${gtk_dir}/gtk.css"
+        fi
+        cat "${config_dir}/gtk/gtk.css" >>"${gtk_dir}/gtk.css"
+    done
+
+    export XDG_CONFIG_HOME="${config_home}"
+}
+
+start_kwin() {
+    # KWin runs with an isolated XDG_CONFIG_HOME so KrystalOS never changes the
+    # user's real configuration. The same temporary home disables the KDE
+    # screen locker: its greeter needs a full Plasma session and otherwise
+    # crashes into an emergency "login manager is broken" screen.
+    kwin_config_home="$(mktemp -d "${XDG_RUNTIME_DIR}/krystalos-kwin.XXXXXX")"
+    local user_config="${user_config_home}"
+    if [[ -d "${user_config}" ]]; then
+        for entry in "${user_config}"/*; do
+            [[ -e "${entry}" ]] || continue
+            local base
+            base="$(basename -- "${entry}")"
+            case "${base}" in
+                kwinrc|kwinoutputconfig.json|kscreenlockerrc|klaunchrc|kglobalshortcutsrc) continue ;;
+            esac
+            ln -s "${entry}" "${kwin_config_home}/${base}"
+        done
+        # KWin 6 tiling snaps windows into zones while they are moved, which
+        # fights native decoration dragging and makes movement look grid-like. Give
+        # every tiling group in our private kwinrc an empty layout so no tiles
+        # are created at startup. The bridge also clears any layout KWin
+        # creates before it finishes loading.
+        if [[ -f "${user_config}/kwinrc" ]]; then
+            # Strip the user's screen-edge actions before KrystalOS writes its own.
+            # Leaving immutable [$i] entries or per-effect BorderActivate values
+            # in place can make a hot corner survive our overrides.
+            awk '
+                /^\[(ElectricBorders|TouchEdges)/ { skip = 1; next }
+                /^\[/ { skip = 0 }
+                skip { next }
+                /^tiles=/ { print "tiles={\"layoutDirection\":\"floating\",\"tiles\":[]}"; next }
+                /^(ElectricBorder|BorderActivate|TouchBorderActivate)/ { next }
+                { print }
+            ' "${user_config}/kwinrc" >"${kwin_config_home}/kwinrc"
+        fi
+        [[ ! -f "${user_config}/kwinoutputconfig.json" ]] \
+            || cp "${user_config}/kwinoutputconfig.json" \
+                "${kwin_config_home}/kwinoutputconfig.json"
+    fi
+
+    cat >>"${kwin_config_home}/kwinrc" <<'EOF'
+
+[Windows]
+# A fixed position or size rule makes KWin mark a Wayland toplevel as
+# immovable/unresizable. Let KWin's Smart placement spread the three native
+# apps out once, then leave their geometry entirely to the user.
+Placement=Smart
+
+# Screen edges are reserved only by explicit actions. KrystalOS has no overview,
+# desktop grid or edge snapping UI, so clear both the pointer and touch actions
+# below and keep core edge gestures disabled as well.
+ElectricBorders=0
+ElectricBorderMaximize=false
+ElectricBorderTiling=false
+ElectricBorderAllScreenCorner=false
+
+[Plugins]
+tileseditorEnabled=false
+libkrystalosbottomcornersEnabled=true
+
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=krystalos
+NoPlugin=false
+
+[ElectricBorders]
+Bottom=None
+BottomLeft=None
+BottomRight=None
+Left=None
+Right=None
+Top=None
+TopLeft=None
+TopRight=None
+
+[TouchEdges]
+Bottom=None
+Left=None
+Right=None
+Top=None
+
+# 9 means "no screen edge" in KWin's effect activation lists. Cover the old and
+# current overview/window-view effect names so a distribution default cannot
+# put a menu back on the top corners.
+[Effect-overview]
+BorderActivate=9
+TouchBorderActivate=9
+
+[Effect-windowview]
+BorderActivate=9
+BorderActivateAll=9
+BorderActivateClass=9
+TouchBorderActivate=9
+TouchBorderActivateAll=9
+TouchBorderActivateClass=9
+
+[Effect-presentwindows]
+BorderActivate=9
+BorderActivateAll=9
+BorderActivateClass=9
+TouchBorderActivate=9
+TouchBorderActivateAll=9
+TouchBorderActivateClass=9
+
+[Effect-desktopgrid]
+BorderActivate=9
+TouchBorderActivate=9
+
+[Effect-cube]
+BorderActivate=9
+BorderActivateCylinder=9
+BorderActivateSphere=9
+TouchBorderActivate=9
+TouchBorderActivateCylinder=9
+TouchBorderActivateSphere=9
+
+[TabBox]
+BorderActivate=9
+BorderAlternativeActivate=9
+TouchBorderActivate=9
+TouchBorderAlternativeActivate=9
+
+EOF
+
+    # KWin keeps window rules in kwinrulesrc, not kwinrc. Force every normal
+    # window to use server-side decorations so CSD apps (Firefox, Electron,
+    # ...) get the same KrystalOS frame, drag behaviour and stacking.
+    cat >"${kwin_config_home}/kwinrulesrc" <<'EOF'
+[General]
+count=1
+rules=krystalos-server-decorations
+
+[krystalos-server-decorations]
+Description=KrystalOS server decorations
+Enabled=true
+types=1
+decorationpolicy=server
+decorationpolicyrule=3
+EOF
+
+    cat >"${kwin_config_home}/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=false
+Lock=false
+LockOnResume=false
+LockOnStart=false
+EOF
+
+    # KWin reads launch feedback from klaunchrc with NoGlobals. Give it a clean
+    # file in the private config home so no bouncing app icon follows the
+    # pointer while a startup notification is pending.
+    cat >"${kwin_config_home}/klaunchrc" <<'EOF'
+[FeedbackStyle]
+BusyCursor=false
+TaskbarButton=false
+
+[BusyCursorSettings]
+Blinking=false
+Bouncing=false
+EOF
+
+    # Override default KWin shortcuts that conflict with KrystalOS dock menus.
+    # Show Desktop (Meta+D) makes the whole desktop slide away; KrystalOS uses
+    # Meta+D for Dashboard. The native KWin effect handles KrystalOS shortcuts,
+    # but the default has to be neutralised before KWin grabs it.
+    cat >"${kwin_config_home}/kglobalshortcutsrc" <<'EOF'
+[kwin]
+Show Desktop=none,Meta+D,Peek at Desktop
+EOF
+
+    if [[ -n "${blur_strength}" ]]; then
+        if command -v kwriteconfig6 >/dev/null 2>&1; then
+            kwriteconfig6 --file "${kwin_config_home}/kwinrc" \
+                --group Effect-blur --key BlurStrength "${blur_strength}"
+        else
+            printf '\n[Effect-blur]\nBlurStrength=%s\n' "${blur_strength}" \
+                >>"${kwin_config_home}/kwinrc"
+        fi
+    fi
+
+    # KWin discovers QML decorations under XDG_DATA_DIRS/kwin/decorations.
+    # Point it at the KrystalOS config folder so development edits are picked
+    # up without installing anything system-wide.
+    local effect_dir="${KRYSTALOS_KWIN_EFFECT_DIR:-}"
+    # A repo checkout is the common development case. If the user built the
+    # effect with build-kwin-effect.sh but did not export the path, use the
+    # checked-out build automatically so a dev session is never silently
+    # missing the bottom-corner effect and the Meta shortcut spy.
+    if [[ -z "${effect_dir}" && -d "${krystalos_root}/build/kwin-effect/lib/qt6/plugins" ]]; then
+        effect_dir="${krystalos_root}/build/kwin-effect/lib/qt6/plugins"
+    fi
+    if [[ -n "${effect_dir}" && -d "${effect_dir}" ]]; then
+        export QT_PLUGIN_PATH="${effect_dir}${QT_PLUGIN_PATH:+:${QT_PLUGIN_PATH}}"
+    fi
+
+    # The wrapper creates the Xwayland sockets and Xauthority file that a bare
+    # kwin_wayland --xwayland does not set up on its own. Without it Xwayland
+    # exits immediately and X11 apps report "Unable to open a connection to X".
+    local compositor_bin="kwin_wayland_wrapper"
+    command -v "${compositor_bin}" >/dev/null 2>&1 || compositor_bin="kwin_wayland"
+
+    # KWin reports the chosen X display on stdout; capture both streams so the
+    # session can export DISPLAY to Quickshell and every app it launches.
+    XDG_CONFIG_HOME="${kwin_config_home}" \
+        XDG_DATA_DIRS="${config_dir}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+        QT_FORCE_STDERR_LOGGING=1 "${compositor_bin}" --xwayland >"${kwin_log}" 2>&1 &
+}
+
+# KWin exposes its scripting D-Bus interface a moment after startup. Wait for
+# it in the background so session startup is not delayed.
+load_kwin_bridge() {
+    local bridge plugin script_id
+    [[ "${KRYSTALOS_DISABLE_WINDOW_BRIDGE:-}" != "1" ]] || return 0
+    bridge="${config_dir}/kwin/krystalos-window-bridge.js"
+    [[ -f "${bridge}" ]] || return 0
+    command -v qdbus6 >/dev/null 2>&1 || return 0
+    plugin="krystalos_window_bridge"
+
+    for _ in {1..100}; do
+        qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript \
+            "${plugin}" >/dev/null 2>&1 || true
+        script_id="$(qdbus6 org.kde.KWin /Scripting \
+            org.kde.kwin.Scripting.loadScript "${bridge}" "${plugin}" 2>/dev/null || true)"
+        if [[ -n "${script_id}" ]]; then
+            qdbus6 org.kde.KWin "/Scripting/Script${script_id}" \
+                org.kde.kwin.Script.run >/dev/null 2>&1 || true
+            return 0
+        fi
+        sleep 0.1
+    done
+}
+
+# Quickshell binds layershell surfaces to a concrete output. If it connects
+# before the compositor has enumerated DRM, Qt creates a 0x0 "placeholder"
+# screen and every overlay created from it fails to map. The hello card and
+# wallpaper survive because Variants recreates them on screen changes, but
+# dynamically created foreign titlebars do not — they simply vanish. Wait for
+# a real output before starting the shell.
+wait_for_kwin_output() {
+    command -v qdbus6 >/dev/null 2>&1 || return 0
+    local name
+    for _ in {1..150}; do
+        name="$(qdbus6 org.kde.KWin /KWin org.kde.KWin.activeOutputName 2>/dev/null || true)"
+        if [[ -n "${name}" && "${name}" != Placeholder* ]]; then
+            return 0
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
+wait_for_sway_output() {
+    command -v swaymsg >/dev/null 2>&1 || return 0
+    local outputs
+    for _ in {1..150}; do
+        outputs="$(swaymsg -t get_outputs 2>/dev/null || true)"
+        if [[ -n "${outputs}" && "${outputs}" != "[]" ]]; then
+            return 0
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
+# The compositor starts before Quickshell, so krystalos-shell's "socket newer
+# than my marker" logic can no longer see it. Discover the socket here, where
+# the marker can be created before the compositor exists, and pass it through
+# explicitly.
+wait_for_wayland_socket() {
+    local display
+    for _ in {1..150}; do
+        display="$(
+            find "${XDG_RUNTIME_DIR}" -maxdepth 1 -type s -name 'wayland-*' \
+                -newer "${socket_marker}" -printf '%f\n' 2>/dev/null | sort | head -n1
+        )"
+        [[ -n "${display}" ]] && { printf '%s\n' "${display}"; return 0; }
+        sleep 0.1
+    done
+    return 1
+}
+
+# The KWin wrapper exports DISPLAY/XAUTHORITY into the systemd user manager, but
+# this plain login shell does not inherit that update. Read it back before
+# starting Quickshell so gio launch of an X11 app has a usable display.
+wait_for_xwayland_display() {
+    local display xauth wrapper_ready compositor_cmd child child_cmd
+    for _ in {1..150}; do
+        xauth=""
+        # Authoritative when available: KWin prints the display it started.
+        display="$(
+            sed -n 's/.*X-Server started on display \(:[0-9][0-9]*\).*/\1/p' \
+                "${kwin_log}" 2>/dev/null | tail -n1
+        )"
+
+        wrapper_ready=0
+        if command -v busctl >/dev/null 2>&1 \
+            && busctl --user status org.kde.KWinWrapper >/dev/null 2>&1; then
+            wrapper_ready=1
+            [[ -n "${display}" ]] || display="$(
+                systemctl --user show-environment 2>/dev/null \
+                    | sed -n 's/^DISPLAY=//p' | tail -n1
+            )"
+        fi
+
+        # The wrapper passes the chosen display and Xauthority file to
+        # kwin_wayland on its command line before Xwayland accepts a client.
+        # This works even without a systemd user manager to read back.
+        if [[ -n "${compositor_pid:-}" ]]; then
+            compositor_cmd="$(
+                tr '\0' ' ' <"/proc/${compositor_pid}/cmdline" 2>/dev/null || true
+            )"
+            if [[ "${compositor_cmd}" == *kwin_wayland_wrapper* ]]; then
+                for child in $(pgrep -P "${compositor_pid}" 2>/dev/null || true); do
+                    child_cmd="$(
+                        tr '\0' ' ' <"/proc/${child}/cmdline" 2>/dev/null || true
+                    )"
+                    [[ "${child_cmd}" == *--xwayland-display* ]] || continue
+                    [[ -n "${display}" ]] || display="$(
+                        sed -n 's/.*--xwayland-display \(:[0-9][0-9]*\).*/\1/p' \
+                            <<<"${child_cmd}"
+                    )"
+                    [[ -n "${xauth}" ]] || xauth="$(
+                        sed -n 's/.*--xwayland-xauthority \([^ ]*\).*/\1/p' \
+                            <<<"${child_cmd}"
+                    )"
+                    [[ -z "${display}" || -z "${xauth}" ]] || break
+                done
+            fi
+        fi
+
+        # Sway and older compositors export DISPLAY in their own environment
+        # instead of updating the systemd user manager.
+        if [[ -z "${display}" && -n "${compositor_pid:-}" \
+            && -r "/proc/${compositor_pid}/environ" ]]; then
+            display="$(
+                tr '\0' '\n' <"/proc/${compositor_pid}/environ" 2>/dev/null \
+                    | sed -n 's/^DISPLAY=//p' | tail -n1
+            )"
+            xauth="$(
+                tr '\0' '\n' <"/proc/${compositor_pid}/environ" 2>/dev/null \
+                    | sed -n 's/^XAUTHORITY=//p' | tail -n1
+            )"
+        fi
+
+        if [[ -n "${display}" ]]; then
+            export DISPLAY="${display}"
+            if [[ -z "${xauth:-}" && "${wrapper_ready}" == 1 ]]; then
+                xauth="$(
+                    systemctl --user show-environment 2>/dev/null \
+                        | sed -n 's/^XAUTHORITY=//p' | tail -n1
+                )"
+            fi
+            [[ -n "${xauth:-}" ]] && export XAUTHORITY="${xauth}"
+            printf '%s\n' "${display}" >"${XDG_RUNTIME_DIR}/krystalos/x11-display"
+            return 0
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
+trap on_signal INT TERM
+trap cleanup EXIT
+
+prepare_config_home
+
+# Only auto-discover when the caller has not supplied an explicit display
+# (the test suite does, and a nested session may too).
+if [[ -z "${KRYSTALOS_WAYLAND_DISPLAY:-}" ]]; then
+    socket_marker="$(mktemp "${XDG_RUNTIME_DIR}/.krystalos-session-start.XXXXXX")"
+fi
+
+case "${mode}" in
+    normal)
+        # The KrystalOS QML decoration is part of each window frame, so
+        # Quickshell must not draw its own overlay titlebars.
+        export KRYSTALOS_NATIVE_TITLEBARS=1
+        start_kwin
+        compositor_pid=$!
+        wait_for_kwin_output \
+            || printf 'WARNING: KWin did not report a real output; shell may not map\n' >&2
+        wait_for_xwayland_display \
+            || printf 'WARNING: no Xwayland display found; X11 apps may not launch\n' >&2
+        load_kwin_bridge &
+        bridge_pid=$!
+        ;;
+    light)
+        # Sway has no native decoration API, so the Quickshell overlay is used.
+        unset KRYSTALOS_NATIVE_TITLEBARS
+        # Sway ignores /etc/xdg/sway/config unless told to use it explicitly.
+        sway_config="${KRYSTALOS_SWAY_CONFIG:-/etc/xdg/sway/config}"
+        if [[ ! -f "${sway_config}" ]]; then
+            printf 'ERROR: sway config not found: %s\n' "${sway_config}" >&2
+            exit 1
+        fi
+        export KRYSTALOS_SHELL_PATH="${KRYSTALOS_SHELL_PATH:-}"
+        sway -c "${sway_config}" &
+        compositor_pid=$!
+        wait_for_sway_output \
+            || printf 'WARNING: sway did not report an output; overlays may not map\n' >&2
+        wait_for_xwayland_display \
+            || printf 'WARNING: no Xwayland display found; X11 apps may not launch\n' >&2
+        ;;
+esac
+
+if [[ -n "${socket_marker}" ]]; then
+    display="$(wait_for_wayland_socket)" || {
+        printf 'ERROR: compositor did not create a Wayland socket\n' >&2
+        exit 1
+    }
+    export KRYSTALOS_WAYLAND_DISPLAY="${display}"
+    rm -f -- "${socket_marker}"
+    socket_marker=""
+fi
+
+# Start Quickshell only after the compositor owns a real output.
+"${krystalos_root}/bin/krystalos-shell" &
+shell_pid=$!
+
+# Own the compositor so Ctrl+C can be handled here instead of being sent
+# directly to a compositor that ignores SIGINT.
+status=0
+wait "${compositor_pid}" || status=$?
+cleanup
+exit "${status}"

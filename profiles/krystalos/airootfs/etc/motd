@@ -1,0 +1,5 @@
+Welcome to KrystalOS.
+
+This is a minimal live image. Add packages to
+profiles/krystalos/packages.x86_64 and rebuild to grow it.
+
