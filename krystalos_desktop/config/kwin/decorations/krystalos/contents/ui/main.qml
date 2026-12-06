@@ -14,14 +14,39 @@ import org.kde.ksvg
 Decoration {
     id: root
 
+    // KWin exposes the active colour scheme through DecorationOptions. The
+    // session writes a KrystalOS scheme whose title-bar colour carries the
+    // transparency alpha, so light/dark and glass/opaque switch live without a
+    // per-window settings file.
+    // The session writes a private KrystalOS colour scheme to KWin's
+    // kdeglobals. DecorationOptions exposes that palette, and its title-bar
+    // colour carries the transparency alpha: 255 is opaque, a low alpha is the
+    // glass tint.
+    DecorationOptions {
+        id: options
+        deco: decoration
+    }
+
     readonly property int barHeight: 36
-    readonly property color tint: "#14ffffff"
-    readonly property color borderTint: "#2bffffff"
-    readonly property color pillTint: "#1fffffff"
-    readonly property color pillBorder: "#33ffffff"
-    readonly property color foreground: "#e6edf3"
-    readonly property color hoverTint: "#29ffffff"
-    readonly property color pressedTint: "#3dffffff"
+    readonly property color tint: options.titleBarColor
+    readonly property bool glass: tint.a < 0.95
+    readonly property bool lightTheme: options.fontColor.hsvValue < 0.5
+    readonly property color borderTint: glass
+        ? (lightTheme ? "#33000000" : "#2bffffff")
+        : options.borderColor
+    readonly property color pillTint: glass
+        ? (lightTheme ? "#ccffffff" : "#1fffffff")
+        : Qt.lighter(options.titleBarColor, lightTheme ? 0.96 : 1.12)
+    readonly property color pillBorder: glass
+        ? (lightTheme ? "#33000000" : "#33ffffff")
+        : options.borderColor
+    readonly property color foreground: options.fontColor
+    readonly property color hoverTint: glass
+        ? (lightTheme ? "#14000000" : "#29ffffff")
+        : Qt.lighter(options.buttonColor, 1.2)
+    readonly property color pressedTint: glass
+        ? (lightTheme ? "#22000000" : "#3dffffff")
+        : Qt.darker(options.buttonColor, 1.15)
     readonly property color dangerHover: "#a8342e"
     readonly property color dangerPressed: "#d94a42"
 
@@ -51,7 +76,10 @@ Decoration {
     }
 
     function refreshBlurMask() {
-        if (root.width <= 0) return;
+        if (!root.glass || root.width <= 0) {
+            decorationMask = null;
+            return;
+        }
         blurMaskSource.resizeFrame(Qt.size(root.width, barHeight));
         decorationMask = blurMaskSource.mask();
     }
@@ -59,6 +87,11 @@ Decoration {
     Connections {
         target: root
         function onWidthChanged() { root.refreshBlurMask() }
+        function onGlassChanged() { root.refreshBlurMask() }
+    }
+    Connections {
+        target: options
+        function onColorsChanged() { root.refreshBlurMask() }
     }
     Connections {
         target: blurMaskSource

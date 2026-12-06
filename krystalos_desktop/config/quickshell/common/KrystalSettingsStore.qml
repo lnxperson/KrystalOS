@@ -15,7 +15,7 @@ Scope {
     readonly property string configHome: KM.KrystalDockPins.configHome
     readonly property string dir: configHome ? configHome + "/krystalos" : ""
     readonly property string filePath: dir ? dir + "/settings.json" : ""
-    property string lastSystemMode: ""
+    property string lastSystemTheme: ""
 
     Component.onCompleted: {
         if (root.dir)
@@ -50,12 +50,15 @@ Scope {
     }
 
     function applySystemTheme() {
-        const mode = KM.KrystalTheme.mode;
-        if (mode === root.lastSystemMode)
+        const theme = KM.KrystalTheme;
+        const key = theme.mode + ":" + (theme.transparency ? "1" : "0")
+            + ":" + String(theme.accent);
+        if (key === root.lastSystemTheme)
             return;
-        root.lastSystemMode = mode;
+        root.lastSystemTheme = key;
         Quickshell.execDetached({
-            command: ["krystalos-theme", mode]
+            command: ["krystalos-theme", theme.mode,
+                theme.transparency ? "1" : "0", String(theme.accent)]
         });
     }
 
@@ -81,6 +84,9 @@ Scope {
             KM.KrystalTheme.mode = theme.mode;
         if (theme.transparency !== undefined)
             KM.KrystalTheme.transparency = !!theme.transparency;
+        if (theme.accent !== undefined
+                && /^#[0-9a-fA-F]{6,8}$/.test(String(theme.accent)))
+            KM.KrystalTheme.accent = String(theme.accent);
     }
 
     function take(source, key, target, fallback) {
@@ -133,10 +139,10 @@ Scope {
             p.calendarClockFormat = String(panel.calendarClockFormat);
         if (panel.calendarDateFormat !== undefined)
             p.calendarDateFormat = String(panel.calendarDateFormat);
-        if (panel.accent !== undefined && /^#[0-9a-fA-F]{6,8}$/.test(String(panel.accent))) {
-            p.accent = String(panel.accent);
-            KM.Palette.accent = String(panel.accent);
-        }
+        // Older settings stored the accent with the panel block.
+        if (panel.accent !== undefined
+                && /^#[0-9a-fA-F]{6,8}$/.test(String(panel.accent)))
+            KM.KrystalTheme.accent = String(panel.accent);
     }
 
     function applyDefaults(defaults) {
@@ -146,6 +152,8 @@ Scope {
     }
 
     function applyWallpapers(wallpapers) {
+        if (wallpapers.mode !== undefined)
+            KM.KrystalIcons.setWallpaperMode(String(wallpapers.mode));
         if (wallpapers.normal)
             KM.KrystalIcons.setWallpaper("normal", String(wallpapers.normal));
         else
@@ -193,11 +201,10 @@ Scope {
         p.panelClockFormat = "ddd d MMM  HH:mm";
         p.calendarClockFormat = "HH:mm";
         p.calendarDateFormat = "dddd, d MMMM yyyy";
-        p.accent = p.light ? "#2f7bb0" : "#7cc7f5";
-        KM.Palette.accent = "#6ea8fe";
 
         KM.KrystalTheme.mode = "dark";
         KM.KrystalTheme.transparency = true;
+        KM.KrystalTheme.accent = "#7cc7f5";
 
         const defaults = KM.KrystalDefaultApps;
         defaults.browser = "";
@@ -206,6 +213,7 @@ Scope {
         defaults.editor = "";
         defaults.imageViewer = "";
 
+        KM.KrystalIcons.setWallpaperMode("crop");
         KM.KrystalIcons.clearWallpaper("normal");
         KM.KrystalIcons.clearWallpaper("light");
     }
@@ -238,12 +246,12 @@ Scope {
                 showCalendarMedia: p.showCalendarMedia,
                 panelClockFormat: p.panelClockFormat,
                 calendarClockFormat: p.calendarClockFormat,
-                calendarDateFormat: p.calendarDateFormat,
-                accent: String(p.accent)
+                calendarDateFormat: p.calendarDateFormat
             },
             appearance: {
                 mode: KM.KrystalTheme.mode,
-                transparency: KM.KrystalTheme.transparency
+                transparency: KM.KrystalTheme.transparency,
+                accent: String(KM.KrystalTheme.accent)
             },
             defaultApps: {
                 browser: apps.browser, terminal: apps.terminal,
@@ -251,6 +259,7 @@ Scope {
                 imageViewer: apps.imageViewer
             },
             wallpapers: {
+                mode: KM.KrystalIcons.wallpaperMode,
                 normal: KM.KrystalIcons.wallpaperOverrides.normal || "",
                 light: KM.KrystalIcons.wallpaperOverrides.light || ""
             }

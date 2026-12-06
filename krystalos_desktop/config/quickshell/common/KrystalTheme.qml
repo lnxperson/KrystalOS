@@ -14,8 +14,12 @@ Singleton {
 
     property string mode: "dark"          // dark | light
     property bool transparency: true
+    property color accent: "#7cc7f5"
 
     readonly property bool light: root.mode === "light"
+    // A single user accent, adjusted for contrast when the surface is light.
+    readonly property color accentActive: root.light
+        ? Qt.darker(root.accent, 1.55) : root.accent
     readonly property bool compositorGlass:
         Quickshell.env("KRYSTALOS_MODE") !== "light"
     readonly property bool glass: root.compositorGlass && root.transparency

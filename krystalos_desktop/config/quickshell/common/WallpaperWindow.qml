@@ -29,8 +29,17 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: KM.KrystalIcons.wallpaper()
-        fillMode: Image.PreserveAspectCrop
+        // Read the override map directly so switching the wallpaper from
+        // Settings updates this surface immediately.
+        source: {
+            const overrides = KM.KrystalIcons.wallpaperOverrides;
+            const mode = KM.KrystalTheme.light ? "light" : "normal";
+            return overrides[mode] || KM.KrystalIcons.wallpaper(mode);
+        }
+        fillMode: KM.KrystalIcons.wallpaperMode === "fit"
+            ? Image.PreserveAspectFit
+            : (KM.KrystalIcons.wallpaperMode === "stretch"
+                ? Image.Stretch : Image.PreserveAspectCrop)
         asynchronous: true
         cache: false
     }

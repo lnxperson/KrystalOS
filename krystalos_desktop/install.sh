@@ -25,6 +25,9 @@ for module in "${krystalos_root}"/config/quickshell/common/*.qml; do
     install -Dm644 "${module}" \
         "${destdir}/etc/xdg/quickshell/common/$(basename -- "${module}")"
 done
+# Appearance presets were folded into the accent picker; drop the old page from
+# upgraded installs so it cannot linger unreferenced.
+rm -f -- "${destdir}/etc/xdg/quickshell/common/KrystalSettingsThemesPage.qml"
 # Bundled KrystalOS artwork. Keeping it in one directory lets the future
 # Settings app replace a single file without editing any QML view.
 for icon in "${krystalos_root}"/config/quickshell/icons/*; do
@@ -56,6 +59,8 @@ done
 # FrameSvg needs this nine-slice mask to hand KWin a QRegion for backdrop blur.
 install -Dm644 "${krystalos_root}/config/kwin/decorations/krystalos/contents/ui/mask.svg" \
     "${destdir}/usr/share/kwin/decorations/krystalos/contents/ui/mask.svg"
+# Remove the temporary second copy used by an earlier live-reload experiment.
+rm -rf -- "${destdir}/usr/share/kwin/decorations/krystalos-refresh"
 # Quickshell module imports must live inside each config folder. Symlinks let
 # both modes share one canonical copy of the modules.
 for mode in krystalos-normal krystalos-light; do

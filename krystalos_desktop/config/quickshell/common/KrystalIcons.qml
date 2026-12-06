@@ -15,6 +15,8 @@ Singleton {
     // URLs, or Quickshell.shellPath() results.
     property var iconOverrides: ({})
     property var wallpaperOverrides: ({})
+    // Crop is the desktop default; Settings can switch to fit or stretch.
+    property string wallpaperMode: "crop"
 
     readonly property var defaultIcons: ({
         start: "krystaloslogo.png",
@@ -52,6 +54,10 @@ Singleton {
             next[key] = root.wallpaperOverrides[key];
         next[mode] = source;
         root.wallpaperOverrides = next;
+    }
+
+    function setWallpaperMode(mode) {
+        root.wallpaperMode = (mode === "fit" || mode === "stretch") ? mode : "crop";
     }
 
     function clearWallpaper(mode) {

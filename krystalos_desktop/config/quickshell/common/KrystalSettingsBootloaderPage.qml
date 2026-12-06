@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Bootloader settings preview. The real bootloader backend will be added later.
+// Bootloader settings. Firmware and boot manager are detected read-only;
+// writing the menu configuration needs a privileged backend and stays preview
+// until that helper exists.
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import qs.common as KM
 
 KM.KrystalSettingsPage {
+    id: page
+
     title: "Bootloader"
     description: "Startup entries, menu timing and boot appearance."
 
@@ -13,6 +19,52 @@ KM.KrystalSettingsPage {
     property string defaultEntry: "KrystalOS"
     property bool secureBoot: false
     property bool splash: true
+    property string firmware: "Detecting…"
+    property string bootManager: "Detecting…"
+
+    Process {
+        id: detect
+        command: [
+            "bash", "-c",
+            "if [ -d /sys/firmware/efi ]; then echo firmware=UEFI; "
+                + "else echo firmware=BIOS; fi; "
+                + "if [ -f /boot/loader/loader.conf ]; then echo boot=systemd-boot; "
+                + "elif [ -f /etc/default/grub ] || [ -f /boot/grub/grub.cfg ]; "
+                + "then echo boot=GRUB; else echo boot=Unknown; fi"
+        ]
+        running: false
+
+        stdout: SplitParser {
+            onRead: line => {
+                const value = String(line).trim();
+                if (value.indexOf("firmware=") === 0)
+                    page.firmware = value.substring(9);
+                else if (value.indexOf("boot=") === 0)
+                    page.bootManager = value.substring(5);
+            }
+        }
+    }
+
+    Component.onCompleted: detect.running = true
+
+    KM.KrystalSettingsSection {
+        title: "Detected system"
+
+        Text {
+            width: parent.width
+            text: "Firmware: " + page.firmware
+            color: KM.Palette.foreground
+            font.pixelSize: 12
+        }
+
+        Text {
+            width: parent.width
+            text: "Boot manager: " + page.bootManager
+            color: KM.Palette.foreground
+            opacity: 0.55
+            font.pixelSize: 10
+        }
+    }
 
     KM.KrystalSettingsSection {
         title: "Boot menu  ·  preview"

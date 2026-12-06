@@ -1,20 +1,69 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// Appearance page: wallpaper, accent colour, transparency and corner radii.
+// Appearance page: mode, transparency, accent picker, wallpaper, radii. The
+// Style/Wallpaper tabs mirror the cyan1de settings' appearance sections.
 import QtQuick
 import qs.common as KM
 
 KM.KrystalSettingsPage {
+    id: page
+
     title: "Appearance"
-    description: "Wallpaper and the shared KrystalOS visual language."
+    description: "Wallpaper, accent colour, transparency and the KrystalOS look."
+    property string section: "style"
+    readonly property var sectionHints: ({
+        style: "Mode, accent colour, glass and shape.",
+        wallpaper: "Choose an image, scaling and the wallpaper library."
+    })
+
+    Row {
+        width: parent.width
+        spacing: 10
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "SECTION"
+            color: KM.Palette.foreground
+            opacity: 0.45
+            font.pixelSize: 9
+            font.weight: Font.DemiBold
+        }
+
+        KM.KrystalSettingsSegmented {
+            anchors.verticalCenter: parent.verticalCenter
+            options: [
+                { label: "Style", value: "style" },
+                { label: "Wallpaper", value: "wallpaper" }
+            ]
+            value: page.section
+            onSelected: value => page.section = value
+        }
+
+        Item {
+            width: Math.max(0, parent.width - 70 - 190 - 260)
+            height: 1
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 250
+            horizontalAlignment: Text.AlignRight
+            text: page.sectionHints[page.section] || ""
+            color: KM.Palette.foreground
+            opacity: 0.4
+            font.pixelSize: 9
+            elide: Text.ElideRight
+        }
+    }
 
     KM.KrystalSettingsSection {
-        title: "Mode"
+        visible: page.section === "style"
+        title: "Style"
 
         KM.KrystalSettingsChoice {
             label: "Appearance"
-            description: "Applies to KrystalOS, Qt and GTK applications."
+            description: "Applies to KrystalOS, the title bars, Qt and GTK applications."
             options: [
                 { label: "Dark", value: "dark" },
                 { label: "Light", value: "light" }
@@ -28,7 +77,7 @@ KM.KrystalSettingsPage {
 
         KM.KrystalSettingsToggle {
             label: "Transparency"
-            description: "Glass, blur and translucent surfaces. Off uses solid panels and icons."
+            description: "Glass, blur and translucent surfaces, including window title bars. Off uses solid panels and icons."
             value: KM.KrystalTheme.transparency
             onToggled: value => {
                 KM.KrystalTheme.transparency = value;
@@ -38,74 +87,23 @@ KM.KrystalSettingsPage {
     }
 
     KM.KrystalSettingsSection {
-        title: "Wallpaper"
-
-        KM.KrystalSettingsTextField {
-            label: "Normal mode wallpaper"
-            description: "Absolute path or file URL. Empty restores the default."
-            value: KM.KrystalIcons.wallpaperOverrides.normal || ""
-            placeholder: "Default dark wallpaper"
-            onCommitted: value => {
-                if (value.length > 0)
-                    KM.KrystalIcons.setWallpaper("normal", value);
-                else
-                    KM.KrystalIcons.clearWallpaper("normal");
-                KM.KrystalSettings.save();
-            }
-        }
-
-        KM.KrystalSettingsTextField {
-            label: "Light mode wallpaper"
-            description: "Absolute path or file URL. Empty restores the default."
-            value: KM.KrystalIcons.wallpaperOverrides.light || ""
-            placeholder: "Default light wallpaper"
-            onCommitted: value => {
-                if (value.length > 0)
-                    KM.KrystalIcons.setWallpaper("light", value);
-                else
-                    KM.KrystalIcons.clearWallpaper("light");
-                KM.KrystalSettings.save();
-            }
-        }
-    }
-
-    KM.KrystalSettingsSection {
+        visible: page.section === "style"
         title: "Accent colour"
+        subtitle: "Presets, or pick any colour. The accent themes panels, controls, popups and KrystalOS applications."
 
-        KM.KrystalSettingsChoice {
-            label: "Preset"
-            options: [
-                { label: "Ocean", value: "#7cc7f5" },
-                { label: "Mint", value: "#8bd5c2" },
-                { label: "Lavender", value: "#c6a0e8" },
-                { label: "Rose", value: "#e78a8a" },
-                { label: "Amber", value: "#e6c384" }
-            ]
-            value: String(KM.KrystalPanelTheme.accent).toLowerCase()
-            onSelected: value => {
-                KM.KrystalPanelTheme.accent = value;
-                KM.Palette.accent = value;
+        KM.KrystalColorPicker {
+            width: parent.width
+            value: String(KM.KrystalTheme.accent)
+            onPicked: value => {
+                KM.KrystalTheme.accent = value;
                 KM.KrystalSettings.save();
-            }
-        }
-
-        KM.KrystalSettingsTextField {
-            label: "Custom accent"
-            description: "Hex colour such as #7cc7f5."
-            value: String(KM.KrystalPanelTheme.accent)
-            placeholder: "#7cc7f5"
-            onCommitted: value => {
-                if (/^#[0-9a-fA-F]{6,8}$/.test(value)) {
-                    KM.KrystalPanelTheme.accent = value;
-                    KM.Palette.accent = value;
-                    KM.KrystalSettings.save();
-                }
             }
         }
     }
 
     KM.KrystalSettingsSection {
-        title: "Transparency and shape"
+        visible: page.section === "style"
+        title: "Glass and shape"
 
         KM.KrystalSettingsSlider {
             label: "Pill opacity"
@@ -146,5 +144,9 @@ KM.KrystalSettingsPage {
                 KM.KrystalSettings.save();
             }
         }
+    }
+
+    KM.KrystalSettingsWallpaperPicker {
+        visible: page.section === "wallpaper"
     }
 }

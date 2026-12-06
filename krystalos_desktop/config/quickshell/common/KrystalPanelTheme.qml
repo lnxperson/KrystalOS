@@ -50,7 +50,7 @@ Singleton {
     readonly property color text: KrystalTheme.foreground
     readonly property color subtext: light ? "#4b5563" : "#8b96ab"
     readonly property color dim: light ? "#6b7280" : "#5f6a80"
-    property color accent: light ? "#2f7bb0" : "#7cc7f5"
+    readonly property color accent: KrystalTheme.accentActive
     readonly property color accentSoft: Qt.lighter(accent, 1.25)
     readonly property color accentInk: light ? "#ffffff" : "#0b111b"
     readonly property color hover: KrystalTheme.controlHover

@@ -14,11 +14,11 @@ Column {
     default property alias content: body.data
 
     width: parent ? parent.width : 0
-    spacing: 12
+    spacing: 14
 
     Column {
         id: body
         width: parent.width
-        spacing: 12
+        spacing: 14
     }
 }

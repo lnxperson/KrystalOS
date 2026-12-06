@@ -17,9 +17,9 @@ KM.DecoratedWindow {
     startsClosed: true
 
     title: "Krystal Settings"
-    minimumSize: Qt.size(760, 520)
-    implicitWidth: 1000
-    implicitHeight: 680
+    minimumSize: Qt.size(800, 540)
+    implicitWidth: 1040
+    implicitHeight: 700
 
     BackgroundEffect.blurRegion: KM.Palette.glass ? blurRegion : null
 

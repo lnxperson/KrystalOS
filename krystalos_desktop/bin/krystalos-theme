@@ -2,16 +2,29 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 #
-# Apply the KrystalOS dark/light appearance mode to GTK and KDE/Qt apps.
-# Quickshell updates immediately; already-running toolkits may need a restart,
-# but GTK4/libadwaita and KDE apps usually react to the settings/signals.
+# Apply the KrystalOS appearance mode to the shell, GTK, KDE/Qt apps and the
+# KWin title bars.
+#   krystalos-theme <dark|light> [transparency 0|1] [accent #rrggbb]
+#
+# Quickshell updates immediately. GTK and KDE apps read the user config; KWin
+# gets a private colour scheme whose title-bar colours carry an alpha channel,
+# so the KWin decoration can draw the same glass/opaque title bars while still
+# following the light and dark palettes.
 set -euo pipefail
 
 mode="${1:-dark}"
+transparency="${2:-1}"
+accent="${3:-#7cc7f5}"
+
 case "${mode}" in
     dark|light) ;;
-    *) printf 'Usage: krystalos-theme <dark|light>\n' >&2; exit 2 ;;
+    *) printf 'Usage: krystalos-theme <dark|light> [0|1] [#rrggbb]\n' >&2; exit 2 ;;
 esac
+case "${transparency}" in
+    0|false|off|no) glass=0 ;;
+    *) glass=1 ;;
+esac
+[[ "${accent}" =~ ^#[0-9a-fA-F]{6}$ ]] || accent="#7cc7f5"
 
 config_home="${KRYSTALOS_USER_CONFIG_HOME:-${HOME}/.config}"
 active_config="${XDG_CONFIG_HOME:-${config_home}}"
@@ -23,21 +36,10 @@ prefer_dark=0
 # The session mirrors the user config into a private XDG_CONFIG_HOME for GTK
 # frame CSS. Write both trees so running apps see the change immediately and it
 # survives into the next session.
-config_dirs=("${config_home}")
-[[ "${active_config}" == "${config_home}" ]] || config_dirs+=("${active_config}")
-# KWin owns an isolated config home for the session. Give it the same colour
-# scheme so its decorations follow the appearance mode too.
-if [[ -n "${KRYSTALOS_KWIN_CONFIG_HOME:-}" ]]; then
-    config_dirs+=("${KRYSTALOS_KWIN_CONFIG_HOME}")
-else
-    kwin_conf="$(
-        ls -dt "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/krystalos-kwin.* \
-            2>/dev/null | head -n1 || true
-    )"
-    [[ -z "${kwin_conf}" ]] || config_dirs+=("${kwin_conf}")
-fi
+user_dirs=("${config_home}")
+[[ "${active_config}" == "${config_home}" ]] || user_dirs+=("${active_config}")
 
-for base in "${config_dirs[@]}"; do
+for base in "${user_dirs[@]}"; do
     mkdir -p "${base}/gtk-3.0" "${base}/gtk-4.0"
     for gtk in 3.0 4.0; do
         cat >"${base}/gtk-${gtk}/settings.ini" <<EOF
@@ -62,11 +64,106 @@ fi
 colourscheme="BreezeLight"
 [[ "${mode}" == "dark" ]] && colourscheme="BreezeDark"
 if command -v kwriteconfig6 >/dev/null 2>&1; then
-    for base in "${config_dirs[@]}"; do
+    for base in "${user_dirs[@]}"; do
         XDG_CONFIG_HOME="${base}" kwriteconfig6 --notify --file kdeglobals \
             --group General --key ColorScheme "${colourscheme}" \
             >/dev/null 2>&1 || true
     done
+fi
+
+# KWin owns an isolated config home for the session. Locate it so its private
+# colour scheme can be updated without touching the user's real KDE settings.
+kwin_conf=""
+if [[ -n "${KRYSTALOS_KWIN_CONFIG_HOME:-}" ]]; then
+    kwin_conf="${KRYSTALOS_KWIN_CONFIG_HOME}"
+else
+    kwin_conf="$(
+        ls -dt "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/krystalos-kwin.* \
+            2>/dev/null | head -n1 || true
+    )"
+fi
+
+# The KWin decoration reads its title-bar colours from the session's private
+# kdeglobals. Keep a real [WM] group with an alpha channel: alpha 255 is an
+# opaque title bar, lower alpha is the glass tint. KWin watches the file, so
+# rewrites repaint existing windows without restarting them.
+if [[ "${mode}" == "dark" ]]; then
+    foreground="230,237,243"
+    opaque_bg="24,29,36"
+    frame_glass="255,255,255,52"
+    frame_opaque="58,69,84,255"
+else
+    foreground="31,35,40"
+    opaque_bg="245,246,248"
+    frame_glass="0,0,0,42"
+    frame_opaque="208,215,222,255"
+fi
+blend="${accent#\#}"
+blend="$(printf '%d,%d,%d' "0x${blend:0:2}" "0x${blend:2:2}" "0x${blend:4:2}")"
+
+if [[ "${glass}" == "1" ]]; then
+    active_bg="255,255,255,$([[ "${mode}" == "dark" ]] && echo 22 || echo 204)"
+    inactive_bg="255,255,255,$([[ "${mode}" == "dark" ]] && echo 14 || echo 188)"
+    frame="${frame_glass}"
+else
+    active_bg="${opaque_bg},255"
+    inactive_bg="${opaque_bg},255"
+    frame="${frame_opaque}"
+fi
+
+if [[ -n "${kwin_conf}" && -d "${kwin_conf}" ]]; then
+    # Never write through an old symlink into the user's real kdeglobals.
+    if [[ -L "${kwin_conf}/kdeglobals" ]]; then
+        target="$(readlink -f "${kwin_conf}/kdeglobals" || true)"
+        tmp_kde="$(mktemp "${kwin_conf}/kdeglobals.XXXXXX")"
+        if [[ -n "${target}" && -f "${target}" ]]; then
+            cp -L -- "${target}" "${tmp_kde}"
+        else
+            : >"${tmp_kde}"
+        fi
+        mv -f -- "${tmp_kde}" "${kwin_conf}/kdeglobals"
+    fi
+
+    # A [Colors:Header] set would make KWin ignore the legacy [WM] colours
+    # (and their alpha), so strip it from the private copy.
+    if [[ -f "${kwin_conf}/kdeglobals" ]] \
+            && grep -q '^\[Colors:Header\]' "${kwin_conf}/kdeglobals"; then
+        awk '
+            /^\[/ {
+                if ($0 ~ /^\[Colors:Header\]/) { skip = 1; next }
+                skip = 0
+            }
+            skip { next }
+            { print }
+        ' "${kwin_conf}/kdeglobals" >"${kwin_conf}/kdeglobals.tmp"
+        mv -f -- "${kwin_conf}/kdeglobals.tmp" "${kwin_conf}/kdeglobals"
+    fi
+
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        write_kde() {
+            XDG_CONFIG_HOME="${kwin_conf}" kwriteconfig6 --notify \
+                --file kdeglobals --group "$1" --key "$2" "$3" \
+                >/dev/null 2>&1 || true
+        }
+        write_kde General ColorScheme "${colourscheme}"
+        write_kde WM activeBackground "${active_bg}"
+        write_kde WM inactiveBackground "${inactive_bg}"
+        write_kde WM activeForeground "${foreground}"
+        write_kde WM inactiveForeground "${foreground}"
+        write_kde WM activeBlend "${blend}"
+        write_kde WM inactiveBlend "${blend}"
+        write_kde WM frame "${frame}"
+        write_kde WM inactiveFrame "${frame}"
+        write_kde "Colors:Window" BackgroundNormal "${opaque_bg},255"
+        write_kde "Colors:Window" BackgroundInactive "${opaque_bg},255"
+        write_kde "Colors:Window" BackgroundActive "${opaque_bg},255"
+        write_kde "Colors:Window" ForegroundNormal "${foreground},255"
+        write_kde "Colors:Window" ForegroundInactive "${foreground},255"
+        write_kde "Colors:Window" ForegroundActive "${foreground},255"
+        write_kde "Colors:Window" DecorationFocus "${blend},255"
+        write_kde "Colors:Window" DecorationHover "${blend},255"
+
+    fi
 fi
 
 # KDE applications reload many colour settings on this signal.
@@ -76,7 +173,8 @@ if command -v dbus-send >/dev/null 2>&1; then
         >/dev/null 2>&1 || true
 fi
 
-# KWin's decoration palette follows kdeglobals; ask it to re-read if available.
+# KWin's decoration palette watches its private kdeglobals. Ask it to re-read
+# settings as well so the new colours are picked up after a mode change.
 if command -v qdbus6 >/dev/null 2>&1; then
     qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure \
         >/dev/null 2>&1 || true

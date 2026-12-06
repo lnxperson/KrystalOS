@@ -14,12 +14,12 @@ Rectangle {
     property bool pageSwapping: false
 
     readonly property var pages: [
-        { title: "Appearance", subtitle: "Wallpaper, accent, transparency and radii",
+        { title: "Appearance", subtitle: "Wallpaper, accent, transparency and shape",
           icon: "◐", source: "KrystalSettingsAppearancePage.qml",
-          keywords: "wallpaper colour color opacity radius" },
-        { title: "Themes", subtitle: "Ready-made appearance presets",
-          icon: "✦", source: "KrystalSettingsThemesPage.qml",
-          keywords: "preset theme style" },
+          keywords: "wallpaper colour color accent opacity radius transparency" },
+        { title: "Windows", subtitle: "Title bars, decorations and window behavior",
+          icon: "▭", source: "KrystalSettingsWindowsPage.qml",
+          keywords: "title bar titlebar decoration kwin border window" },
         { title: "Panel", subtitle: "Placement, sizes, elements and clock",
           icon: "▤", source: "KrystalSettingsPanelPage.qml",
           keywords: "bar top bottom height visibility" },
@@ -38,8 +38,11 @@ Rectangle {
         { title: "Recording & screenshots", subtitle: "Capture defaults and replay buffer",
           icon: "●", source: "KrystalSettingsCapturePage.qml",
           keywords: "video screenshot replay recorder" },
+        { title: "Session & power", subtitle: "User, session and power actions",
+          icon: "⏻", source: "KrystalSettingsSessionPage.qml",
+          keywords: "lock logout restart poweroff shutdown user" },
         { title: "Bootloader", subtitle: "Startup entries and boot menu behavior",
-          icon: "⏻", source: "KrystalSettingsBootloaderPage.qml",
+          icon: "◉", source: "KrystalSettingsBootloaderPage.qml",
           keywords: "boot grub timeout secure boot" },
         { title: "About", subtitle: "Session details, storage and reset",
           icon: "●", source: "KrystalSettingsAboutPage.qml",
@@ -71,6 +74,11 @@ Rectangle {
     border {
         width: 1
         color: KM.Palette.pillBorder
+    }
+
+    Shortcut {
+        sequence: "Ctrl+F"
+        onActivated: searchInput.forceActiveFocus()
     }
 
     onPageChanged: {
@@ -107,11 +115,12 @@ Rectangle {
 
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, parent.width - search.width - 52)
+                width: Math.max(0, parent.width - 22 - search.width - 30)
                 spacing: 1
 
                 Text {
-                    text: "Settings / " + root.currentPage.title
+                    text: "Settings / " + (root.query.length > 0
+                        ? "Search" : root.currentPage.title)
                     color: KM.Palette.foreground
                     font.pixelSize: 16
                     font.weight: Font.DemiBold
@@ -119,7 +128,9 @@ Rectangle {
                 }
 
                 Text {
-                    text: root.currentPage.subtitle
+                    text: root.query.length > 0
+                        ? root.filteredPages.length + " matching pages"
+                        : root.currentPage.subtitle
                     color: KM.Palette.foreground
                     opacity: 0.5
                     font.pixelSize: 10
@@ -130,10 +141,10 @@ Rectangle {
             Rectangle {
                 id: search
                 anchors.verticalCenter: parent.verticalCenter
-                width: 250
+                width: 260
                 height: 32
                 radius: 8
-                color: KM.Palette.surface
+                color: KM.Palette.controlHover
                 border {
                     width: 1
                     color: searchInput.activeFocus
@@ -175,7 +186,7 @@ Rectangle {
                         leftMargin: 28
                         verticalCenter: parent.verticalCenter
                     }
-                    text: "Search settings"
+                    text: "Search settings  (Ctrl+F)"
                     color: KM.Palette.foreground
                     opacity: 0.35
                     font.pixelSize: 10
@@ -193,20 +204,20 @@ Rectangle {
         // Body
         Row {
             width: parent.width
-            height: parent.height - 108
+            height: Math.max(0, parent.height - 156)
 
             Item {
                 id: sidebar
-                width: 206
+                width: 190
                 height: parent.height
 
                 Rectangle {
                     id: navHighlight
                     x: 0
-                    y: root.navIndex >= 0 ? root.navIndex * 47 : 0
+                    y: root.navIndex >= 0 ? root.navIndex * 39 : 0
                     width: sidebar.width
-                    height: 44
-                    radius: 9
+                    height: 36
+                    radius: KM.KrystalPanelTheme.controlRadius
                     color: KM.KrystalPanelTheme.active
                     visible: root.navIndex >= 0
 
@@ -219,7 +230,13 @@ Rectangle {
                 }
 
                 Flickable {
-                    anchors.fill: parent
+                    id: navFlick
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                    }
+                    height: Math.max(0, parent.height - 46)
                     clip: true
                     contentHeight: navColumn.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
@@ -236,52 +253,43 @@ Rectangle {
                                 id: nav
                                 required property int index
                                 readonly property var pageData: root.filteredPages[index]
+                                readonly property bool active:
+                                    root.currentPage === nav.pageData
                                 width: navColumn.width
-                                height: 44
-                                radius: 9
-                                color: "transparent"
+                                height: 36
+                                radius: KM.KrystalPanelTheme.controlRadius
+                                color: !nav.active && navMouse.containsMouse
+                                    ? KM.Palette.controlHover : "transparent"
 
-                                Text {
+                                Row {
                                     anchors {
                                         left: parent.left
-                                        leftMargin: 10
+                                        leftMargin: 12
                                         verticalCenter: parent.verticalCenter
                                     }
-                                    text: nav.pageData.icon
-                                    color: root.currentPage === nav.pageData
-                                        ? KM.Palette.accent : KM.Palette.foreground
-                                    opacity: root.currentPage === nav.pageData ? 1 : 0.55
-                                    font.pixelSize: 13
-                                }
+                                    spacing: 10
 
-                                Column {
-                                    anchors {
-                                        left: parent.left
-                                        leftMargin: 32
-                                        right: parent.right
-                                        rightMargin: 8
-                                        verticalCenter: parent.verticalCenter
+                                    Text {
+                                        text: nav.pageData.icon
+                                        color: nav.active
+                                            ? KM.Palette.accent : KM.Palette.foreground
+                                        opacity: nav.active ? 1 : 0.55
+                                        font.pixelSize: 15
                                     }
-                                    spacing: 1
 
                                     Text {
                                         text: nav.pageData.title
-                                        color: KM.Palette.foreground
+                                        color: nav.active
+                                            ? KM.Palette.accent : KM.Palette.foreground
                                         font.pixelSize: 11
-                                        font.weight: root.currentPage === nav.pageData
+                                        font.weight: nav.active
                                             ? Font.DemiBold : Font.Normal
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        text: nav.pageData.subtitle
-                                        color: KM.Palette.foreground
-                                        opacity: 0.4
-                                        font.pixelSize: 8
                                         elide: Text.ElideRight
                                     }
                                 }
 
                                 MouseArea {
+                                    id: navMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
@@ -307,6 +315,31 @@ Rectangle {
                         }
                     }
                 }
+
+                Rectangle {
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: footerText.top
+                        bottomMargin: 8
+                    }
+                    height: 1
+                    color: KM.Palette.pillBorder
+                }
+
+                Text {
+                    id: footerText
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                    }
+                    text: "KrystalOS\npowered by Quickshell + KWin"
+                    color: KM.Palette.foreground
+                    opacity: 0.35
+                    font.pixelSize: 9
+                    lineHeight: 1.3
+                }
             }
 
             Rectangle {
@@ -324,9 +357,12 @@ Rectangle {
                     anchors {
                         fill: parent
                         leftMargin: 16
+                        rightMargin: 4
+                        topMargin: 2
+                        bottomMargin: 2
                     }
                     contentWidth: width
-                    contentHeight: loader.item ? loader.item.implicitHeight : 0
+                    contentHeight: loader.item ? loader.item.implicitHeight + 20 : 0
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
@@ -335,7 +371,7 @@ Rectangle {
                         width: flick.width
                         source: root.currentPage.source
                         opacity: root.pageSwapping ? 0 : 1
-                        x: 6 * (1 - opacity)
+                        x: 5 * (1 - opacity)
 
                         Behavior on opacity {
                             NumberAnimation {
@@ -354,21 +390,39 @@ Rectangle {
             color: KM.Palette.pillBorder
         }
 
+        // Footer
         Row {
             width: parent.width
-            height: 16
+            height: 28
+            spacing: 8
+
+            Rectangle {
+                width: 6
+                height: 6
+                radius: 3
+                anchors.verticalCenter: parent.verticalCenter
+                color: KM.Palette.accent
+            }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Changes save automatically"
                 color: KM.Palette.foreground
-                opacity: 0.4
+                opacity: 0.45
                 font.pixelSize: 9
             }
 
             Item {
-                width: parent.width - 220
+                width: Math.max(0, parent.width - 200 - reset.width - 150)
                 height: 1
+            }
+
+            KM.KrystalSettingsButton {
+                id: reset
+                anchors.verticalCenter: parent.verticalCenter
+                label: "Reset"
+                destructive: true
+                onClicked: KM.KrystalSettings.reset()
             }
 
             Text {

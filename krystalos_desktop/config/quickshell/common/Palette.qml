@@ -14,7 +14,7 @@ Singleton {
     readonly property bool glass: KrystalTheme.glass
     readonly property bool light: KrystalTheme.light
 
-    property color accent: "#6ea8fe"
+    readonly property color accent: KrystalTheme.accentActive
 
     readonly property color background: KrystalTheme.background
     readonly property color foreground: KrystalTheme.foreground

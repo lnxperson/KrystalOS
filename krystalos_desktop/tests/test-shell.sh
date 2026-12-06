@@ -956,7 +956,8 @@ grep -q 'id: "settings"' "${glass_dir}/KrystalNativeApps.qml" \
         "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
     || fail "Krystal Settings is not wired into both shells"
 grep -q 'KrystalSettingsAppearancePage' "${glass_dir}/KrystalSettingsContent.qml" \
-    && grep -q 'KrystalSettingsThemesPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsWindowsPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && grep -q 'KrystalSettingsSessionPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsPanelPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsDockPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsDefaultAppsPage' "${glass_dir}/KrystalSettingsContent.qml" \
@@ -970,6 +971,7 @@ grep -q 'Recording & screenshots' "${glass_dir}/KrystalSettingsCapturePage.qml" 
     && grep -q 'Bootloader' "${glass_dir}/KrystalSettingsBootloaderPage.qml" \
     && grep -q 'searchInput' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'navHighlight' "${glass_dir}/KrystalSettingsContent.qml" \
+    && ! grep -q 'KrystalSettingsThemesPage' "${glass_dir}/KrystalSettingsContent.qml" \
     || fail "Krystal Settings is missing search, nav motion or placeholder pages"
 grep -q 'onSaveRequested' "${glass_dir}/KrystalSettingsStore.qml" \
     && grep -q 'signal saveRequested' "${glass_dir}/KrystalSettings.qml" \
@@ -983,11 +985,30 @@ grep -q 'label: "Appearance"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'label: "Transparency"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalTheme.mode' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalTheme.transparency' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'KrystalColorPicker' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'KrystalSettingsWallpaperPicker' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'property string mode' "${glass_dir}/KrystalTheme.qml" \
     && grep -q 'property bool transparency' "${glass_dir}/KrystalTheme.qml" \
+    && grep -q 'property color accent' "${glass_dir}/KrystalTheme.qml" \
     && grep -q 'applySystemTheme' "${glass_dir}/KrystalSettingsStore.qml" \
     && grep -q 'appearance:' "${glass_dir}/KrystalSettingsStore.qml" \
     || fail "dark/light mode and transparency are not wired"
+# KWin decorations read the private KrystalOS colour scheme; the title-bar
+# colour carries the glass alpha, so the same switches affect ordinary windows.
+kwin_decoration="${krystalos_root}/config/kwin/decorations/krystalos/contents/ui/main.qml"
+grep -q 'DecorationOptions' "${kwin_decoration}" \
+    && grep -q 'options.titleBarColor' "${kwin_decoration}" \
+    && grep -q 'tint.a' "${kwin_decoration}" \
+    && grep -q 'options.fontColor' "${kwin_decoration}" \
+    || fail "KWin title bars do not follow mode and transparency"
+grep -q 'write_kde WM activeBackground' "${krystalos_root}/bin/krystalos-theme" \
+    && grep -q 'write_kde WM inactiveBackground' "${krystalos_root}/bin/krystalos-theme" \
+    && grep -q 'Colors:Header' "${krystalos_root}/bin/krystalos-theme" \
+    && grep -q 'write_kde WM activeBackground' "${krystalos_root}/bin/krystalos-theme" \
+    && grep -q 'DecorationOptions' "${kwin_decoration}" \
+    && grep -q 'wallpaperMode' "${glass_dir}/KrystalIcons.qml" \
+    && grep -q 'wallpaperMode' "${glass_dir}/WallpaperWindow.qml" \
+    || fail "title-bar colour scheme or wallpaper scaling is not wired"
 grep -q 'krystalos-theme' "${krystalos_root}/install.sh" \
     && grep -q 'QT_QPA_PLATFORMTHEME' "${krystalos_root}/bin/krystalos-session" \
     && grep -q 'gtk-application-prefer-dark-theme' "${krystalos_root}/bin/krystalos-theme" \
@@ -1215,7 +1236,7 @@ grep -q 'function setIcon(' "${icon_registry}" \
     || fail "icon registry has no settings overrides"
 grep -q 'KM.KrystalIcon' "${glass_dir}/KrystalDock.qml" \
     || fail "dock does not use the bundled default icons"
-grep -q 'KM.KrystalIcons.wallpaper()' "${glass_dir}/WallpaperWindow.qml" \
+grep -q 'KM.KrystalIcons.wallpaper(mode)' "${glass_dir}/WallpaperWindow.qml" \
     || fail "wallpaper does not use the bundled default artwork"
 grep -q 'config/quickshell/icons' "${krystalos_root}/install.sh" \
     && grep -q 'config/quickshell/wallpapers' "${krystalos_root}/install.sh" \
@@ -1818,12 +1839,14 @@ for mode in normal light; do
                       KrystalSettingsToggle KrystalSettingsSlider \
                       KrystalSettingsChoice KrystalSettingsTextField \
                       KrystalSettingsButton KrystalSettingsAppPicker \
-                      KrystalSettingsAppPickerPopup \
-                      KrystalSettingsAppearancePage KrystalSettingsPanelPage \
-                      KrystalSettingsDockPage KrystalSettingsDefaultAppsPage \
-                      KrystalSettingsCalendarPage KrystalSettingsAboutPage \
-                      KrystalSettingsThemesPage KrystalSettingsEffectsPage \
-                      KrystalSettingsCapturePage KrystalSettingsBootloaderPage \
+                      KrystalSettingsAppPickerPopup KrystalSettingsSegmented \
+                      KrystalColorPicker KrystalSettingsWallpaperPicker \
+                      KrystalSettingsAppearancePage KrystalSettingsWindowsPage \
+                      KrystalSettingsPanelPage KrystalSettingsDockPage \
+                      KrystalSettingsDefaultAppsPage KrystalSettingsCalendarPage \
+                      KrystalSettingsAboutPage KrystalSettingsSessionPage \
+                      KrystalSettingsEffectsPage KrystalSettingsCapturePage \
+                      KrystalSettingsBootloaderPage \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \

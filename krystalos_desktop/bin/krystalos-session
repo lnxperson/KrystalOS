@@ -194,6 +194,12 @@ start_kwin() {
             base="$(basename -- "${entry}")"
             case "${base}" in
                 kwinrc|kwinoutputconfig.json|kscreenlockerrc|klaunchrc|kglobalshortcutsrc) continue ;;
+                # KWin needs its own palette so the title-bar alpha used for
+                # glass never leaks into normal KDE applications.
+                kdeglobals)
+                    cp -L -- "${entry}" "${kwin_config_home}/kdeglobals" 2>/dev/null || true
+                    continue
+                    ;;
             esac
             ln -s "${entry}" "${kwin_config_home}/${base}"
         done
@@ -379,6 +385,12 @@ EOF
     # exits immediately and X11 apps report "Unable to open a connection to X".
     local compositor_bin="kwin_wayland_wrapper"
     command -v "${compositor_bin}" >/dev/null 2>&1 || compositor_bin="kwin_wayland"
+
+    # Seed KWin's private colour scheme before it starts. The shell updates it
+    # again from the persisted settings once Quickshell is ready.
+    local theme_mode="dark"
+    [[ "${mode}" == "light" ]] && theme_mode="light"
+    "${krystalos_root}/bin/krystalos-theme" "${theme_mode}" 1 || true
 
     # KWin reports the chosen X display on stdout; capture both streams so the
     # session can export DISPLAY to Quickshell and every app it launches.

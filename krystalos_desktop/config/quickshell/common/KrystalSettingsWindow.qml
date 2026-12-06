@@ -17,10 +17,10 @@ KM.MovableWindow {
 
     freeX: KM.Metrics.spaceLg * 10
     freeY: KM.Metrics.spaceLg * 4
-    freeWidth: 1000
-    freeHeight: 680
-    minimumWidth: 760
-    minimumHeight: 520
+    freeWidth: 1040
+    freeHeight: 700
+    minimumWidth: 800
+    minimumHeight: 540
 
     KM.KrystalSettingsContent {
         anchors.fill: parent

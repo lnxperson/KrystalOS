@@ -365,13 +365,19 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 quick-actions Settings button. It edits the live design tokens and compositor
 values through the same singletons the shell uses, so changes apply immediately:
 
-- **Appearance:** dark/light mode, global transparency on/off, normal/light
-  wallpaper paths, accent presets and custom hex, pill opacity, panel and
-  control radii. Mode changes are also written to GTK and KDE/Qt settings;
-  `QT_QPA_PLATFORMTHEME=gtk3` lets Qt applications follow the same GTK palette.
-  Turning Transparency off disables every blur and translucent surface, using
-  solid light/dark panels and icons instead.
-- **Themes:** ready-made appearance presets with a live mini-panel preview.
+- **Appearance:** dark/light mode, global transparency on/off, an inline accent
+  picker with preset swatches, an HSV square, hue slider and hex entry, plus
+  pill opacity and corner radii. The wallpaper section follows the cyan1de
+  layout: large preview, separate dark/light targets, crop/fit/stretch scaling,
+  a library of images from `~/Pictures` and the bundled KrystalOS artwork, and
+  a custom path field. Mode changes are also written to GTK and KDE/Qt
+  settings; `QT_QPA_PLATFORMTHEME=gtk3` lets Qt applications follow the same
+  GTK palette. Turning Transparency off disables every blur and translucent
+  surface, using solid light/dark panels and icons instead.
+- **Windows:** live title-bar preview plus the same mode and transparency
+  switches. KWin-decorated application windows read a private KrystalOS colour
+  scheme whose title-bar alpha carries the glass/opaque state, so ordinary
+  windows follow the theme alongside native KrystalOS windows.
 - **Panel:** top/bottom position, panel/pill height, side margin, font and icon
   sizes, workspace count, visible elements and the clock format.
 - **Dock:** show/hide, edge, height, backplate/icon size, icon radius, spacing,
@@ -383,6 +389,8 @@ values through the same singletons the shell uses, so changes apply immediately:
 - **Effects:** preview controls for blur, shadows, animations and window radii.
 - **Recording & screenshots:** preview controls for screenshot format/folder,
   frame rate, audio and the replay buffer.
+- **Session & power:** logged-in user, mode and compositor, plus confirmed Lock,
+  Log out, Restart and Power off actions.
 - **Bootloader:** preview controls for boot timeout, default entry, Secure Boot
   and the boot splash.
 - **About:** session details, config path and a reset-all action.
