@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 lnxperson and mohamadaltailouny-ux
 //
-// One bottom-anchored launcher surface for both Start and Search. Keeping a
-// single window is what makes the switch feel like one panel: the surface
-// morphs between the two sizes while the views slide past each other. Two
-// separate windows used to overlap during the switch and showed two panels.
+// One edge-aware launcher surface for both Start and Search. Keeping a single
+// window is what makes the switch feel like one panel: the surface morphs
+// between the two sizes while the views slide past each other. The panel
+// enters from the dock's edge (bottom, top, left or right).
 //
 // The layer-shell surface is deliberately kept at the largest panel size. Only
 // the panel item inside it changes size during the switch, so the compositor
@@ -24,19 +24,25 @@ PanelWindow {
     readonly property int searchWidth: 620
     readonly property int searchHeight: 520
 
-    readonly property real bottomMargin: KM.KrystalDockSettings.edgeMargin
+    readonly property string dockEdge: KM.KrystalDockSettings.edge
+    readonly property bool verticalEdge:
+        dockEdge === "left" || dockEdge === "right"
+    readonly property real dockOffset: KM.KrystalDockSettings.edgeMargin
         + KM.KrystalDockSettings.height + KM.Metrics.spaceSm
-        + (KM.KrystalPanelTheme.edge === "bottom"
+        + (KM.KrystalPanelTheme.edge === root.dockEdge
             ? KM.KrystalPanelTheme.panelHeight : 0)
 
     // Fixed surface geometry: large enough for Start, transparent anywhere the
     // smaller Search panel does not paint.
     readonly property int surfaceWidth: screen && screen.width > 0
-        ? Math.min(root.startWidth, screen.width - KM.Metrics.spaceLg * 2)
+        ? Math.min(root.startWidth, root.verticalEdge
+            ? screen.width - root.dockOffset - KM.Metrics.spaceLg
+            : screen.width - KM.Metrics.spaceLg * 2)
         : root.startWidth
     readonly property int surfaceHeight: screen && screen.height > 0
-        ? Math.min(root.startHeight, screen.height - root.bottomMargin
-            - KM.Metrics.spaceLg)
+        ? Math.min(root.startHeight, root.verticalEdge
+            ? screen.height - KM.Metrics.spaceLg * 2
+            : screen.height - root.dockOffset - KM.Metrics.spaceLg)
         : root.startHeight
 
     // The menu currently painted by this surface. It intentionally survives a
@@ -62,9 +68,26 @@ PanelWindow {
     readonly property int slideDuration: KM.Metrics.animationMs * 2
 
     property bool surfaceVisible: false
-    property real hiddenY: root.panelHeight + KM.Metrics.spaceLg
-    // Vertical slide offset. 0 means the panel sits at the bottom of the
-    // surface; hiddenY moves it fully below the surface.
+    // The panel is positioned inside the fixed surface. Shown and hidden
+    // coordinates are chosen from the dock edge so Start/Search always slide
+    // in from the side the dock is attached to.
+    readonly property real shownX: root.dockEdge === "right"
+        ? root.surfaceWidth - root.panelWidth
+        : (root.dockEdge === "left"
+            ? 0 : (root.surfaceWidth - root.panelWidth) / 2)
+    readonly property real shownY: root.dockEdge === "bottom"
+        ? root.surfaceHeight - root.panelHeight
+        : (root.dockEdge === "top"
+            ? 0 : (root.surfaceHeight - root.panelHeight) / 2)
+    readonly property real hiddenX: root.dockEdge === "left"
+        ? -(root.panelWidth + KM.Metrics.spaceLg)
+        : (root.dockEdge === "right"
+            ? root.surfaceWidth + KM.Metrics.spaceLg : root.shownX)
+    readonly property real hiddenY: root.dockEdge === "bottom"
+        ? root.surfaceHeight + KM.Metrics.spaceLg
+        : (root.dockEdge === "top"
+            ? -(root.panelHeight + KM.Metrics.spaceLg) : root.shownY)
+    property real panelX: hiddenX
     property real panelY: hiddenY
 
     visible: root.surfaceVisible
@@ -77,16 +100,30 @@ PanelWindow {
     implicitWidth: root.surfaceWidth
     implicitHeight: root.surfaceHeight
 
-    readonly property real leftMargin: screen && screen.width > root.surfaceWidth
+    readonly property real centerX: screen && screen.width > root.surfaceWidth
         ? (screen.width - root.surfaceWidth) / 2 : 0
+    readonly property real centerY: screen && screen.height > root.surfaceHeight
+        ? (screen.height - root.surfaceHeight) / 2 : 0
 
-    anchors.left: true
-    anchors.bottom: true
-    margins.left: root.leftMargin
-    margins.bottom: root.bottomMargin
+    anchors.left: !root.verticalEdge || root.dockEdge === "left"
+    anchors.right: root.dockEdge === "right"
+    anchors.top: root.verticalEdge || root.dockEdge === "top"
+    anchors.bottom: root.dockEdge === "bottom"
+    margins.left: root.dockEdge === "left"
+        ? root.dockOffset : (root.verticalEdge ? 0 : root.centerX)
+    margins.right: root.dockEdge === "right" ? root.dockOffset : 0
+    margins.top: root.dockEdge === "top"
+        ? root.dockOffset : (root.verticalEdge ? root.centerY : 0)
+    margins.bottom: root.dockEdge === "bottom" ? root.dockOffset : 0
 
     Behavior on switchProgress {
         enabled: root.horizontalAnimation
+        NumberAnimation {
+            duration: root.slideDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on panelX {
         NumberAnimation {
             duration: root.slideDuration
             easing.type: Easing.OutCubic
@@ -115,7 +152,8 @@ PanelWindow {
             root.switchProgress = menu === "search" ? 1 : 0;
             root.surfaceVisible = true;
             root.launcherOpen = true;
-            root.panelY = 0;
+            root.panelX = root.shownX;
+            root.panelY = root.shownY;
             if (menu === "search") {
                 Qt.callLater(() => searchView.takeFocus());
             } else if (menu === "start") {
@@ -126,6 +164,7 @@ PanelWindow {
                 return;
             }
             root.launcherOpen = false;
+            root.panelX = root.hiddenX;
             root.panelY = root.hiddenY;
             hideTimer.start();
         }
@@ -144,7 +183,8 @@ PanelWindow {
             root.switchProgress = menu === "search" ? 1 : 0;
             root.surfaceVisible = true;
             root.launcherOpen = true;
-            root.panelY = 0;
+            root.panelX = root.shownX;
+            root.panelY = root.shownY;
             if (menu === "search") {
                 Qt.callLater(() => searchView.takeFocus());
             } else if (menu === "start") {
@@ -164,6 +204,7 @@ PanelWindow {
         onTriggered: {
             if (!root.launcherOpen) {
                 root.surfaceVisible = false;
+                root.panelX = root.hiddenX;
                 root.panelY = root.hiddenY;
             }
         }
@@ -182,8 +223,8 @@ PanelWindow {
         height: root.panelHeight
         // Center the smaller Search panel inside the fixed Start surface and
         // keep both panels flush with the dock-facing edge.
-        x: (root.surfaceWidth - root.panelWidth) / 2
-        y: root.surfaceHeight - root.panelHeight + root.panelY
+        x: root.panelX
+        y: root.panelY
         radius: 18
         color: KM.Palette.glass ? KM.Palette.glassTint : KM.Palette.surface
         border {

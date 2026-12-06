@@ -79,7 +79,7 @@ KM.KrystalSettingsPage {
         }
 
         KM.KrystalSettingsToggle {
-            label: "Transparency"
+            label: "Liquid glass"
             description: "Glass, blur and translucent surfaces, including window title bars. Off uses solid panels and icons."
             value: KM.KrystalTheme.transparency
             onToggled: value => {
@@ -89,8 +89,8 @@ KM.KrystalSettingsPage {
         }
 
         KM.KrystalSettingsSlider {
-            label: "Transparency intensity"
-            description: "How strong the glass tint is. 0 is fully solid, 1 is the shipped glass look."
+            label: "Liquid glass intensity"
+            description: "How strong the liquid glass is. 0 is fully solid, 1 is the shipped glass look."
             from: 0
             to: 1
             step: 0.01
@@ -112,7 +112,7 @@ KM.KrystalSettingsPage {
             width: parent.width
             height: picker.implicitHeight + 20
             radius: 8
-            color: KM.Palette.surface
+            color: KM.Palette.glass ? "transparent" : KM.Palette.surface
             border {
                 width: 1
                 color: KM.Palette.pillBorder

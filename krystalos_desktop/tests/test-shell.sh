@@ -983,12 +983,12 @@ grep -q 'onSaveRequested' "${glass_dir}/KrystalSettingsStore.qml" \
     && grep -q 'KrystalDefaultApps' "${glass_dir}/KrystalSettingsStore.qml" \
     || fail "Krystal Settings is not persisted or applied"
 grep -q 'label: "Appearance"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
-    && grep -q 'label: "Transparency"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'label: "Liquid glass"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalTheme.mode' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalTheme.transparency' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalColorPicker' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalSettingsWallpaperPicker' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
-    && grep -q 'Transparency intensity' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'Liquid glass intensity' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalAnimations' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalAnimations' "${glass_dir}/Metrics.qml" \
     && grep -q 'KrystalAnimations' "${glass_dir}/KrystalTheme.qml" \
@@ -1001,16 +1001,16 @@ grep -q 'label: "Appearance"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
 # KWin decorations read the private KrystalOS colour scheme; the title-bar
 # colour carries the glass alpha, so the same switches affect ordinary windows.
 kwin_decoration="${krystalos_root}/config/kwin/decorations/krystalos/contents/ui/main.qml"
-grep -q 'DecorationOptions' "${kwin_decoration}" \
-    && grep -q 'options.titleBarColor' "${kwin_decoration}" \
-    && grep -q 'tint.a' "${kwin_decoration}" \
-    && grep -q 'options.fontColor' "${kwin_decoration}" \
+grep -q 'titlebar-theme.json' "${kwin_decoration}" \
+    && grep -q 'XMLHttpRequest' "${kwin_decoration}" \
+    && grep -q 'titleTheme.tint' "${kwin_decoration}" \
+    && grep -q 'titleTheme.glass' "${kwin_decoration}" \
     || fail "KWin title bars do not follow mode and transparency"
 grep -q 'write_kde WM activeBackground' "${krystalos_root}/bin/krystalos-theme" \
     && grep -q 'write_kde WM inactiveBackground' "${krystalos_root}/bin/krystalos-theme" \
     && grep -q 'Colors:Header' "${krystalos_root}/bin/krystalos-theme" \
     && grep -q 'write_kde WM activeBackground' "${krystalos_root}/bin/krystalos-theme" \
-    && grep -q 'DecorationOptions' "${kwin_decoration}" \
+    && grep -q 'titlebar-theme.json' "${krystalos_root}/bin/krystalos-theme" \
     && grep -q 'wallpaperMode' "${glass_dir}/KrystalIcons.qml" \
     && grep -q 'wallpaperMode' "${glass_dir}/WallpaperWindow.qml" \
     || fail "title-bar colour scheme or wallpaper scaling is not wired"

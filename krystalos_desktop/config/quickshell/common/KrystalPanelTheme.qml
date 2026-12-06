@@ -44,8 +44,8 @@ Singleton {
             ? "transparent" : (light ? "#f5f6f8" : "#11141b")
     readonly property color surface: KrystalTheme.surface
     readonly property color pill: KrystalTheme.glass
-        ? (light ? KrystalTheme.glassColor(KrystalTheme.white, 0.85)
-                 : KrystalTheme.glassColor(KrystalTheme.surface, pillOpacity))
+        ? KrystalTheme.glassColor(KrystalTheme.surface,
+            light ? 0.85 : pillOpacity)
         : (light ? "#eceff3" : "#181f29")
     readonly property color pillBorder: KrystalTheme.pillBorder
     readonly property color text: KrystalTheme.foreground

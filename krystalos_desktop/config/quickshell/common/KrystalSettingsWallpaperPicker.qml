@@ -166,7 +166,7 @@ Column {
         width: parent.width
         height: 46
         radius: 8
-        color: KM.Palette.surface
+        color: KM.Palette.glass ? "transparent" : KM.Palette.surface
         border {
             width: 1
             color: KM.Palette.pillBorder

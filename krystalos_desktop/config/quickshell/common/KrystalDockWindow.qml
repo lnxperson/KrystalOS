@@ -29,7 +29,7 @@ PanelWindow {
     focusable: false
     surfaceFormat.opaque: false
     color: "transparent"
-    visible: root.shown
+    visible: root.shown && root.revealed
 
     readonly property string edge: KM.KrystalDockSettings.edge
     readonly property bool vertical: edge === "left" || edge === "right"

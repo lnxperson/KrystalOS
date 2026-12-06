@@ -91,10 +91,9 @@ else
     )"
 fi
 
-# The KWin decoration reads its title-bar colours from the session's private
-# kdeglobals. Keep a real [WM] group with an alpha channel: alpha 255 is an
-# opaque title bar, lower alpha is the glass tint. KWin watches the file, so
-# rewrites repaint existing windows without restarting them.
+# Keep a real [WM] group with an alpha channel for KDE/Qt consumers and as a
+# fallback palette. The KWin decoration itself reads titlebar-theme.json above,
+# which is what updates open windows live.
 if [[ "${mode}" == "dark" ]]; then
     foreground="230,237,243"
     opaque_bg="24,29,36"
@@ -134,6 +133,71 @@ else
     inactive_bg="${opaque_bg},255"
     frame="${frame_opaque}"
 fi
+
+# A small JSON file is read by the KWin decoration QML on a short timer. That
+# makes title-bar colour, light/dark and glass/opaque changes live without
+# relying on KWin's cached decoration palette.
+rgb_hex() {
+    local r g b
+    IFS=',' read -r r g b <<<"$1"
+    printf '%02x%02x%02x' "${r}" "${g}" "${b}"
+}
+
+title_bg_hex="$(rgb_hex "${opaque_bg}")"
+if [[ "${mode}" == "dark" ]]; then
+    title_fg="#e6edf3"
+    solid_border="#3a4554"
+    solid_pill="#181f29"
+    glass_hover="#29ffffff"
+    glass_pressed="#3dffffff"
+else
+    title_fg="#1f2328"
+    solid_border="#d0d7de"
+    solid_pill="#eceff3"
+    glass_hover="#14000000"
+    glass_pressed="#22000000"
+fi
+
+if [[ "${glass}" == "1" && "${blur}" == "1" && "${intensity}" != "0.000" ]]; then
+    title_glass="true"
+    title_tint="#$(printf '%02x' "$(tint_alpha "$([[ "${mode}" == "dark" ]] && echo 22 || echo 204)")")${title_bg_hex}"
+    pill_tint="#$(printf '%02x' "$(tint_alpha "$([[ "${mode}" == "dark" ]] && echo 31 || echo 204)")")${title_bg_hex}"
+    title_border="#$([[ "${mode}" == "dark" ]] && echo 2bffffff || echo 33000000)"
+    pill_border="#$([[ "${mode}" == "dark" ]] && echo 33ffffff || echo 33000000)"
+    title_hover="${glass_hover}"
+    title_pressed="${glass_pressed}"
+else
+    title_glass="false"
+    title_tint="#ff${title_bg_hex}"
+    pill_tint="#ff$(rgb_hex "$([[ "${mode}" == "dark" ]] && echo "24,29,36" || echo "236,239,243")")"
+    title_border="#ff${solid_border#\#}"
+    pill_border="#ff${solid_border#\#}"
+    title_hover="#ff${solid_pill#\#}"
+    title_pressed="#ff${solid_pill#\#}"
+fi
+[[ "${mode}" == "light" ]] && title_light="true" || title_light="false"
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+mkdir -p "${runtime_dir}/krystalos"
+cat >"${runtime_dir}/krystalos/titlebar-theme.json" <<EOF
+{
+  "glass": ${title_glass},
+  "light": ${title_light},
+  "tint": "${title_tint}",
+  "pill": "${pill_tint}",
+  "border": "${title_border}",
+  "pillBorder": "${pill_border}",
+  "foreground": "${title_fg}",
+  "hover": "${title_hover}",
+  "pressed": "${title_pressed}"
+}
+EOF
+chmod 644 "${runtime_dir}/krystalos/titlebar-theme.json"
+# KWin's decoration QML cannot resolve QStandardPaths reliably, so it reads
+# this fixed, world-readable path instead.
+cp -f "${runtime_dir}/krystalos/titlebar-theme.json" \
+    /tmp/krystalos-titlebar-theme.json
+chmod 644 /tmp/krystalos-titlebar-theme.json
 
 if [[ -n "${kwin_conf}" && -d "${kwin_conf}" ]]; then
     # Never write through an old symlink into the user's real kdeglobals.

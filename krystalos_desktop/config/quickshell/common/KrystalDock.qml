@@ -18,6 +18,8 @@ Item {
 
     readonly property alias dockItem: dockFrame
     readonly property bool controls: root.section === "controls"
+    readonly property bool vertical: KM.KrystalDockSettings.edge === "left"
+        || KM.KrystalDockSettings.edge === "right"
     // Real compositor windows, one entry per application with its windows
     // grouped together. Reading KrystalDockRunning.build() also registers the
     // WindowModel revision and installed-app model as binding dependencies.
@@ -120,15 +122,18 @@ Item {
                     id: cell
                     property bool searchBar: modelData.searchBar === true
                     width: cell.searchBar
-                        ? KM.KrystalDockSettings.searchBarWidth
+                        ? (root.vertical ? KM.KrystalDockSettings.height
+                            : KM.KrystalDockSettings.searchBarWidth)
                         : Math.max(KM.KrystalDockSettings.backplateSize,
                                    KM.KrystalDockSettings.iconSize)
                             + KM.Metrics.spaceSm
                     // The cell itself is only as tall as the icon. The row of
                     // window dots sits in the pill's bottom padding below it, so
                     // adding dots never changes the icon-to-icon spacing.
-                    height: Math.max(KM.KrystalDockSettings.backplateSize,
-                                     KM.KrystalDockSettings.iconSize)
+                    height: cell.searchBar && root.vertical
+                        ? KM.KrystalDockSettings.searchBarHeight
+                        : Math.max(KM.KrystalDockSettings.backplateSize,
+                                   KM.KrystalDockSettings.iconSize)
 
                     property bool menuActive: !!modelData.menu
                         && KM.KrystalDockState.menu === modelData.menu
@@ -226,11 +231,10 @@ Item {
                         }
 
                         Row {
-                            anchors {
-                                left: parent.left
-                                leftMargin: KM.Metrics.spaceMd
-                                verticalCenter: parent.verticalCenter
-                            }
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: root.vertical
+                                ? (parent.width - width) / 2
+                                : KM.Metrics.spaceMd
                             spacing: KM.Metrics.spaceSm
 
                             KM.DockIcon {
@@ -240,6 +244,7 @@ Item {
                             }
 
                             Text {
+                                visible: !root.vertical
                                 text: modelData.label
                                 color: KM.Palette.foreground
                                 opacity: 0.65

@@ -5,7 +5,6 @@
 // Start, Search and Dashboard; the application pill holds pins and running
 // applications. They share a gap but are separate layer-shell surfaces.
 import Quickshell
-import Quickshell.Wayland
 import QtQuick
 import qs.common as KM
 
@@ -14,29 +13,9 @@ Scope {
 
     property var modelData
     property bool glass: KM.Palette.glass
-    property bool revealed: !KM.KrystalDockSettings.smartHide
 
     readonly property string edge: KM.KrystalDockSettings.edge
     readonly property bool smartHide: KM.KrystalDockSettings.smartHide
-    readonly property bool edgePointer: {
-        if (!root.modelData)
-            return false;
-        const lx = KM.WindowModel.cursorX - root.modelData.x;
-        const ly = KM.WindowModel.cursorY - root.modelData.y;
-        const inside = lx >= 0 && lx <= root.modelData.width
-            && ly >= 0 && ly <= root.modelData.height;
-        if (!inside)
-            return false;
-        if (root.edge === "bottom")
-            return ly >= root.modelData.height - 8;
-        if (root.edge === "top")
-            return ly <= 8;
-        if (root.edge === "left")
-            return lx <= 8;
-        return lx >= root.modelData.width - 8;
-    }
-    readonly property bool pointerInside: controlsPanel.hovered
-        || appsPanel.hovered || triggerHover.containsMouse || root.edgePointer
     readonly property bool vertical: edge === "left" || edge === "right"
     readonly property real gap: KM.Metrics.spaceMd
     readonly property real controlsSpan: root.vertical
@@ -51,59 +30,54 @@ Scope {
     readonly property real groupStart: screenSpan > totalSpan
         ? Math.round((screenSpan - totalSpan) / 2) : 0
 
-    onPointerInsideChanged: {
-        if (root.pointerInside) {
-            root.revealed = true;
-            hideTimer.stop();
-        } else if (root.smartHide) {
-            hideTimer.restart();
+    // Current dock footprint on the screen. Smart hide uses this to decide
+    // whether any ordinary window is touching the dock.
+    readonly property real dockThickness: KM.KrystalDockSettings.height
+    readonly property rect dockRect: {
+        const s = root.modelData;
+        if (!s)
+            return Qt.rect(0, 0, 0, 0);
+        const margin = KM.KrystalDockSettings.edgeMargin;
+        const panelInset = (KM.KrystalPanelTheme.edge === root.edge)
+            ? KM.KrystalPanelTheme.panelHeight : 0;
+        if (root.edge === "bottom")
+            return Qt.rect(s.x + root.groupStart,
+                s.y + s.height - margin - root.dockThickness - panelInset,
+                root.totalSpan, root.dockThickness);
+        if (root.edge === "top")
+            return Qt.rect(s.x + root.groupStart,
+                s.y + margin + panelInset,
+                root.totalSpan, root.dockThickness);
+        if (root.edge === "left")
+            return Qt.rect(s.x + margin + panelInset,
+                s.y + root.groupStart,
+                root.dockThickness, root.totalSpan);
+        return Qt.rect(s.x + s.width - margin - root.dockThickness - panelInset,
+            s.y + root.groupStart,
+            root.dockThickness, root.totalSpan);
+    }
+
+    readonly property bool windowTouchesDock: {
+        // Force a dependency on the window snapshot, not just the model object.
+        const revision = KM.WindowModel.revision;
+        const wins = KM.WindowModel.windows;
+        const d = root.dockRect;
+        for (let i = 0; i < wins.count; i++) {
+            const w = wins.get(i);
+            if (w.winMinimized)
+                continue;
+            const overlapX = w.winX < d.x + d.width
+                && w.winX + w.winWidth > d.x;
+            const overlapY = w.winY < d.y + d.height
+                && w.winY + w.winHeight > d.y;
+            if (overlapX && overlapY)
+                return true;
         }
-    }
-    onSmartHideChanged: {
-        root.revealed = !root.smartHide;
-        if (root.smartHide)
-            hideTimer.stop();
-    }
-    Component.onCompleted: root.revealed = !root.smartHide
-
-    Timer {
-        id: hideTimer
-        interval: 350
-        repeat: false
-        onTriggered: {
-            if (!root.pointerInside)
-                root.revealed = false;
-        }
+        return false;
     }
 
-    // A thin edge strip brings the dock back. It only exists while smart hide
-    // is enabled; the dock itself is moved completely off-screen when hidden.
-    PanelWindow {
-        id: trigger
-        screen: root.modelData
-        visible: root.smartHide && KM.KrystalDockSettings.enabled
-        color: "transparent"
-        aboveWindows: true
-        exclusionMode: ExclusionMode.Ignore
-        focusable: false
-
-        anchors.left: root.edge === "bottom" || root.edge === "top"
-            || root.edge === "left"
-        anchors.right: root.edge === "right"
-        anchors.top: root.edge === "top" || root.edge === "left"
-            || root.edge === "right"
-        anchors.bottom: root.edge === "bottom"
-
-        implicitWidth: root.vertical ? 10 : (root.modelData ? root.modelData.width : 0)
-        implicitHeight: root.vertical ? (root.modelData ? root.modelData.height : 0) : 10
-
-        MouseArea {
-            id: triggerHover
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-        }
-    }
+    readonly property bool revealed:
+        !root.smartHide || !root.windowTouchesDock
 
     KrystalDockWindow {
         id: controlsPanel

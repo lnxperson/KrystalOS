@@ -14,7 +14,7 @@ Rectangle {
     property bool pageSwapping: false
 
     readonly property var pages: [
-        { title: "Appearance", subtitle: "Wallpaper, accent, motion, transparency and shape",
+        { title: "Appearance", subtitle: "Wallpaper, accent, motion, liquid glass and shape",
           icon: "◐", source: "KrystalSettingsAppearancePage.qml",
           keywords: "wallpaper colour color accent opacity radius transparency" },
         { title: "Panel", subtitle: "Placement, sizes, elements and clock",
@@ -63,8 +63,7 @@ Rectangle {
 
     radius: 16
     color: KM.Palette.glass
-        ? KM.KrystalTheme.glassColor(KM.KrystalTheme.light
-            ? KM.KrystalTheme.white : KM.KrystalTheme.surface,
+        ? KM.KrystalTheme.glassColor(KM.KrystalTheme.surface,
             KM.KrystalTheme.light ? 0.90 : 0.85)
         : KM.Palette.surface
     border {

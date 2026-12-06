@@ -30,17 +30,13 @@ Singleton {
     readonly property color white: Qt.rgba(1, 1, 1, 1)
     readonly property color black: Qt.rgba(0, 0, 0, 1)
 
-    // Interpolate from an opaque surface (intensity 0) to the given glass tint
-    // (intensity 1). Both the colour and alpha move together, so lowering the
-    // slider makes every surface firmer rather than just less visible.
-    function glassColor(overlay, maxAlpha) {
+    // Keep the surface colour constant and only scale its alpha. Mixing the
+    // RGB toward white/black made dark glass turn light around the middle of
+    // the slider (and the reverse in light mode).
+    function glassColor(base, maxAlpha) {
         const t = Math.max(0, Math.min(1, root.transparencyIntensity));
-        const base = root.surface;
         const alpha = 1 - t * (1 - maxAlpha);
-        return Qt.rgba(base.r + (overlay.r - base.r) * t,
-            base.g + (overlay.g - base.g) * t,
-            base.b + (overlay.b - base.b) * t,
-            alpha);
+        return Qt.rgba(base.r, base.g, base.b, alpha);
     }
 
     // Opaque theme palette. Glass variants below layer translucency on top.
@@ -52,30 +48,30 @@ Singleton {
         : (root.light ? "#d0d7de" : "#3a4554")
 
     readonly property color glassTint: root.glass
-        ? root.glassColor(root.white, root.light ? 0.50 : 0.0)
+        ? root.glassColor(root.surface, root.light ? 0.50 : 0.0)
         : root.surface
     readonly property color titleBarTint: root.glass
-        ? root.glassColor(root.white, root.light ? 0.80 : 0.078)
+        ? root.glassColor(root.surface, root.light ? 0.80 : 0.078)
         : root.surface
     readonly property color titleBarBorder: root.glass
         ? (root.light ? "#33000000" : "#2bffffff")
         : root.border
     readonly property color pillTint: root.glass
-        ? root.glassColor(root.white, root.light ? 0.80 : 0.121)
+        ? root.glassColor(root.surface, root.light ? 0.80 : 0.121)
         : (root.light ? "#eceff3" : "#181f29")
     readonly property color pillBorder: root.glass
         ? (root.light ? "#33000000" : "#33ffffff")
         : root.border
     readonly property color controlHover: root.glass
-        ? root.glassColor(root.light ? root.black : root.white,
-            root.light ? 0.078 : 0.16)
+        ? root.glassColor(root.light ? root.background : root.surface,
+            root.light ? 0.10 : 0.16)
         : (root.light ? "#e7ebf0" : "#252d39")
     readonly property color controlPressed: root.glass
-        ? root.glassColor(root.light ? root.black : root.white,
-            root.light ? 0.133 : 0.24)
+        ? root.glassColor(root.light ? root.background : root.surface,
+            root.light ? 0.18 : 0.24)
         : (root.light ? "#d9dee5" : "#303947")
     readonly property color tooltipBackground: root.glass
-        ? root.glassColor(root.light ? root.white : root.surface, 0.90)
+        ? root.glassColor(root.surface, 0.90)
         : (root.light ? "#ffffff" : "#1b222c")
     readonly property color tooltipText: root.light ? "#1f2328" : "#e6edf3"
 }

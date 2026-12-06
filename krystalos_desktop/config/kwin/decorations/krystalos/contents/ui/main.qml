@@ -18,35 +18,55 @@ Decoration {
     // session writes a KrystalOS scheme whose title-bar colour carries the
     // transparency alpha, so light/dark and glass/opaque switch live without a
     // per-window settings file.
-    // The session writes a private KrystalOS colour scheme to KWin's
-    // kdeglobals. DecorationOptions exposes that palette, and its title-bar
-    // colour carries the transparency alpha: 255 is opaque, a low alpha is the
-    // glass tint.
-    DecorationOptions {
-        id: options
-        deco: decoration
+    // The session writes a tiny JSON file on every appearance change. Reading
+    // it on a short timer keeps title bars live: KWin's decoration palette is
+    // cached for the lifetime of a decoration, so palette updates alone never
+    // reached already-open windows.
+    property var titleTheme: ({
+        glass: true,
+        light: false,
+        tint: "#14ffffff",
+        pill: "#1fffffff",
+        border: "#2bffffff",
+        pillBorder: "#33ffffff",
+        foreground: "#e6edf3",
+        hover: "#29ffffff",
+        pressed: "#3dffffff"
+    })
+    readonly property string themePath:
+        "file:///tmp/krystalos-titlebar-theme.json"
+
+    function readTitlebarTheme() {
+        if (root.themePath === "")
+            return;
+        const xhr = new XMLHttpRequest();
+        try {
+            xhr.open("GET", root.themePath, false);
+            xhr.send(null);
+            if (xhr.responseText)
+                root.titleTheme = JSON.parse(xhr.responseText);
+        } catch (e) {
+            // Keep the previous theme if the file is mid-write.
+        }
+    }
+
+    Timer {
+        interval: 500
+        repeat: true
+        running: true
+        onTriggered: root.readTitlebarTheme()
     }
 
     readonly property int barHeight: 36
-    readonly property color tint: options.titleBarColor
-    readonly property bool glass: tint.a < 0.95
-    readonly property bool lightTheme: options.fontColor.hsvValue < 0.5
-    readonly property color borderTint: glass
-        ? (lightTheme ? "#33000000" : "#2bffffff")
-        : options.borderColor
-    readonly property color pillTint: glass
-        ? (lightTheme ? "#ccffffff" : "#1fffffff")
-        : Qt.lighter(options.titleBarColor, lightTheme ? 0.96 : 1.12)
-    readonly property color pillBorder: glass
-        ? (lightTheme ? "#33000000" : "#33ffffff")
-        : options.borderColor
-    readonly property color foreground: options.fontColor
-    readonly property color hoverTint: glass
-        ? (lightTheme ? "#14000000" : "#29ffffff")
-        : Qt.lighter(options.buttonColor, 1.2)
-    readonly property color pressedTint: glass
-        ? (lightTheme ? "#22000000" : "#3dffffff")
-        : Qt.darker(options.buttonColor, 1.15)
+    readonly property color tint: titleTheme.tint
+    readonly property bool glass: titleTheme.glass === true
+    readonly property bool lightTheme: titleTheme.light === true
+    readonly property color borderTint: titleTheme.border
+    readonly property color pillTint: titleTheme.pill
+    readonly property color pillBorder: titleTheme.pillBorder
+    readonly property color foreground: titleTheme.foreground
+    readonly property color hoverTint: titleTheme.hover
+    readonly property color pressedTint: titleTheme.pressed
     readonly property color dangerHover: "#a8342e"
     readonly property color dangerPressed: "#d94a42"
 
@@ -100,6 +120,7 @@ Decoration {
 
     alpha: true
     Component.onCompleted: {
+        root.readTitlebarTheme();
         // setBorders() clears the side and bottom borders while leaving the
         // title border intact. The setLeft/setRight helpers are not exposed
         // to QML, so assigning them directly would silently break the theme.

@@ -399,7 +399,7 @@ EOF
     # creating the Wayland session. Apps launched by the shell still inherit it.
     XDG_CONFIG_HOME="${kwin_config_home}" \
         XDG_DATA_DIRS="${config_dir}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
-        QT_FORCE_STDERR_LOGGING=1 \
+        QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_READ=1 \
         env -u QT_QPA_PLATFORMTHEME "${compositor_bin}" --xwayland \
         >"${kwin_log}" 2>&1 &
 }

@@ -365,7 +365,7 @@ Escape closes a viewer window. Unknown file types are left to `xdg-open(1)`.
 quick-actions Settings button. It edits the live design tokens and compositor
 values through the same singletons the shell uses, so changes apply immediately:
 
-- **Appearance:** dark/light mode, global transparency on/off with a glass
+- **Appearance:** dark/light mode, global Liquid glass on/off with a glass
   intensity slider, an inline accent picker with preset swatches, an HSV
   square, hue slider and hex entry, plus pill opacity and corner radii. The
   wallpaper section follows the cyan1de layout: large preview, crop/fit/stretch
@@ -376,12 +376,16 @@ values through the same singletons the shell uses, so changes apply immediately:
   live, blur controls the glass surfaces, and the radius slider changes shell
   windows, menus and popups. Mode changes are also written to GTK and KDE/Qt
   settings; `QT_QPA_PLATFORMTHEME=gtk3` lets Qt applications follow the same
-  GTK palette. Turning Transparency off disables every blur and translucent
-  surface, using solid light/dark panels and icons instead.
+  GTK palette. Turning Liquid glass off disables every blur and translucent
+  surface, using solid light/dark panels and icons instead. KWin title bars
+  read a small generated theme file on a timer, so dark/light, glass intensity
+  and opacity changes reach already-open windows.
 - **Panel:** top/bottom position, panel/pill height, side margin, font and icon
   sizes, workspace count, visible elements and the clock format.
-- **Dock:** show/hide, edge, smart hide, height, backplate/icon size, icon
-  radius, spacing, hover scale, tooltips and search-bar dimensions.
+- **Dock:** show/hide, edge, smart hide (hide while any window touches the
+  dock), height, backplate/icon size, icon radius, spacing, hover scale,
+  tooltips and search-bar dimensions. Left/right docks use a compact vertical
+  search button, and Start/Search slide in from the dock's edge.
 - **Default apps:** browser, terminal, file manager, editor and image viewer
   chosen from the installed desktop entries.
 - **Calendar & clock:** header formats, calendar size, notification column and
