@@ -39,12 +39,13 @@ Singleton {
 
     // Palette. The panel bar stays transparent so the compositor blur shows the
     // desktop; pills are only a faint tint above that blur.
-    readonly property color panelFill: KrystalTheme.glass
-        ? "transparent" : (light ? "#f5f6f8" : "#11141b")
+    readonly property color panelFill:
+        KrystalTheme.glass && KrystalTheme.transparencyIntensity > 0.01
+            ? "transparent" : (light ? "#f5f6f8" : "#11141b")
     readonly property color surface: KrystalTheme.surface
     readonly property color pill: KrystalTheme.glass
-        ? (light ? Qt.rgba(1, 1, 1, 0.85)
-                 : Qt.rgba(0.071, 0.090, 0.133, pillOpacity))
+        ? (light ? KrystalTheme.glassColor(KrystalTheme.white, 0.85)
+                 : KrystalTheme.glassColor(KrystalTheme.surface, pillOpacity))
         : (light ? "#eceff3" : "#181f29")
     readonly property color pillBorder: KrystalTheme.pillBorder
     readonly property color text: KrystalTheme.foreground

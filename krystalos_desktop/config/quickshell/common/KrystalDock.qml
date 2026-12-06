@@ -86,6 +86,11 @@ Item {
     readonly property real contentHeight: row.implicitHeight + dockFrame.padding * 2
 
     visible: KM.KrystalDockSettings.enabled
+    readonly property bool hovered: dockHover.hovered
+
+    HoverHandler {
+        id: dockHover
+    }
 
     Rectangle {
         id: dockFrame

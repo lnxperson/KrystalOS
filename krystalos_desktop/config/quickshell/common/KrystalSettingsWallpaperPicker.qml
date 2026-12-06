@@ -16,7 +16,7 @@ Column {
     readonly property string picturesDir: (Quickshell.env("HOME") || "") + "/Pictures"
     property var wallpapers: []
     property bool scanning: false
-    property string target: KM.KrystalTheme.light ? "light" : "normal"
+    readonly property string target: KM.KrystalTheme.light ? "light" : "normal"
 
     width: parent ? parent.width : 0
     spacing: 12
@@ -63,12 +63,15 @@ Column {
     function selectWallpaper(path) {
         if (!path || String(path).trim().length === 0)
             return;
-        KM.KrystalIcons.setWallpaper(root.target, String(path).trim());
+        // One wallpaper for both appearance modes.
+        KM.KrystalIcons.setWallpaper("normal", String(path).trim());
+        KM.KrystalIcons.setWallpaper("light", String(path).trim());
         KM.KrystalSettings.save();
     }
 
     function clearWallpaper() {
-        KM.KrystalIcons.clearWallpaper(root.target);
+        KM.KrystalIcons.clearWallpaper("normal");
+        KM.KrystalIcons.clearWallpaper("light");
         KM.KrystalSettings.save();
     }
 
@@ -159,75 +162,60 @@ Column {
         }
     }
 
-    Row {
+    Rectangle {
         width: parent.width
-        spacing: 10
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Wallpaper for"
-            color: KM.Palette.foreground
-            font.pixelSize: 11
+        height: 46
+        radius: 8
+        color: KM.Palette.surface
+        border {
+            width: 1
+            color: KM.Palette.pillBorder
         }
 
-        KM.KrystalSettingsSegmented {
-            anchors.verticalCenter: parent.verticalCenter
-            options: [
-                { label: "Dark mode", value: "normal" },
-                { label: "Light mode", value: "light" }
-            ]
-            value: root.target
-            onSelected: value => root.target = value
-        }
+        Row {
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 10
 
-        Item {
-            width: Math.max(0, parent.width - 120 - 210 - 190)
-            height: 1
-        }
-
-        KM.KrystalSettingsButton {
-            anchors.verticalCenter: parent.verticalCenter
-            label: "Use default"
-            onClicked: root.clearWallpaper()
-        }
-    }
-
-    Row {
-        width: parent.width
-        spacing: 10
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Scaling"
-            color: KM.Palette.foreground
-            font.pixelSize: 11
-        }
-
-        KM.KrystalSettingsSegmented {
-            anchors.verticalCenter: parent.verticalCenter
-            options: [
-                { label: "Crop", value: "crop" },
-                { label: "Fit", value: "fit" },
-                { label: "Stretch", value: "stretch" }
-            ]
-            value: KM.KrystalIcons.wallpaperMode
-            onSelected: value => {
-                KM.KrystalIcons.setWallpaperMode(value);
-                KM.KrystalSettings.save();
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Scaling"
+                color: KM.Palette.foreground
+                font.pixelSize: 11
             }
-        }
 
-        Item {
-            width: Math.max(0, parent.width - 90 - 220 - 170)
-            height: 1
-        }
+            KM.KrystalSettingsSegmented {
+                anchors.verticalCenter: parent.verticalCenter
+                options: [
+                    { label: "Crop", value: "crop" },
+                    { label: "Fit", value: "fit" },
+                    { label: "Stretch", value: "stretch" }
+                ]
+                value: KM.KrystalIcons.wallpaperMode
+                onSelected: value => {
+                    KM.KrystalIcons.setWallpaperMode(value);
+                    KM.KrystalSettings.save();
+                }
+            }
 
-        KM.KrystalSettingsButton {
-            anchors.verticalCenter: parent.verticalCenter
-            label: "Pictures folder"
-            onClicked: Quickshell.execDetached({
-                command: ["xdg-open", root.picturesDir]
-            })
+            Item {
+                width: Math.max(0, parent.width - 90 - 220 - 260)
+                height: 1
+            }
+
+            KM.KrystalSettingsButton {
+                anchors.verticalCenter: parent.verticalCenter
+                label: "Use default"
+                onClicked: root.clearWallpaper()
+            }
+
+            KM.KrystalSettingsButton {
+                anchors.verticalCenter: parent.verticalCenter
+                label: "Pictures folder"
+                onClicked: Quickshell.execDetached({
+                    command: ["xdg-open", root.picturesDir]
+                })
+            }
         }
     }
 

@@ -19,8 +19,18 @@ Item {
 
     signal moved(real value)
 
-    implicitHeight: 46
+    implicitHeight: 60
     width: parent ? parent.width : 0
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 8
+        color: KM.Palette.surface
+        border {
+            width: 1
+            color: KM.Palette.pillBorder
+        }
+    }
 
     function rounded(v) {
         const stepped = Math.round((v - root.from) / root.step) * root.step
@@ -31,6 +41,7 @@ Item {
     Column {
         anchors {
             left: parent.left
+            leftMargin: 10
             right: valueLabel.left
             rightMargin: KM.Metrics.spaceMd
             verticalCenter: parent.verticalCenter
@@ -55,6 +66,7 @@ Item {
         id: valueLabel
         anchors {
             right: parent.right
+            rightMargin: 10
             verticalCenter: parent.verticalCenter
         }
         text: root.value.toFixed(root.decimals) + root.suffix
@@ -69,6 +81,9 @@ Item {
             left: parent.left
             right: parent.right
             bottom: parent.bottom
+            leftMargin: 10
+            rightMargin: 10
+            bottomMargin: 5
         }
         height: 14
 

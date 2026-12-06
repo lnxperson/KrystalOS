@@ -15,7 +15,8 @@ Singleton {
     readonly property real spaceMd: unit * 4
     readonly property real spaceLg: unit * 6
 
-    readonly property real radius: 12
+    readonly property real radius: KrystalAnimations.windowRadius
     readonly property real barHeight: 40
-    readonly property int animationMs: 180
+    readonly property int animationMs:
+        KrystalAnimations.enabled ? KrystalAnimations.duration : 0
 }

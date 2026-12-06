@@ -14,12 +14,9 @@ Rectangle {
     property bool pageSwapping: false
 
     readonly property var pages: [
-        { title: "Appearance", subtitle: "Wallpaper, accent, transparency and shape",
+        { title: "Appearance", subtitle: "Wallpaper, accent, motion, transparency and shape",
           icon: "◐", source: "KrystalSettingsAppearancePage.qml",
           keywords: "wallpaper colour color accent opacity radius transparency" },
-        { title: "Windows", subtitle: "Title bars, decorations and window behavior",
-          icon: "▭", source: "KrystalSettingsWindowsPage.qml",
-          keywords: "title bar titlebar decoration kwin border window" },
         { title: "Panel", subtitle: "Placement, sizes, elements and clock",
           icon: "▤", source: "KrystalSettingsPanelPage.qml",
           keywords: "bar top bottom height visibility" },
@@ -32,9 +29,6 @@ Rectangle {
         { title: "Calendar & clock", subtitle: "Formats, size and popup content",
           icon: "▦", source: "KrystalSettingsCalendarPage.qml",
           keywords: "date time media notifications" },
-        { title: "Effects", subtitle: "Window animations and compositor effects",
-          icon: "✧", source: "KrystalSettingsEffectsPage.qml",
-          keywords: "blur animations shadows" },
         { title: "Recording & screenshots", subtitle: "Capture defaults and replay buffer",
           icon: "●", source: "KrystalSettingsCapturePage.qml",
           keywords: "video screenshot replay recorder" },
@@ -69,7 +63,9 @@ Rectangle {
 
     radius: 16
     color: KM.Palette.glass
-        ? (KM.KrystalTheme.light ? "#e6f5f6f8" : "#d911141b")
+        ? KM.KrystalTheme.glassColor(KM.KrystalTheme.light
+            ? KM.KrystalTheme.white : KM.KrystalTheme.surface,
+            KM.KrystalTheme.light ? 0.90 : 0.85)
         : KM.Palette.surface
     border {
         width: 1
@@ -236,7 +232,7 @@ Rectangle {
                         right: parent.right
                         top: parent.top
                     }
-                    height: Math.max(0, parent.height - 46)
+                    height: parent.height
                     clip: true
                     contentHeight: navColumn.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
@@ -316,30 +312,6 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: footerText.top
-                        bottomMargin: 8
-                    }
-                    height: 1
-                    color: KM.Palette.pillBorder
-                }
-
-                Text {
-                    id: footerText
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                    text: "KrystalOS\npowered by Quickshell + KWin"
-                    color: KM.Palette.foreground
-                    opacity: 0.35
-                    font.pixelSize: 9
-                    lineHeight: 1.3
-                }
             }
 
             Rectangle {
@@ -396,24 +368,16 @@ Rectangle {
             height: 28
             spacing: 8
 
-            Rectangle {
-                width: 6
-                height: 6
-                radius: 3
-                anchors.verticalCenter: parent.verticalCenter
-                color: KM.Palette.accent
-            }
-
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Changes save automatically"
+                text: "Krystal Settings v" + KM.KrystalSettings.version
                 color: KM.Palette.foreground
-                opacity: 0.45
+                opacity: 0.4
                 font.pixelSize: 9
             }
 
             Item {
-                width: Math.max(0, parent.width - 200 - reset.width - 150)
+                width: Math.max(0, parent.width - 170 - reset.width)
                 height: 1
             }
 
@@ -423,14 +387,6 @@ Rectangle {
                 label: "Reset"
                 destructive: true
                 onClicked: KM.KrystalSettings.reset()
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Krystal Settings v" + KM.KrystalSettings.version
-                color: KM.Palette.foreground
-                opacity: 0.4
-                font.pixelSize: 9
             }
         }
     }

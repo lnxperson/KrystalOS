@@ -14,7 +14,8 @@ KM.KrystalSettingsPage {
     property string section: "style"
     readonly property var sectionHints: ({
         style: "Mode, accent colour, glass and shape.",
-        wallpaper: "Choose an image, scaling and the wallpaper library."
+        wallpaper: "Choose an image, scaling and the wallpaper library.",
+        animations: "Motion, blur, corner radius and timing."
     })
 
     Row {
@@ -31,17 +32,19 @@ KM.KrystalSettingsPage {
         }
 
         KM.KrystalSettingsSegmented {
+            id: sectionTabs
             anchors.verticalCenter: parent.verticalCenter
             options: [
                 { label: "Style", value: "style" },
-                { label: "Wallpaper", value: "wallpaper" }
+                { label: "Wallpaper", value: "wallpaper" },
+                { label: "Animations", value: "animations" }
             ]
             value: page.section
             onSelected: value => page.section = value
         }
 
         Item {
-            width: Math.max(0, parent.width - 70 - 190 - 260)
+            width: Math.max(0, parent.width - 70 - sectionTabs.width - 260)
             height: 1
         }
 
@@ -84,6 +87,20 @@ KM.KrystalSettingsPage {
                 KM.KrystalSettings.save();
             }
         }
+
+        KM.KrystalSettingsSlider {
+            label: "Transparency intensity"
+            description: "How strong the glass tint is. 0 is fully solid, 1 is the shipped glass look."
+            from: 0
+            to: 1
+            step: 0.01
+            decimals: 2
+            value: KM.KrystalTheme.transparencyIntensity
+            onMoved: value => {
+                KM.KrystalTheme.transparencyIntensity = value;
+                KM.KrystalSettings.save();
+            }
+        }
     }
 
     KM.KrystalSettingsSection {
@@ -91,12 +108,27 @@ KM.KrystalSettingsPage {
         title: "Accent colour"
         subtitle: "Presets, or pick any colour. The accent themes panels, controls, popups and KrystalOS applications."
 
-        KM.KrystalColorPicker {
+        Rectangle {
             width: parent.width
-            value: String(KM.KrystalTheme.accent)
-            onPicked: value => {
-                KM.KrystalTheme.accent = value;
-                KM.KrystalSettings.save();
+            height: picker.implicitHeight + 20
+            radius: 8
+            color: KM.Palette.surface
+            border {
+                width: 1
+                color: KM.Palette.pillBorder
+            }
+
+            KM.KrystalColorPicker {
+                id: picker
+                anchors {
+                    fill: parent
+                    margins: 10
+                }
+                value: String(KM.KrystalTheme.accent)
+                onPicked: value => {
+                    KM.KrystalTheme.accent = value;
+                    KM.KrystalSettings.save();
+                }
             }
         }
     }
@@ -141,6 +173,66 @@ KM.KrystalSettingsPage {
             value: KM.KrystalPanelTheme.controlRadius
             onMoved: value => {
                 KM.KrystalPanelTheme.controlRadius = value;
+                KM.KrystalSettings.save();
+            }
+        }
+    }
+
+    KM.KrystalSettingsSection {
+        visible: page.section === "animations"
+        title: "Motion"
+        subtitle: "These controls change the shell immediately. Animations off makes every transition instant."
+
+        KM.KrystalSettingsToggle {
+            label: "Window animations"
+            description: "Menus, popups, dock, settings pages and window geometry."
+            value: KM.KrystalAnimations.enabled
+            onToggled: value => {
+                KM.KrystalAnimations.enabled = value;
+                KM.KrystalSettings.save();
+            }
+        }
+
+        KM.KrystalSettingsSlider {
+            label: "Animation duration"
+            description: "Length of open, close and page transitions."
+            from: 60
+            to: 400
+            step: 10
+            suffix: " ms"
+            value: KM.KrystalAnimations.duration
+            onMoved: value => {
+                KM.KrystalAnimations.duration = value;
+                KM.KrystalSettings.save();
+            }
+        }
+    }
+
+    KM.KrystalSettingsSection {
+        visible: page.section === "animations"
+        title: "Windows"
+        subtitle: "Blur and rounding used by the shell's own windows, menus and panels."
+
+        KM.KrystalSettingsToggle {
+            label: "Window blur"
+            description: "Backdrop blur behind glass windows and panels."
+            value: KM.KrystalAnimations.blur
+            onToggled: value => {
+                KM.KrystalAnimations.blur = value;
+                KM.KrystalSettings.save();
+            }
+        }
+
+        KM.KrystalSettingsSlider {
+            label: "Window corner radius"
+            description: "Corner rounding for shell windows, menus and popups."
+            from: 0
+            to: 24
+            step: 1
+            suffix: " px"
+            value: KM.KrystalAnimations.windowRadius
+            onMoved: value => {
+                KM.KrystalAnimations.windowRadius = value;
                 KM.KrystalSettings.save();
             }
         }

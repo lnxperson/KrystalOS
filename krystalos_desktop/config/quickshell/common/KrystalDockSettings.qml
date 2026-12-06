@@ -26,4 +26,6 @@ Singleton {
 
     property bool showTooltips: true
     property real tooltipDelay: 260
+    // Hide the dock off-screen until the pointer reaches the screen edge.
+    property bool smartHide: false
 }

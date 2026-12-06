@@ -25,9 +25,11 @@ for module in "${krystalos_root}"/config/quickshell/common/*.qml; do
     install -Dm644 "${module}" \
         "${destdir}/etc/xdg/quickshell/common/$(basename -- "${module}")"
 done
-# Appearance presets were folded into the accent picker; drop the old page from
-# upgraded installs so it cannot linger unreferenced.
+# Appearance presets were folded into the accent picker and Effects became an
+# Appearance sub-tab; drop the old pages from upgraded installs.
 rm -f -- "${destdir}/etc/xdg/quickshell/common/KrystalSettingsThemesPage.qml"
+rm -f -- "${destdir}/etc/xdg/quickshell/common/KrystalSettingsEffectsPage.qml"
+rm -f -- "${destdir}/etc/xdg/quickshell/common/KrystalSettingsWindowsPage.qml"
 # Bundled KrystalOS artwork. Keeping it in one directory lets the future
 # Settings app replace a single file without editing any QML view.
 for icon in "${krystalos_root}"/config/quickshell/icons/*; do

@@ -18,6 +18,7 @@ PanelWindow {
     property var modelData
     property string section: "applications"
     property bool glass: false
+    property bool revealed: true
     // Offset from the screen edge along the dock axis, calculated by the pair.
     property real groupStart: 0
 
@@ -34,6 +35,12 @@ PanelWindow {
     readonly property bool vertical: edge === "left" || edge === "right"
     readonly property bool horizontalEdge: edge === "bottom" || edge === "top"
     readonly property alias dockItem: dock.dockItem
+    readonly property bool hovered: dock.hovered
+    readonly property real hiddenShift:
+        KM.KrystalDockSettings.smartHide && !root.revealed
+            ? (root.vertical ? root.implicitWidth : root.implicitHeight)
+                + KM.KrystalDockSettings.edgeMargin + 12
+            : 0
     // The application pill disappears when there is nothing to show, leaving
     // the controls pill centered on its own.
     readonly property bool shown: dock.entries.length > 0
@@ -60,15 +67,19 @@ PanelWindow {
     anchors.top: root.edge === "top" || root.vertical
     anchors.bottom: root.edge === "bottom"
 
-    margins.left: root.horizontalEdge
+    margins.left: (root.horizontalEdge
         ? Math.round(root.groupStart)
-        : root.edge === "left" ? KM.KrystalDockSettings.edgeMargin : 0
-    margins.right: root.edge === "right" ? KM.KrystalDockSettings.edgeMargin : 0
-    margins.top: root.edge === "top"
+        : root.edge === "left" ? KM.KrystalDockSettings.edgeMargin : 0)
+        - root.hiddenShift
+    margins.right: (root.edge === "right" ? KM.KrystalDockSettings.edgeMargin : 0)
+        - root.hiddenShift
+    margins.top: (root.edge === "top"
         ? KM.KrystalDockSettings.edgeMargin + root.panelInset
-        : root.vertical ? Math.round(root.groupStart) : 0
-    margins.bottom: root.edge === "bottom"
-        ? KM.KrystalDockSettings.edgeMargin + root.panelInset : 0
+        : root.vertical ? Math.round(root.groupStart) : 0)
+        - root.hiddenShift
+    margins.bottom: (root.edge === "bottom"
+        ? KM.KrystalDockSettings.edgeMargin + root.panelInset : 0)
+        - root.hiddenShift
 
     KM.KrystalDock {
         id: dock

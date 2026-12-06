@@ -37,7 +37,6 @@ Column {
     property real hsvVal: 0.96
     property bool internal: false
 
-    width: parent ? parent.width : 0
     spacing: 10
 
     function clamp01(v) {

@@ -45,6 +45,16 @@ KM.KrystalSettingsPage {
                 KM.KrystalSettings.save();
             }
         }
+
+        KM.KrystalSettingsToggle {
+            label: "Smart hide"
+            description: "Slide the dock away until the pointer reaches the screen edge."
+            value: KM.KrystalDockSettings.smartHide
+            onToggled: value => {
+                KM.KrystalDockSettings.smartHide = value;
+                KM.KrystalSettings.save();
+            }
+        }
     }
 
     KM.KrystalSettingsSection {

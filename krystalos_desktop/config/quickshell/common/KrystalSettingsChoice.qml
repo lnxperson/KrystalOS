@@ -15,12 +15,23 @@ Item {
 
     signal selected(string value)
 
-    implicitHeight: 46
+    implicitHeight: 54
     width: parent ? parent.width : 0
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 8
+        color: KM.Palette.surface
+        border {
+            width: 1
+            color: KM.Palette.pillBorder
+        }
+    }
 
     Column {
         anchors {
             left: parent.left
+            leftMargin: 10
             right: choices.left
             rightMargin: KM.Metrics.spaceMd
             verticalCenter: parent.verticalCenter
@@ -45,6 +56,7 @@ Item {
         id: choices
         anchors {
             right: parent.right
+            rightMargin: 10
             verticalCenter: parent.verticalCenter
         }
         spacing: 4

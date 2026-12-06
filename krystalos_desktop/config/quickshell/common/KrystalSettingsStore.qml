@@ -52,13 +52,17 @@ Scope {
     function applySystemTheme() {
         const theme = KM.KrystalTheme;
         const key = theme.mode + ":" + (theme.transparency ? "1" : "0")
-            + ":" + String(theme.accent);
+            + ":" + String(theme.accent) + ":"
+            + String(theme.transparencyIntensity) + ":"
+            + (KM.KrystalAnimations.blur ? "1" : "0");
         if (key === root.lastSystemTheme)
             return;
         root.lastSystemTheme = key;
         Quickshell.execDetached({
             command: ["krystalos-theme", theme.mode,
-                theme.transparency ? "1" : "0", String(theme.accent)]
+                theme.transparency ? "1" : "0", String(theme.accent),
+                String(theme.transparencyIntensity),
+                KM.KrystalAnimations.blur ? "1" : "0"]
         });
     }
 
@@ -87,6 +91,16 @@ Scope {
         if (theme.accent !== undefined
                 && /^#[0-9a-fA-F]{6,8}$/.test(String(theme.accent)))
             KM.KrystalTheme.accent = String(theme.accent);
+        if (theme.transparencyIntensity !== undefined)
+            KM.KrystalTheme.transparencyIntensity =
+                Math.max(0, Math.min(1, Number(theme.transparencyIntensity)));
+        const a = KM.KrystalAnimations;
+        if (theme.animations !== undefined) a.enabled = !!theme.animations;
+        if (theme.animationDuration !== undefined)
+            a.duration = Math.max(0, Number(theme.animationDuration));
+        if (theme.blur !== undefined) a.blur = !!theme.blur;
+        if (theme.windowRadius !== undefined)
+            a.windowRadius = Math.max(0, Number(theme.windowRadius));
     }
 
     function take(source, key, target, fallback) {
@@ -106,6 +120,7 @@ Scope {
         if (dock.spacing !== undefined) d.spacing = Number(dock.spacing);
         if (dock.hoverScale !== undefined) d.hoverScale = Number(dock.hoverScale);
         if (dock.showTooltips !== undefined) d.showTooltips = !!dock.showTooltips;
+        if (dock.smartHide !== undefined) d.smartHide = !!dock.smartHide;
         if (dock.searchBarWidth !== undefined) d.searchBarWidth = Number(dock.searchBarWidth);
         if (dock.searchBarHeight !== undefined) d.searchBarHeight = Number(dock.searchBarHeight);
     }
@@ -175,6 +190,7 @@ Scope {
         d.spacing = 12;
         d.hoverScale = 1.16;
         d.showTooltips = true;
+        d.smartHide = false;
         d.searchBarWidth = 190;
         d.searchBarHeight = 40;
 
@@ -204,7 +220,12 @@ Scope {
 
         KM.KrystalTheme.mode = "dark";
         KM.KrystalTheme.transparency = true;
+        KM.KrystalTheme.transparencyIntensity = 1.0;
         KM.KrystalTheme.accent = "#7cc7f5";
+        KM.KrystalAnimations.enabled = true;
+        KM.KrystalAnimations.duration = 180;
+        KM.KrystalAnimations.blur = true;
+        KM.KrystalAnimations.windowRadius = 12;
 
         const defaults = KM.KrystalDefaultApps;
         defaults.browser = "";
@@ -228,6 +249,7 @@ Scope {
                 backplateSize: d.backplateSize, iconSize: d.iconSize,
                 iconRadius: d.iconRadius, spacing: d.spacing,
                 hoverScale: d.hoverScale, showTooltips: d.showTooltips,
+                smartHide: d.smartHide,
                 searchBarWidth: d.searchBarWidth,
                 searchBarHeight: d.searchBarHeight
             },
@@ -251,7 +273,12 @@ Scope {
             appearance: {
                 mode: KM.KrystalTheme.mode,
                 transparency: KM.KrystalTheme.transparency,
-                accent: String(KM.KrystalTheme.accent)
+                transparencyIntensity: KM.KrystalTheme.transparencyIntensity,
+                accent: String(KM.KrystalTheme.accent),
+                animations: KM.KrystalAnimations.enabled,
+                animationDuration: KM.KrystalAnimations.duration,
+                blur: KM.KrystalAnimations.blur,
+                windowRadius: KM.KrystalAnimations.windowRadius
             },
             defaultApps: {
                 browser: apps.browser, terminal: apps.terminal,

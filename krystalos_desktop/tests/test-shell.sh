@@ -889,7 +889,8 @@ grep -q 'aboveWindows: true' "${panel_window}" \
 grep -q 'kind: "start"' "${panel}" \
     && grep -q 'width: workspaces.implicitWidth' "${panel}" \
     && grep -q 'color: KM.KrystalPanelTheme.panelFill' "${panel}" \
-    && grep -q 'panelFill: KrystalTheme.glass' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'panelFill:' "${glass_dir}/KrystalPanelTheme.qml" \
+    && grep -q 'KrystalTheme.glass' "${glass_dir}/KrystalPanelTheme.qml" \
     && grep -q 'KM.KrystalPanelWorkspaces' "${panel}" \
     && grep -q 'KrystalPanelTray' "${panel}" \
     && grep -q 'KrystalPanelStatus' "${panel}" \
@@ -956,13 +957,13 @@ grep -q 'id: "settings"' "${glass_dir}/KrystalNativeApps.qml" \
         "${krystalos_root}/config/quickshell/krystalos-light/shell.qml" \
     || fail "Krystal Settings is not wired into both shells"
 grep -q 'KrystalSettingsAppearancePage' "${glass_dir}/KrystalSettingsContent.qml" \
-    && grep -q 'KrystalSettingsWindowsPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsSessionPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsPanelPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsDockPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsDefaultAppsPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsCalendarPage' "${glass_dir}/KrystalSettingsContent.qml" \
-    && grep -q 'KrystalSettingsEffectsPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && ! grep -q 'KrystalSettingsEffectsPage' "${glass_dir}/KrystalSettingsContent.qml" \
+    && ! grep -q 'KrystalSettingsWindowsPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsCapturePage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsBootloaderPage' "${glass_dir}/KrystalSettingsContent.qml" \
     && grep -q 'KrystalSettingsAboutPage' "${glass_dir}/KrystalSettingsContent.qml" \
@@ -987,6 +988,10 @@ grep -q 'label: "Appearance"' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalTheme.transparency' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalColorPicker' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
     && grep -q 'KrystalSettingsWallpaperPicker' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'Transparency intensity' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'KrystalAnimations' "${glass_dir}/KrystalSettingsAppearancePage.qml" \
+    && grep -q 'KrystalAnimations' "${glass_dir}/Metrics.qml" \
+    && grep -q 'KrystalAnimations' "${glass_dir}/KrystalTheme.qml" \
     && grep -q 'property string mode' "${glass_dir}/KrystalTheme.qml" \
     && grep -q 'property bool transparency' "${glass_dir}/KrystalTheme.qml" \
     && grep -q 'property color accent' "${glass_dir}/KrystalTheme.qml" \
@@ -1044,7 +1049,13 @@ grep -q 'dockContextOpen' "${dock_menu}" \
     || fail "dock context menu is not dismissed by clicking elsewhere"
 grep -q 'implicitWidth' "${dock_window}" \
     || fail "dock window surface is not sized to the pill"
-grep -q 'margins.left: root.horizontalEdge' "${dock_window}" \
+grep -q 'Smart hide' "${glass_dir}/KrystalSettingsDockPage.qml" \
+    && grep -q 'smartHide' "${glass_dir}/KrystalDockSettings.qml" \
+    && grep -q 'revealed' "${glass_dir}/KrystalDockPair.qml" \
+    && grep -q 'hiddenShift' "${dock_window}" \
+    || fail "dock smart hide is not wired"
+grep -q 'margins.left:' "${dock_window}" \
+    && grep -q 'root.horizontalEdge' "${dock_window}" \
     && grep -q 'groupStart' "${dock_window}" \
     || fail "dock window does not position itself from the shared group origin"
 ! grep -q -E 'anchors\.(left|right|top|bottom): true$' "${dock_window}" \
@@ -1841,12 +1852,11 @@ for mode in normal light; do
                       KrystalSettingsButton KrystalSettingsAppPicker \
                       KrystalSettingsAppPickerPopup KrystalSettingsSegmented \
                       KrystalColorPicker KrystalSettingsWallpaperPicker \
-                      KrystalSettingsAppearancePage KrystalSettingsWindowsPage \
-                      KrystalSettingsPanelPage KrystalSettingsDockPage \
-                      KrystalSettingsDefaultAppsPage KrystalSettingsCalendarPage \
-                      KrystalSettingsAboutPage KrystalSettingsSessionPage \
-                      KrystalSettingsEffectsPage KrystalSettingsCapturePage \
-                      KrystalSettingsBootloaderPage \
+                      KrystalSettingsAppearancePage KrystalSettingsPanelPage \
+                      KrystalSettingsDockPage KrystalSettingsDefaultAppsPage \
+                      KrystalSettingsCalendarPage KrystalSettingsAboutPage \
+                      KrystalSettingsSessionPage KrystalSettingsCapturePage \
+                      KrystalSettingsBootloaderPage KrystalAnimations \
                       KrystalLauncherWindow \
                       GlassKrystalLauncherWindow \
                       KrystalFlyoutCatcherWindow KrystalOverlayWindow \
