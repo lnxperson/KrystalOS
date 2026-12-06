@@ -382,9 +382,14 @@ EOF
 
     # KWin reports the chosen X display on stdout; capture both streams so the
     # session can export DISPLAY to Quickshell and every app it launches.
+    # Never hand the compositor the GTK platform theme: its Qt process cannot
+    # open a display at that point, so KWin aborts and restart-loops instead of
+    # creating the Wayland session. Apps launched by the shell still inherit it.
     XDG_CONFIG_HOME="${kwin_config_home}" \
         XDG_DATA_DIRS="${config_dir}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
-        QT_FORCE_STDERR_LOGGING=1 "${compositor_bin}" --xwayland >"${kwin_log}" 2>&1 &
+        QT_FORCE_STDERR_LOGGING=1 \
+        env -u QT_QPA_PLATFORMTHEME "${compositor_bin}" --xwayland \
+        >"${kwin_log}" 2>&1 &
 }
 
 # KWin exposes its scripting D-Bus interface a moment after startup. Wait for

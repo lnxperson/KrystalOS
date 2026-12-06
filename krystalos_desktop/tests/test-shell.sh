@@ -993,6 +993,10 @@ grep -q 'krystalos-theme' "${krystalos_root}/install.sh" \
     && grep -q 'gtk-application-prefer-dark-theme' "${krystalos_root}/bin/krystalos-theme" \
     && grep -q 'BreezeDark' "${krystalos_root}/bin/krystalos-theme" \
     || fail "theme mode is not applied to Qt and GTK applications"
+# The compositor must never inherit the GTK platform theme: KWin cannot open a
+# display during startup and restart-loops instead of making the session.
+grep -Fq 'env -u QT_QPA_PLATFORMTHEME' "${krystalos_root}/bin/krystalos-session" \
+    || fail "compositor inherits the GTK Qt platform theme"
 grep -q 'action.label === "Settings"' "${actions_popup}" \
     && grep -q 'KrystalNativeApps.launch("settings")' "${actions_popup}" \
     || fail "quick actions do not launch Krystal Settings"
